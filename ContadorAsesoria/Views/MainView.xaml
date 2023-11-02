@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:ContadorAsesoria.Views"
              mc:Ignorable="d" 
-             d:DesignHeight="680" d:DesignWidth="1280" Background="White">
+             d:DesignHeight="680" d:DesignWidth="1280" Background="White" SizeChanged="UserControl_SizeChanged">
 
     <UserControl.Resources>
         <Style TargetType="{x:Type TextBox}">
@@ -15,10 +15,88 @@
                 </Style>
             </Style.Resources>
         </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type DataGrid}">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer x:Name="DG_ScrollViewer">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <!--<Style x:Key="RepeatButtonTransparent" TargetType="{x:Type RepeatButton}">
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <Setter Property="Background" Value="#FFBDBDBD"/>
+            <Setter Property="Focusable" Value="false"/>
+            <Setter Property="IsTabStop" Value="false"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type RepeatButton}">
+                        <Border Background="{TemplateBinding Background}" Height="{TemplateBinding Height}" Width="12" CornerRadius="10"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>-->
+
+        <Style x:Key="ScrollBarThumbVertical" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <!--<Setter Property="Margin" Value="5,10,0,10"/>-->
+
+            <Setter Property="IsTabStop" Value="false"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="rectangle" Background="DarkGray" Height="{TemplateBinding Height}" SnapsToDevicePixels="True" Width="10" CornerRadius="6" Margin="1,3,1,3"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="#FFEFEFEF"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinWidth" Value="5"/>
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid x:Name="Bg" SnapsToDevicePixels="true">
+                            <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Background="{TemplateBinding Background}" CornerRadius="10"/>
+
+                            <Track x:Name="PART_Track" IsDirectionReversed="true" IsEnabled="{TemplateBinding IsMouseOver}">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ScrollBarThumbVertical}" Margin="2"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
     </UserControl.Resources>
     <Grid>
-        <Grid Margin="10">
-            <GroupBox >
+        <Grid Margin="15">
+            <GroupBox BorderThickness="2">
                 <GroupBox.Header>
                     <Label FontSize="20">Nueva Gestión</Label>
                 </GroupBox.Header>
@@ -28,8 +106,8 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="10"/>
                         <RowDefinition Height="auto"/>
-                        <RowDefinition/>
-                        <RowDefinition/>
+                        <RowDefinition />
+                        <RowDefinition Height="auto"/>
                         <RowDefinition/>
                     </Grid.RowDefinitions>
 
@@ -44,7 +122,7 @@
                         </Grid.ColumnDefinitions>
                         <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
                         <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
-                                 Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus"/>
+                                 Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp"/>
                     </Grid>
 
                     <Grid Grid.Row="1" Grid.Column="1" Margin="20,5,20,5">
@@ -55,7 +133,53 @@
                         <TextBox x:Name="tipoTB" Foreground="Gray" Text="Tipo" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
                                  Padding="5" FontSize="14" GotFocus="TextBoxTipo_GotFocus" LostFocus="TextBoxTipo_LostFocus"/>
                     </Grid>
+
+
+
+                    <Grid Grid.Row="2" Grid.Column="0" Margin="20,5,20,5">
+                        <!-- Grid con bordes redondeados -->
+                        <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >
+                                <StackPanel x:Name="EmpresasStackPanel">
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="2" Grid.Column="1" Margin="20,5,20,5">
+                        <!-- Grid con bordes redondeados -->
+                        <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer Padding="10" VerticalAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="TiposStackPanel">
+
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+
+                    <TextBox x:Name="comentarioTB" Grid.Row="3" Margin="20,36,20,5" Foreground="Gray" Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                            Padding="5" FontSize="14" GotFocus="TextBoxComentario_GotFocus" LostFocus="TextBoxComentario_LostFocus"/>
+
+                    <CheckBox x:Name="CobrarCB" Content="Cobrar" Margin="20,36,20,5" Grid.Row="3" Grid.Column="1" FontSize="16" HorizontalAlignment="Left" VerticalContentAlignment="Center" KeyDown="CobrarCB_KeyDown"/>
+
+                    <Button Content="Iniciar" Grid.Row="4" FontSize="18" Grid.ColumnSpan="2" Width="120" Height="40" Margin="10" BorderBrush="Black" BorderThickness="1" Background="LightGray" Click="Button_Click">
+                        <Button.Resources>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="CornerRadius" Value="7"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
                 </Grid>
+
+                
 
 
                 <!--#region -->
@@ -65,6 +189,7 @@
                 <!--#endregion-->
             </GroupBox>
         </Grid>
+
 
 
     </Grid>
