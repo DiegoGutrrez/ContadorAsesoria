@@ -1,4 +1,5 @@
-﻿using ContadorAsesoria.Views;
+﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Views;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
@@ -23,6 +24,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using ConfigurationManager = System.Configuration.ConfigurationManager;
 
+
 namespace ContadorAsesoria
 {
     /// <summary>
@@ -33,7 +35,9 @@ namespace ContadorAsesoria
         public MainWindow()
         {
             LoadConfiguration();
-            
+
+            ComprobarYCargarArchivos();
+
             InitializeComponent();
 
             MainView mainView = new MainView();
@@ -42,18 +46,26 @@ namespace ContadorAsesoria
         }
 
 
+        
+
         public void LoadConfiguration()
         {
+            if (!File.Exists("appsettings.json"))
+            {
+                MessageBox.Show("No se ha encontrado el archivo de configuración.", "Archivo no encontrado", MessageBoxButton.OK);
+            }
             string jsonstring = File.ReadAllText("appsettings.json");
-            dynamic jsonobject = JsonConvert.DeserializeObject(jsonstring);
+
+            Global.GlobalConfiguration = JsonConvert.DeserializeObject<Configuration.Configuration>(jsonstring);
+            //dynamic jsonobject = JsonConvert.DeserializeObject(jsonstring);
 
 
 
-            this.Title = $"Contador de horas ({jsonobject.usuario})";
+            this.Title = $"Contador de horas ({Global.GlobalConfiguration.usuario})";
 
 
             int fontSize;
-            if (!Int32.TryParse((string)jsonobject.fontSize, out fontSize))
+            if (!Int32.TryParse((string)Global.GlobalConfiguration.fontsize, out fontSize))
             {
                 throw new Exception("Error al parsear el parámetro de configuración 'fontSize'.");
             }
@@ -61,6 +73,22 @@ namespace ContadorAsesoria
             //System.Windows.Application.Current.Resources.Remove("ControlFontSize");
             System.Windows.Application.Current.Resources.Add("ControlFontSizeHeader", (fontSize / 100.0) * 16);
 
+        }
+
+        public void ComprobarYCargarArchivos()
+        {
+            if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_empresas))
+            {
+                MessageBox.Show("No se han encontrado los datos de las empresas.", "Archivo no encontrado", MessageBoxButton.OK);
+            }
+            else
+            {
+                Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
+            }
+            if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_tipos))
+            {
+                MessageBox.Show("No se han encontrado los datos de los tipos.", "Archivo no encontrado", MessageBoxButton.OK);
+            }
         }
 
         public void LoadTextSize(string size)

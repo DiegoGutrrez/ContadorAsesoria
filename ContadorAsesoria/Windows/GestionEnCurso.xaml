@@ -1,0 +1,17 @@
+﻿<Window x:Class="ContadorAsesoria.GestionEnCurso"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ContadorAsesoria"
+        mc:Ignorable="d"
+        Title="GestionEnCurso" Height="400" Width="400">
+    <Grid>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Button Name="stopButton" Content="Finalizar" Width="100" Height="50" Margin="0,0,0,20" Click="StopButton_Click" Visibility="Visible"/>
+            <Button Name="pauseButton" Content="Pausar" Width="100" Height="50" Click="PauseButton_Click" Visibility="Visible"/>
+            <Button Name="ResumeButton" Content="Reanudar" Width="100" Height="50" Click="ResumeButton_Click" Visibility="Collapsed"/>
+            <TextBlock Name="timerText" Text="00:00:00" FontSize="24" Margin="0,20,0,0" HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Window>

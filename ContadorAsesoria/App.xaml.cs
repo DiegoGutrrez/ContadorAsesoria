@@ -18,7 +18,5 @@ namespace ContadorAsesoria
     public partial class App : Application
     {
         
-        
-
     }
 }

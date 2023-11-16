@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Folder Include="Cuestionario Borrar\" />
+    <Folder Include="Datos\" />
   </ItemGroup>
 
 </Project>

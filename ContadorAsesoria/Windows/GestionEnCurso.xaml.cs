@@ -1,0 +1,134 @@
+﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Views;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Timers;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace ContadorAsesoria
+{
+    /// <summary>
+    /// Interaction logic for GestionEnCurso.xaml
+    /// </summary>
+    public partial class GestionEnCurso : Window
+    {
+        private Gestion gestionActual;
+        private Pausa _pausaActual = new Pausa();
+        private Task? _timerTask;
+        private readonly PeriodicTimer _timer;
+        private CancellationTokenSource _cancellationTokenSource = new();
+
+        private Stopwatch _stopwatch;
+        public GestionEnCurso(Gestion gestion)
+        {
+            gestionActual = gestion;
+
+            InitializeComponent();
+
+            _timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+
+            _stopwatch = new Stopwatch();
+
+            _stopwatch.Start();
+
+            _timerTask = UpdateTimer();
+
+
+            stopButton.Visibility = Visibility.Visible;
+
+            pauseButton.Visibility = Visibility.Visible;
+        }
+
+        private async Task UpdateTimer()
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(_cancellationTokenSource.Token))
+                {
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        timerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+                    });
+
+                    /*long milisegundos = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond;
+                    Debug.WriteLine("Tiempo actual en milisegundos: " + milisegundos);*/
+                }
+            }catch (OperationCanceledException){ }
+        }
+
+
+        private async void PauseButton_Click(object sender, RoutedEventArgs e)
+        {
+            pauseButton.Visibility = Visibility.Collapsed;
+            ResumeButton.Visibility = Visibility.Visible;
+
+            if (_timerTask is null)
+            {
+                return;
+            }
+            _stopwatch.Stop();
+
+            _cancellationTokenSource.Cancel();
+
+            _pausaActual.FechaInicio = DateTime.Now;
+
+            //await _timerTask;
+
+            //_cancellationTokenSource.Dispose();
+        }
+
+        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            //_isUpdating = false;
+        }
+
+        private async void StopButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_timerTask is null)
+            {
+                return;
+            }
+
+            _cancellationTokenSource.Cancel();
+            _cancellationTokenSource.Dispose();
+
+            var timespan = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+
+            Debug.WriteLine(timespan);
+
+            gestionActual.FechaFin = DateTime.Now;
+            gestionActual.TiempoTotal = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+
+            MainView.FinEvent.Invoke(gestionActual);
+        }
+
+        private void ResumeButton_Click(object sender, RoutedEventArgs e)
+        {
+            pauseButton.Visibility = Visibility.Visible;
+            ResumeButton.Visibility = Visibility.Collapsed;
+
+            _stopwatch.Start();
+            _cancellationTokenSource = new();
+            _timerTask = UpdateTimer();
+
+            _pausaActual.FechaFin = DateTime.Now;
+
+            gestionActual.Pausas.Add(_pausaActual);
+
+            _pausaActual = new Pausa();
+        }
+    }
+    }
