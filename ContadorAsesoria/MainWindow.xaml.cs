@@ -1,5 +1,6 @@
 ﻿using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
+using ContadorAsesoria.Views.Gestiones;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
@@ -32,21 +33,50 @@ namespace ContadorAsesoria
     /// </summary>
     public partial class MainWindow : Window
     {
+
+        MainView mainView ;
+        Gestiones gestionUserControl;
+
+        public delegate void GestionesHandler(object sender, RoutedEventArgs e);
+        public static GestionesHandler GestionesEvent;
+
+        public delegate void InicioHandler(object sender, RoutedEventArgs e);
+        public static InicioHandler InicioEvent;
+
         public MainWindow()
         {
+            Global.mainWindow = this;
+
             LoadConfiguration();
 
             ComprobarYCargarArchivos();
 
+            GestionesEvent += GestionesMenuItem_Click;
+            InicioEvent += Inicio_Click;
             InitializeComponent();
 
-            MainView mainView = new MainView();
+            mainView = new MainView();
             Grid.SetRow(mainView, 1);
             MainWindowGrid.Children.Add(mainView);
         }
 
 
-        
+        private void GestionesMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            gestionUserControl = new Gestiones();
+            Grid.SetRow(gestionUserControl, 1);
+
+            MainWindowGrid.Children.RemoveAt(1);
+            MainWindowGrid.Children.Add(gestionUserControl);
+        }
+
+        private void Inicio_Click(object sender, RoutedEventArgs e)
+        {
+            mainView = new MainView();
+            Grid.SetRow(mainView, 1);
+            MainWindowGrid.Children.RemoveAt(1);
+            MainWindowGrid.Children.Add(mainView);
+        }
 
         public void LoadConfiguration()
         {
@@ -71,7 +101,7 @@ namespace ContadorAsesoria
             }
 
             //System.Windows.Application.Current.Resources.Remove("ControlFontSize");
-            System.Windows.Application.Current.Resources.Add("ControlFontSizeHeader", (fontSize / 100.0) * 16);
+            System.Windows.Application.Current.Resources.Add("ControlFontSizeHeader", (fontSize / 100.0) * 13);
 
         }
 
@@ -88,6 +118,10 @@ namespace ContadorAsesoria
             if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_tipos))
             {
                 MessageBox.Show("No se han encontrado los datos de los tipos.", "Archivo no encontrado", MessageBoxButton.OK);
+            }
+            else
+            {
+                Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
             }
         }
 

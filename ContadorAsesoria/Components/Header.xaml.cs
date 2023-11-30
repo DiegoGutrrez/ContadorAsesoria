@@ -25,9 +25,14 @@ namespace ContadorAsesoria.Components
             InitializeComponent();
         }
 
-        private void MenuItem_Click(object sender, RoutedEventArgs e)
+        private void GestionesMenuItem_Click(object sender, RoutedEventArgs e)
         {
+            MainWindow.GestionesEvent.Invoke(sender,e);
+        }
 
+        private void Inicio_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow.InicioEvent.Invoke(sender, e);
         }
     }
 }

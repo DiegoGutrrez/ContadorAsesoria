@@ -34,22 +34,10 @@ namespace ContadorAsesoria.Views
         private GestionEnCurso _gestionEnCursoWindow;
 
 
-        List<Tipo> TiposGlobal = new List<Tipo>
-            {
-                new Tipo { Abreviatura = "110", Nombre = "110" },
-                new Tipo { Abreviatura = "F", Nombre = "Fiscal" },
-                new Tipo { Abreviatura = "C", Nombre = "Contable" },
-                new Tipo { Abreviatura = "A", Nombre = "Asesoramiento" },
-                new Tipo { Abreviatura = "303", Nombre = "303" },
-                new Tipo { Abreviatura = "P1", Nombre = "Prueba 1" },
-                new Tipo { Abreviatura = "P12", Nombre = "Prueba 2" },
-                new Tipo { Abreviatura = "P3", Nombre = "Prueba 3" },
-                new Tipo { Abreviatura = "P4", Nombre = "Prueba 4" },
-                // Agrega más elementos según sea necesario
-            };
-
         public delegate void FinHandler(Gestion g);
         public static FinHandler FinEvent;
+
+        
 
         public MainView()
         {
@@ -60,7 +48,7 @@ namespace ContadorAsesoria.Views
             FillEmpresaStackPanel(Global.EmpresasGlobal);
 
 
-            FillTiposStackPanel(TiposGlobal);
+            FillTiposStackPanel(Global.TiposGlobal);
         }
 
         public void FinGestion(Gestion g)
@@ -328,7 +316,7 @@ namespace ContadorAsesoria.Views
 
             List<Tipo> tiposFiltrado = new List<Tipo>();
 
-            foreach (var tipo in TiposGlobal)
+            foreach (var tipo in Global.TiposGlobal)
             {
                 string abreviatura_nombre = tipo.Abreviatura.ToLower() + " " + tipo.Nombre.ToLower();
                 if (abreviatura_nombre.Contains(tipoTB.Text.ToLower()))
@@ -412,7 +400,7 @@ namespace ContadorAsesoria.Views
             }
             else
             {
-                foreach (var tipo in TiposGlobal)
+                foreach (var tipo in Global.TiposGlobal)
                 {
                     if (tipoTB.Text.ToLower().Equals(tipo.Abreviatura.ToLower()) || tipoTB.Text.ToLower().Equals(tipo.Nombre.ToLower()))
                     {
@@ -431,8 +419,9 @@ namespace ContadorAsesoria.Views
             gestion.Cobrar = CobrarCB.IsChecked.Value;
 
             _gestionEnCursoWindow = new GestionEnCurso(gestion);
+            _gestionEnCursoWindow.Owner = Global.mainWindow;
 
-            _gestionEnCursoWindow.Show();
+            _gestionEnCursoWindow.ShowDialog();
         }
 
 
@@ -451,7 +440,7 @@ namespace ContadorAsesoria.Views
         public Tipo BuscarTipoPorAbreviatura(string abreviatura)
         {
 
-            foreach (var tipo in TiposGlobal)
+            foreach (var tipo in Global.TiposGlobal)
             {
                 if (tipo.Abreviatura.ToLower().Equals(abreviatura.ToLower()))
                     return tipo;
