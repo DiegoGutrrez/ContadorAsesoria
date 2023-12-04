@@ -1,4 +1,5 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Windows;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -320,7 +321,21 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {
-                
+                Border border = sender as Border;
+                int i;
+                for (i = 0; i < GestionesStackPanel.Children.Count; i++)
+                {
+                    if (GestionesStackPanel.Children[i].Equals(border))
+                    {
+                        break;
+                    }
+                }
+
+                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i]);
+
+                modificarGestion.Owner = Global.mainWindow;
+
+                modificarGestion.ShowDialog();
             }
         }
 

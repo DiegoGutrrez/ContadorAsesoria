@@ -128,10 +128,8 @@
 
 
 
-        <Style 
-       TargetType="{x:Type ScrollViewer}">
-            <Setter Property="OverridesDefaultStyle"
-          Value="True" />
+        <Style TargetType="{x:Type ScrollViewer}">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ScrollViewer}">
@@ -144,8 +142,7 @@
                                 <RowDefinition />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Column="0"
-                  BorderThickness="5">
+                            <Border Grid.Column="0" BorderThickness="5">
                                 <Border.BorderBrush>
                                     <SolidColorBrush Color="{DynamicResource BorderMediumColor}" />
                                 </Border.BorderBrush>

@@ -5,8 +5,733 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ContadorAsesoria.Windows"
         mc:Ignorable="d"
-        Title="ModificarGestion" Height="450" Width="800">
-    <Grid>
+        Title="ModificarGestion" d:DesignHeight="500" d:DesignWidth="941" Height="500" Width="941">
+
+    <Window.Resources>
+        <Style TargetType="{x:Type TextBox}">
+            <Style.Resources>
+                <Style TargetType="{x:Type Border}">
+                    <Setter Property="CornerRadius" Value="5"/>
+                </Style>
+            </Style.Resources>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type DataGrid}">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer x:Name="DG_ScrollViewer">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ScrollBarThumbVertical" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <!--<Setter Property="Margin" Value="5,10,0,10"/>-->
+
+            <Setter Property="IsTabStop" Value="false"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="rectangle" Background="DarkGray" Height="{TemplateBinding Height}" SnapsToDevicePixels="True"  CornerRadius="6" Margin="0,3,3,3"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ScrollBarThumbHorizontal" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <Setter Property="IsTabStop" Value="false"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="rectangle" Background="DarkGray" Width="{TemplateBinding Width}" SnapsToDevicePixels="True" CornerRadius="6" Margin="0,3.5,0,3.5"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="true">
+                                <Setter Property="Background" TargetName="rectangle" Value="#4f4f4f"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <Style x:Key="ScrollBarVertical" TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinWidth" Value="5"/>
+            <Setter Property="Width" Value="13"/>
+            <Setter Property="Margin" Value="0,0,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid x:Name="Bg" SnapsToDevicePixels="true">
+                            <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Background="{TemplateBinding Background}" CornerRadius="10"/>
+
+                            <Track x:Name="PART_Track" IsDirectionReversed="True" IsEnabled="{TemplateBinding IsMouseOver}">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ScrollBarThumbVertical}" Margin="0"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ScrollBarHorizontal" TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <!--<Setter Property="MinWidth" Value="5"/>-->
+            <Setter Property="Height" Value="13"/>
+            <Setter Property="Margin" Value="5,0,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid x:Name="Bg" SnapsToDevicePixels="true">
+                            <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Background="{TemplateBinding Background}" CornerRadius="10"/>
+
+                            <Track x:Name="PART_Track" IsDirectionReversed="False" IsEnabled="{TemplateBinding IsMouseOver}">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource ScrollBarThumbHorizontal}" Margin="0"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <SolidColorBrush x:Key="BorderMediumCol" Color="#FFA9A9A9" />
+
+        <Style TargetType="{x:Type ScrollViewer}">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Column="0" BorderThickness="5">
+                                <!--<Border.BorderBrush>
+                                    <SolidColorBrush Color="{DynamicResource {x:Static SystemColors.ActiveBorderBrush}}" />
+                                </Border.BorderBrush>-->
+                                <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}" />
+                            </Border>
+                            <ScrollBar x:Name="PART_VerticalScrollBar" Style="{StaticResource ScrollBarVertical}"
+                               Grid.Column="1"
+             Value="{TemplateBinding VerticalOffset}"
+             Maximum="{TemplateBinding ScrollableHeight}"
+             ViewportSize="{TemplateBinding ViewportHeight}"
+             Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                            <ScrollBar x:Name="PART_HorizontalScrollBar" Style="{StaticResource ScrollBarHorizontal}"
+             Orientation="Horizontal"
+             Grid.Row="1"
+             Grid.Column="0"
+             Value="{TemplateBinding HorizontalOffset}"
+             Maximum="{TemplateBinding ScrollableWidth}"
+             ViewportSize="{TemplateBinding ViewportWidth}"
+             Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <!--<Style x:Key="CustomDatePickerStyle" TargetType="{x:Type DatePicker}">
+            <Setter Property="Foreground" Value="#333" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#CCC" />
+            <Setter Property="Background" Value="#FFF" />
+            <Setter Property="Padding" Value="5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type DatePicker}">
+                        <Grid>
+                            <TextBox x:Name="PART_TextBox"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Padding="0"
+                                    BorderThickness="0"
+                                    Background="Transparent"
+                                    Text="{Binding Path=SelectedDate, RelativeSource={RelativeSource AncestorType={x:Type DatePicker}}, StringFormat={}{0:yyyy-MM-dd}}" />
+                            <Button x:Name="PART_Button"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Width="20"
+                            Height="20"
+                            Margin="0"
+                            Padding="0"
+                            BorderThickness="0"
+                            Background="Transparent"
+                            Focusable="False">
+                                <Path Data="M0,0 L10,0 L10,10 L0,10 z" Fill="#333" />
+                            </Button>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>-->
+
+
+        <Style x:Key="DatePickerCalendarStyle" TargetType="{x:Type Calendar}">
+            <Setter Property="Foreground" Value="Black"/>
+            <Setter Property="Background" Value="#FFFFCDCD"/>
+            <Setter Property="BorderBrush" Value="#FFC7FF71"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Calendar}">
+                        <StackPanel x:Name="PART_Root"
+                            HorizontalAlignment="Center">
+                            <CalendarItem x:Name="PART_CalendarItem"
+                                 Background="{TemplateBinding Background}"
+                                 BorderBrush="{TemplateBinding BorderBrush}"
+                                 BorderThickness="{TemplateBinding BorderThickness}"
+                                 Style="{TemplateBinding CalendarItemStyle}"
+                                 Margin="0 5 0 0"/>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+
+
+        <Style x:Key="DropDownButtonStyle" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Grid>
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualStateGroup.Transitions>
+                                        <VisualTransition GeneratedDuration="0" />
+                                        <VisualTransition GeneratedDuration="0:0:0.1"
+                           To="MouseOver" />
+                                        <VisualTransition GeneratedDuration="0:0:0.1"
+                           To="Pressed" />
+                                    </VisualStateGroup.Transitions>
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="MouseOver">
+                                        <Storyboard>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[1].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#F2FFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[2].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#CCFFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <ColorAnimation Duration="0"
+                           To="#FF448DCA"
+                           Storyboard.TargetProperty="(Border.Background).
+                     (SolidColorBrush.Color)"
+                           Storyboard.TargetName="Background" />
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[3].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#7FFFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="Background"
+                                         Storyboard.TargetProperty="(Border.Background).
+               (SolidColorBrush.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#FF448DCA" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <DoubleAnimationUsingKeyFrames BeginTime="0"
+                                          Duration="00:00:00.001"
+                                          Storyboard.TargetProperty="(UIElement.Opacity)"
+                                          Storyboard.TargetName="Highlight">
+                                                <SplineDoubleKeyFrame KeyTime="0"
+                                   Value="1" />
+                                            </DoubleAnimationUsingKeyFrames>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[0].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#F4FFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[1].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#EAFFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[2].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#C6FFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                            <ColorAnimationUsingKeyFrames BeginTime="0"
+                                         Duration="00:00:00.001"
+                                         Storyboard.TargetName="BackgroundGradient"
+                                         Storyboard.TargetProperty="(Border.Background).
+             (GradientBrush.GradientStops)[3].(GradientStop.Color)">
+                                                <SplineColorKeyFrame KeyTime="0"
+                                  Value="#6BFFFFFF" />
+                                            </ColorAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Grid Background="#11FFFFFF"
+         FlowDirection="LeftToRight"
+         HorizontalAlignment="Center"
+         Height="18"
+         Margin="0"
+         VerticalAlignment="Center"
+         Width="19">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="20*" />
+                                    <ColumnDefinition Width="20*" />
+                                    <ColumnDefinition Width="20*" />
+                                    <ColumnDefinition Width="20*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="23*" />
+                                    <RowDefinition Height="19*" />
+                                    <RowDefinition Height="19*" />
+                                    <RowDefinition Height="19*" />
+                                </Grid.RowDefinitions>
+                                <Border x:Name="Highlight"
+             BorderThickness="1"
+             Grid.ColumnSpan="4"
+             CornerRadius="0,0,1,1"
+             Margin="-1"
+             Opacity="1"
+             Grid.Row="0"
+             Grid.RowSpan="4">
+                                    <Border.BorderBrush>
+                                        <SolidColorBrush Color="{DynamicResource ControlPressedColor}" />
+                                    </Border.BorderBrush>
+                                </Border>
+                                <Border x:Name="Background"
+             BorderBrush="#FFFFFFFF"
+             BorderThickness="1"
+             Grid.ColumnSpan="4"
+             CornerRadius=".5"
+             Margin="0,-1,0,0"
+             Opacity="1"
+             Grid.Row="1"
+             Grid.RowSpan="3">
+                                    <Border.Background>
+                                        <SolidColorBrush Color="{DynamicResource ControlDarkColor}" />
+                                    </Border.Background>
+                                </Border>
+                                <Border x:Name="BackgroundGradient"
+             BorderBrush="#BF000000"
+             BorderThickness="1"
+             Grid.ColumnSpan="4"
+             CornerRadius=".5"
+             Margin="0,-1,0,0"
+             Opacity="1"
+             Grid.Row="1"
+             Grid.RowSpan="3">
+                                    <Border.Background>
+                                        <LinearGradientBrush EndPoint=".7,1"
+                              StartPoint=".7,0">
+                                            <GradientStop Color="#FFFFFFFF"
+                         Offset="0" />
+                                            <GradientStop Color="#F9FFFFFF"
+                         Offset="0.375" />
+                                            <GradientStop Color="#E5FFFFFF"
+                         Offset="0.625" />
+                                            <GradientStop Color="#C6FFFFFF"
+                         Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Rectangle Grid.ColumnSpan="4"
+                Grid.RowSpan="1"
+                StrokeThickness="1">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush EndPoint="0,1"
+                              StartPoint="0,0">
+                                            <GradientStop Color="{DynamicResource HeaderTopColor}" />
+                                            <GradientStop Color="{DynamicResource ControlMediumColor}"
+                         Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                    <Rectangle.Stroke>
+                                        <LinearGradientBrush EndPoint="0.48,-1"
+                              StartPoint="0.48,1.25">
+                                            <GradientStop Color="#FF494949" />
+                                            <GradientStop Color="#FF9F9F9F"
+                         Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Stroke>
+                                </Rectangle>
+                                <Path Fill="#FF2F2F2F"
+           Grid.Row="1"
+           Grid.Column="0"
+           Grid.RowSpan="3"
+           Grid.ColumnSpan="4"
+           HorizontalAlignment="Center"
+           VerticalAlignment="Center"
+           RenderTransformOrigin="0.5,0.5"
+           Margin="4,3,4,3"
+           Stretch="Fill"
+           Data="M11.426758,8.4305077 L11.749023,8.4305077 
+             L11.749023,16.331387 L10.674805,16.331387 
+             L10.674805,10.299648 L9.0742188,11.298672
+             L9.0742188,10.294277 C9.4788408,10.090176 
+             9.9094238,9.8090878 10.365967,9.4510155 
+             C10.82251,9.0929432 11.176106,8.7527733 
+             11.426758,8.4305077 z M14.65086,8.4305077 
+             L18.566387,8.4305077 L18.566387,9.3435936 
+             L15.671368,9.3435936 L15.671368,11.255703 
+             C15.936341,11.058764 16.27293,10.960293 
+             16.681133,10.960293 C17.411602,10.960293 
+             17.969301,11.178717 18.354229,11.615566 
+             C18.739157,12.052416 18.931622,12.673672
+             18.931622,13.479336 C18.931622,15.452317 
+             18.052553,16.438808 16.294415,16.438808
+             C15.560365,16.438808 14.951641,16.234707 
+             14.468243,15.826504 L14.881817,14.929531
+             C15.368796,15.326992 15.837872,15.525723 
+             16.289043,15.525723 C17.298809,15.525723 
+             17.803692,14.895514 17.803692,13.635098 
+             C17.803692,12.460618 17.305971,11.873379 
+             16.310528,11.873379 C15.83071,11.873379 
+             15.399232,12.079271 15.016094,12.491055
+             L14.65086,12.238613 z" />
+                                <Ellipse Grid.ColumnSpan="4"
+              Fill="#FFFFFFFF"
+              HorizontalAlignment="Center"
+              Height="3"
+              StrokeThickness="0"
+              VerticalAlignment="Center"
+              Width="3" />
+                                <Border x:Name="DisabledVisual"
+             BorderBrush="#B2FFFFFF"
+             BorderThickness="1"
+             Grid.ColumnSpan="4"
+             CornerRadius="0,0,.5,.5"
+             Opacity="0"
+             Grid.Row="0"
+             Grid.RowSpan="4" />
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+
+        <Style x:Key="DatePickerStyle" TargetType="{x:Type DatePicker}">
+            <Setter Property="Margin" Value="0 0 0 0"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type DatePicker}">
+                        <Grid Height="20">
+                            <!--<Border x:Name="Border" Grid.ColumnSpan="2"
+                                BorderThickness="2"
+                                BorderBrush="#FFC7FF71"
+                                CornerRadius="5"
+                                Background="Transparent" >-->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="35"/>
+                                    </Grid.ColumnDefinitions>
+                                    <!--<DatePickerTextBox x:Name="PART_TextBox" Grid.Column="0" BorderThickness="0" FontFamily="Roboto" FontSize="13" Foreground="Black" VerticalAlignment="Center" HorizontalAlignment="Center" />-->
+                                    <!--<Button x:Name="PART_Button" Grid.Column="1"/>-->
+                                    <Button x:Name="PART_Button" Grid.Column="1" Foreground="{TemplateBinding Foreground}" Focusable="False" HorizontalAlignment="Center"  Grid.Row="0" 
+                                            Style="{StaticResource DropDownButtonStyle}" VerticalAlignment="Center" />
+                                    <!--<Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" StaysOpen="False" HorizontalOffset="17"/>-->
+                                    <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_TextBox}" StaysOpen="False" />
+                                </Grid>
+                            <!--</Border>-->
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         
+        
+        <!--#region Colores y cosas -->
+        <!--Control colors.-->
+        <Color x:Key="WindowColor">#FFE8EDF9</Color>
+        <Color x:Key="ContentAreaColorLight">#FFC5CBF9</Color>
+        <Color x:Key="ContentAreaColorDark">#FF7381F9</Color>
+
+        <Color x:Key="DisabledControlLightColor">#FFE8EDF9</Color>
+        <Color x:Key="DisabledControlDarkColor">#FFC5CBF9</Color>
+        <Color x:Key="DisabledForegroundColor">#FF888888</Color>
+
+        <Color x:Key="SelectedBackgroundColor">#FFC5CBF9</Color>
+        <Color x:Key="SelectedUnfocusedColor">#FFDDDDDD</Color>
+
+        <Color x:Key="ControlLightColor">White</Color>
+        <Color x:Key="ControlMediumColor">#FF7381F9</Color>
+        <Color x:Key="ControlDarkColor">#FF211AA9</Color>
+
+        <Color x:Key="ControlMouseOverColor">#FF3843C4</Color>
+        <Color x:Key="ControlPressedColor">#FF211AA9</Color>
+
+
+        <Color x:Key="GlyphColor">#FF444444</Color>
+        <Color x:Key="GlyphMouseOver">sc#1, 0.004391443, 0.002428215, 0.242281124</Color>
+
+        <!--Border colors-->
+        <Color x:Key="BorderLightColor">#FFCCCCCC</Color>
+        <Color x:Key="BorderMediumColor">#FF888888</Color>
+        <Color x:Key="BorderDarkColor">#FF444444</Color>
+
+        <Color x:Key="PressedBorderLightColor">#FF888888</Color>
+        <Color x:Key="PressedBorderDarkColor">#FF444444</Color>
+
+        <Color x:Key="DisabledBorderLightColor">#FFAAAAAA</Color>
+        <Color x:Key="DisabledBorderDarkColor">#FF888888</Color>
+
+        <Color x:Key="DefaultBorderBrushDarkColor">Black</Color>
+
+        <!--Control-specific resources.-->
+        <Color x:Key="HeaderTopColor">#FFC5CBF9</Color>
+        <Color x:Key="DatagridCurrentCellBorderColor">Black</Color>
+        <Color x:Key="SliderTrackDarkColor">#FFC5CBF9</Color>
+
+        <Color x:Key="NavButtonFrameColor">#FF3843C4</Color>
+
+        <LinearGradientBrush x:Key="MenuPopupBrush"
+                     EndPoint="0.5,1"
+                     StartPoint="0.5,0">
+            <GradientStop Color="{DynamicResource ControlLightColor}"
+                Offset="0" />
+            <GradientStop Color="{DynamicResource ControlMediumColor}"
+                Offset="0.5" />
+            <GradientStop Color="{DynamicResource ControlLightColor}"
+                Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="ProgressBarIndicatorAnimatedFill"
+                     StartPoint="0,0"
+                     EndPoint="1,0">
+            <LinearGradientBrush.GradientStops>
+                <GradientStopCollection>
+                    <GradientStop Color="#000000FF"
+                    Offset="0" />
+                    <GradientStop Color="#600000FF"
+                    Offset="0.4" />
+                    <GradientStop Color="#600000FF"
+                    Offset="0.6" />
+                    <GradientStop Color="#000000FF"
+                    Offset="1" />
+                </GradientStopCollection>
+            </LinearGradientBrush.GradientStops>
+        </LinearGradientBrush>
+        <!--#endregion-->
+    </Window.Resources>
+
+
+    <Grid>
+        <Grid Margin="15,5,15,15">
+            <GroupBox BorderThickness="2">
+                <GroupBox.Header>
+                    <Label FontSize="20">Modificar Gestión</Label>
+                </GroupBox.Header>
+
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition Height="2*"/>
+                        <RowDefinition />
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition/>
+                    </Grid.RowDefinitions>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Row="1" Grid.Column="0" Margin="20,5,20,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
+                        <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                         Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp"/>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Grid.Column="1" Margin="20,5,20,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
+                        <TextBox x:Name="tipoTB" Foreground="Gray" Text="Tipo" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                         Padding="5" FontSize="14" GotFocus="TextBoxTipo_GotFocus" LostFocus="TextBoxTipo_LostFocus" KeyUp="tipoTB_KeyUp"/>
+                    </Grid>
+
+
+
+                    <Grid Grid.Row="2" Grid.Column="0" Margin="20,5,20,5">
+                        <!-- Grid con bordes redondeados -->
+                        <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="7">
+                            <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >
+                                <StackPanel x:Name="EmpresasStackPanel">
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                    <Grid Height="40"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="2" Grid.Column="1" Margin="20,5,20,5">
+                        <!-- Grid con bordes redondeados -->
+                        <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer Padding="10" VerticalAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="TiposStackPanel">
+
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+
+                    <Grid Grid.Row="3" Margin="20,0,20,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Text="Fecha de inicio : " FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+
+                        <Grid  Grid.Row="3" Grid.Column="1" Margin="20,20,20,20" Width="200" Height="30" HorizontalAlignment="Left">
+                            <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="5" Grid.ColumnSpan="2">
+                                <!--<DatePicker  Style="{DynamicResource DatePickerStyle}" HorizontalAlignment="Right"/>-->
+                            </Border>
+
+                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
+                            <Label  Content="-" Padding="5" FontSize="14" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="20,0,0,0"/>
+                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
+
+                        </Grid>
+
+                    </Grid>
+
+                    <Grid Grid.Row="3" Grid.Column="1" Margin="20,0,20,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Text="Fecha de fin : " FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+
+                        <Grid  Grid.Row="3" Grid.Column="1" Margin="20,20,20,20" Width="200" Height="30" HorizontalAlignment="Left">
+                            <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="5" Grid.ColumnSpan="2">
+                                <!--<DatePicker  Style="{DynamicResource DatePickerStyle}" HorizontalAlignment="Right"/>-->
+                            </Border>
+
+                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
+                            <Label  Content="-" Padding="5" FontSize="14" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="20,0,0,0"/>
+                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
+
+                        </Grid>
+
+                    </Grid>
+
+
+                    <TextBox x:Name="comentarioTB" Grid.Row="4" Margin="20,0,20,0" Foreground="Gray" Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                    Padding="5" FontSize="14" GotFocus="TextBoxComentario_GotFocus" LostFocus="TextBoxComentario_LostFocus"/>
+
+                    <CheckBox x:Name="CobrarCB" Content="Cobrar" Margin="20,36,20,5" Grid.Row="4" Grid.Column="1" FontSize="16" HorizontalAlignment="Left" VerticalContentAlignment="Center" KeyDown="CobrarCB_KeyDown"/>
+
+                    
+                    
+                    
+                    <Button Name="CancelarBtn" Content="Cancelar" Grid.Row="5" FontSize="18"  Width="120" Height="40" Margin="0,0,15,0" BorderBrush="Black" BorderThickness="1" Background="White" Click="GuardarBtn_Click" HorizontalAlignment="Right">
+                        <Button.Resources>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="CornerRadius" Value="7"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button Name="GuardarBtn" Content="Guardar" Grid.Row="5" FontSize="18" Grid.Column="1" Width="120" Height="40" Margin="15,0,0,0" BorderBrush="Black" BorderThickness="1" Background="LightGray" Click="GuardarBtn_Click" HorizontalAlignment="Left">
+                        <Button.Resources>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="CornerRadius" Value="7"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                </Grid>
+
+
+
+
+                <!--#region -->
+
+
+
+                <!--#endregion-->
+            </GroupBox>
+        </Grid>
     </Grid>
 </Window>
