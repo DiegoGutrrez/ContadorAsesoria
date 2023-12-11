@@ -611,7 +611,7 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
-                        <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                        <TextBox x:Name="empresaTB"  Text="Empresa" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
                          Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp"/>
                     </Grid>
 
@@ -620,7 +620,7 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
-                        <TextBox x:Name="tipoTB" Foreground="Gray" Text="Tipo" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                        <TextBox x:Name="tipoTB"  Text="Tipo" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
                          Padding="5" FontSize="14" GotFocus="TextBoxTipo_GotFocus" LostFocus="TextBoxTipo_LostFocus" KeyUp="tipoTB_KeyUp"/>
                     </Grid>
 
@@ -667,9 +667,9 @@
                                 <!--<DatePicker  Style="{DynamicResource DatePickerStyle}" HorizontalAlignment="Right"/>-->
                             </Border>
 
-                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
+                            <TextBox x:Name="FechaInicioTB" Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
                             <Label  Content="-" Padding="5" FontSize="14" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="20,0,0,0"/>
-                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
+                            <TextBox x:Name="HoraInicioTB" Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
 
                         </Grid>
 
@@ -688,24 +688,24 @@
                                 <!--<DatePicker  Style="{DynamicResource DatePickerStyle}" HorizontalAlignment="Right"/>-->
                             </Border>
 
-                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
+                            <TextBox x:Name="FechaFinTB" Style="{x:Null}" BorderThickness="0" Grid.Column="0" Padding="5" FontSize="14" Text="01/01/2001" HorizontalAlignment="Left" Margin="10,1,0,1"/>
                             <Label  Content="-" Padding="5" FontSize="14" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="20,0,0,0"/>
-                            <TextBox Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
+                            <TextBox x:Name="HoraFinTB" Style="{x:Null}" BorderThickness="0" Grid.Column="1" Padding="5" FontSize="14" Text="00:00:00" HorizontalAlignment="Right" Margin="0,1,10,1"/>
 
                         </Grid>
 
                     </Grid>
 
 
-                    <TextBox x:Name="comentarioTB" Grid.Row="4" Margin="20,0,20,0" Foreground="Gray" Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                    <TextBox x:Name="comentarioTB" Grid.Row="4" Margin="20,0,20,0"  Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
                     Padding="5" FontSize="14" GotFocus="TextBoxComentario_GotFocus" LostFocus="TextBoxComentario_LostFocus"/>
 
-                    <CheckBox x:Name="CobrarCB" Content="Cobrar" Margin="20,36,20,5" Grid.Row="4" Grid.Column="1" FontSize="16" HorizontalAlignment="Left" VerticalContentAlignment="Center" KeyDown="CobrarCB_KeyDown"/>
+                    <CheckBox x:Name="CobrarCB" Content="Cobrar"  Grid.Row="4" Grid.Column="1" FontSize="16" HorizontalAlignment="Left" VerticalContentAlignment="Center" KeyDown="CobrarCB_KeyDown" Margin="20,0,0,0"/>
 
                     
                     
                     
-                    <Button Name="CancelarBtn" Content="Cancelar" Grid.Row="5" FontSize="18"  Width="120" Height="40" Margin="0,0,15,0" BorderBrush="Black" BorderThickness="1" Background="White" Click="GuardarBtn_Click" HorizontalAlignment="Right">
+                    <Button Name="CancelarBtn" Content="Cancelar" Grid.Row="5" FontSize="18"  Width="120" Height="40" Margin="0,0,15,0" BorderBrush="Black" BorderThickness="1" Background="White" Click="CancelarBtn_Click" HorizontalAlignment="Right">
                         <Button.Resources>
                             <Style TargetType="{x:Type Border}">
                                 <Setter Property="CornerRadius" Value="7"/>

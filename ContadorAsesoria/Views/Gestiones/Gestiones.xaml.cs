@@ -51,10 +51,16 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
         public List<Empresa1> Empresas = new List<Empresa1>();
+
+
+        public delegate void GestionModificadaHandler(Gestion g,int num);
+        public static GestionModificadaHandler GestionModificadaEvent;
+
         public Gestiones()
         {
             InitializeComponent();
 
+            GestionModificadaEvent += GestionModificada;
 /*            Empresas = new List<Empresa1>
         {
             new Empresa1
@@ -88,6 +94,13 @@ namespace ContadorAsesoria.Views.Gestiones
 
 
         }
+
+
+        private void GestionModificada(Gestion g, int num)
+        {
+            Gestion.GuardarEnArchivo(gestiones,Global.GlobalConfiguration.ruta_archivo_resultados);
+        }
+
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -152,8 +165,10 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             //GestionesStackPanel.Children.Clear();
 
-            foreach (var gestion in gestiones)
+            for(int num = gestiones.Count - 1; num >= 0 ; num--)
+            //foreach (var gestion in gestiones)
             {
+                Gestion gestion = gestiones[num];
                 Grid grid = new Grid();
                 this.grid = grid;
                 //grid.Margin = new Thickness(0, 2, 0, 2);
@@ -331,7 +346,7 @@ namespace ContadorAsesoria.Views.Gestiones
                     }
                 }
 
-                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i]);
+                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i],i);
 
                 modificarGestion.Owner = Global.mainWindow;
 

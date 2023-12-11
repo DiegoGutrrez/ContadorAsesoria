@@ -55,6 +55,36 @@ namespace ContadorAsesoria.Model
             }
         }
 
+        public static void GuardarEnArchivo(List<Gestion> gestiones, string rutaArchivo)
+        {
+            using (StreamWriter writer = new StreamWriter(rutaArchivo))
+            {
+                writer.WriteLine($"ID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
+            }
+            int identificador = 1;
+            foreach (var g in gestiones)
+            {
+                using (StreamWriter writer = new StreamWriter(rutaArchivo, true))
+                {
+                    string linea = $"{identificador}\t{g.Empresa.Nombre}\t{g.Empresa.NIF}\t{g.Tipo.Nombre}";
+                    if (g.Cobrar)
+                        linea += $"\tSI";
+                    else
+                        linea += $"\tNO";
+
+                    linea += $"\t{g.FechaInicio.ToString("dd-MM-yyyy HH:mm:ss")}\t{g.FechaFin.ToString("dd-MM-yyyy HH:mm:ss")}\t{g.TiempoTotal}\t{g.Comentario}";
+
+                    foreach (var pausa in g.Pausas)
+                        linea += $"\t{pausa.FechaInicio.ToString("dd-MM-yyyy HH:mm:ss")} - {pausa.FechaFin.ToString("dd-MM-yyyy HH:mm:ss")}";
+
+                    writer.WriteLine(linea);
+                }
+                identificador++;
+            }
+
+            
+        }
+
         public static string ObtenerIdentificador(string rutaArchivo)
         {
             long milisegundos = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond;

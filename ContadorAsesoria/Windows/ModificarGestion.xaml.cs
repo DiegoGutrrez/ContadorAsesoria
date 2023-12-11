@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,6 +24,8 @@ namespace ContadorAsesoria.Windows
     {
 
         Gestion _gestion;
+        int _numeroGestion;
+
 
         List<ColumnDefinition> columnas = new List<ColumnDefinition>();
 
@@ -32,15 +35,35 @@ namespace ContadorAsesoria.Windows
 
         private GestionEnCurso _gestionEnCursoWindow;
 
-        public ModificarGestion(Gestion gestion)
+        public ModificarGestion(Gestion gestion, int numeroGestion)
         {
             _gestion = gestion;
+            _numeroGestion = numeroGestion;
+
             InitializeComponent();
 
             FillEmpresaStackPanel(Global.EmpresasGlobal);
 
 
             FillTiposStackPanel(Global.TiposGlobal);
+
+
+            empresaTB.Text = gestion.Empresa.Nombre;
+            empresaTB_KeyUp(empresaTB,null);
+            tipoTB.Text = gestion.Tipo.Nombre;
+            tipoTB_KeyUp(tipoTB, null);
+
+            FechaInicioTB.Text = gestion.FechaInicio.ToString("dd/MM/yyyy");
+            HoraInicioTB.Text = gestion.FechaInicio.ToString("HH:mm:ss");
+            FechaFinTB.Text = gestion.FechaFin.ToString("dd/MM/yyyy");
+            HoraFinTB.Text = gestion.FechaFin.ToString("HH:mm:ss");
+
+            if (gestion.Cobrar)
+                CobrarCB.IsChecked = true;
+            else
+                CobrarCB.IsChecked = false;
+
+            comentarioTB.Text = gestion.Comentario;
         }
 
         public void FillEmpresaStackPanel(List<Empresa> empresas)
@@ -315,6 +338,150 @@ namespace ContadorAsesoria.Windows
         }
 
         private void GuardarBtn_Click(object sender, RoutedEventArgs e)
+        {
+            Gestion gestionModificada = new Gestion();
+            gestionModificada.Empresa = new Empresa();
+            gestionModificada.Tipo = new Tipo();
+
+
+            string abreviatura_empresa = ObtenerEmpresa();
+
+            string abreviatura_tipo = ObtenerTipo();
+
+
+            gestionModificada.Empresa = BuscarEmpresaPorAbreviatura(abreviatura_empresa);
+            if(gestionModificada.Empresa == null)
+            {
+                //TODO: Manejar error de si lo devuelve null
+            }
+
+            gestionModificada.Tipo = BuscarTipoPorAbreviatura(abreviatura_tipo);
+
+
+            string formato = "dd/MM/yyyy HH:mm:ss";
+            try
+            {
+                string fechaInicio = FechaInicioTB.Text + " " + HoraInicioTB.Text;
+                gestionModificada.FechaInicio = DateTime.ParseExact(fechaInicio, formato, CultureInfo.InvariantCulture);
+
+                string fechaFin = FechaFinTB.Text + " " + HoraFinTB.Text;
+                gestionModificada.FechaFin = DateTime.ParseExact(fechaFin, formato, CultureInfo.InvariantCulture);
+            }
+            catch(Exception ex)
+            {
+                //TODO: Manejar si se meten datos mal
+            }
+            TimeSpan diferencia = gestionModificada.FechaFin - gestionModificada.FechaInicio;
+            gestionModificada.TiempoTotal = diferencia.ToString(@"hh\:mm\:ss");
+
+            gestionModificada.Comentario = comentarioTB.Text;
+            gestionModificada.Cobrar = CobrarCB.IsChecked.Value;
+
+        }
+
+
+
+        private string ObtenerEmpresa()
+        {
+            string abreviatura_empresa = "";
+            if (EmpresaSeleccionada != null)
+            {
+                if (EmpresaSeleccionada.Child is Grid grid)
+                {
+                    if (grid.Children.Count > 0 && grid.Children[0] is TextBlock)
+                    {
+                        var tb = grid.Children[0] as TextBlock;
+                        abreviatura_empresa = tb.Text.ToLower();
+                    }
+                }
+            }
+            else if (EmpresasStackPanel.Children.Count == 1)
+            {
+                var border = EmpresasStackPanel.Children[0] as Border;
+                var grid = border.Child as Grid;
+                var tb = grid.Children[0] as TextBlock;
+
+                abreviatura_empresa = tb.Text.ToLower();
+            }
+            else
+            {
+                foreach (var empresa in Global.EmpresasGlobal)
+                {
+                    if (empresaTB.Text.ToLower().Equals(empresa.Abreviatura.ToLower()) || empresaTB.Text.ToLower().Equals(empresa.Nombre.ToLower()))
+                    {
+                        abreviatura_empresa = empresa.Abreviatura.ToLower();
+                    }
+                }
+            }
+
+            Debug.WriteLine("Empresa seleccionada - " + abreviatura_empresa);
+
+            return abreviatura_empresa;
+        }
+
+        private string ObtenerTipo()
+        {
+            string abreviatura_tipo = "";
+            if (_TipoSeleccionado != null)
+            {
+                if (_TipoSeleccionado.Child is Grid grid)
+                {
+                    if (grid.Children.Count > 0 && grid.Children[0] is TextBlock)
+                    {
+                        var tb = grid.Children[0] as TextBlock;
+                        abreviatura_tipo = tb.Text.ToLower();
+                    }
+                }
+            }
+            else if (TiposStackPanel.Children.Count == 1)
+            {
+                var border = TiposStackPanel.Children[0] as Border;
+                var grid = border.Child as Grid;
+                var tb = grid.Children[0] as TextBlock;
+
+                abreviatura_tipo = tb.Text.ToLower();
+            }
+            else
+            {
+                foreach (var tipo in Global.TiposGlobal)
+                {
+                    if (tipoTB.Text.ToLower().Equals(tipo.Abreviatura.ToLower()) || tipoTB.Text.ToLower().Equals(tipo.Nombre.ToLower()))
+                    {
+                        abreviatura_tipo = tipo.Abreviatura.ToLower();
+                    }
+                }
+            }
+
+            Debug.WriteLine("Tipo seleccionado - " + abreviatura_tipo);
+
+            return abreviatura_tipo;
+        }
+
+        public Empresa BuscarEmpresaPorAbreviatura(string abreviatura)
+        {
+
+            foreach (var empresa in Global.EmpresasGlobal)
+            {
+                if (empresa.Abreviatura.ToLower().Equals(abreviatura.ToLower()))
+                    return empresa;
+            }
+
+            return null;
+        }
+
+        public Tipo BuscarTipoPorAbreviatura(string abreviatura)
+        {
+
+            foreach (var tipo in Global.TiposGlobal)
+            {
+                if (tipo.Abreviatura.ToLower().Equals(abreviatura.ToLower()))
+                    return tipo;
+            }
+
+            return null;
+        }
+
+        private void CancelarBtn_Click(object sender, RoutedEventArgs e)
         {
 
         }
