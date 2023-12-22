@@ -11,7 +11,6 @@ namespace ContadorAsesoria.Configuration
     {
         public string usuario {  get; set; } = string.Empty;
         public string ruta_archivo_resultados  { get; set; } = "datos/resultados.txt";
-
         public string ruta_archivo_empresas { get; set; } = "datos/empresas.txt";
 
         public string ruta_archivo_tipos { get; set; } = "datos/tipos.txt";

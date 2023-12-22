@@ -167,12 +167,13 @@
                 <MenuItem Name="Inicio" Template="{StaticResource VsOnline}" Click="Inicio_Click">
                 </MenuItem>
 
-                <MenuItem Header="_Configuración" Template="{StaticResource VsMenuTop}"/>
+                
 
                 <MenuItem Name="GestionesMenuItem" Header="_Gestiones" Template="{StaticResource VsMenuTop}"  Click="GestionesMenuItem_Click"/>
-                
-                
-                <MenuItem Header="_Work" Template="{StaticResource VsMenuTop}">
+
+                <MenuItem Header="_Configuración" Template="{StaticResource VsMenuTop}" Click="ConfiguracionMenuItem_Click"/>
+
+                <!--<MenuItem Header="_Work" Template="{StaticResource VsMenuTop}">
                     <MenuItem Header="_Backlogs" Template="{StaticResource VsMenuSub}" Icon="icon_backlogs.png" />
                     <MenuItem Header="_Queries" Template="{StaticResource VsMenuSub}" Icon="icon_queries.png" />
                     <Separator Template="{StaticResource VsMenuSep}" />
@@ -185,7 +186,7 @@
                         <MenuItem Header="_User Story" Template="{StaticResource VsMenuSub}" Icon="icon_userstory.png" />
                     </MenuItem>
                     <MenuItem Header="_Bug" Template="{StaticResource VsMenuSub}" Icon="icon_bug.png" />
-                </MenuItem>
+                </MenuItem>-->
 
             </Menu>
         </DockPanel>

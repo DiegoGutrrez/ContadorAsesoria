@@ -1,4 +1,5 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Views.Gestiones;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -376,6 +377,11 @@ namespace ContadorAsesoria.Windows
 
             gestionModificada.Comentario = comentarioTB.Text;
             gestionModificada.Cobrar = CobrarCB.IsChecked.Value;
+
+            this.Close();
+            Gestiones.GestionModificadaEvent.Invoke(gestionModificada,_numeroGestion);
+
+            
 
         }
 

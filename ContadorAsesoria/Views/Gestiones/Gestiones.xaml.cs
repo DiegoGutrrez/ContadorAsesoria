@@ -98,7 +98,14 @@ namespace ContadorAsesoria.Views.Gestiones
 
         private void GestionModificada(Gestion g, int num)
         {
+            gestiones[num] = g;  
+            gestiones.Reverse();
             Gestion.GuardarEnArchivo(gestiones,Global.GlobalConfiguration.ruta_archivo_resultados);
+
+            gestiones = new List<Gestion>();
+            ObtenerGestiones();
+            GestionesStackPanel.Children.Clear();
+            LlenarStackPanel(gestiones);
         }
 
 
@@ -159,16 +166,18 @@ namespace ContadorAsesoria.Views.Gestiones
 
                 
             }
+
+            gestiones.Reverse();
         }
 
         public void LlenarStackPanel(List<Gestion> gestiones)
         {
             //GestionesStackPanel.Children.Clear();
 
-            for(int num = gestiones.Count - 1; num >= 0 ; num--)
-            //foreach (var gestion in gestiones)
+            //for(int num = gestiones.Count - 1; num >= 0 ; num--)
+            foreach (var gestion in gestiones)
             {
-                Gestion gestion = gestiones[num];
+                //Gestion gestion = gestiones[num];
                 Grid grid = new Grid();
                 this.grid = grid;
                 //grid.Margin = new Thickness(0, 2, 0, 2);
@@ -270,7 +279,11 @@ namespace ContadorAsesoria.Views.Gestiones
                         textBlock.Text = gestion.Comentario;
 
                     textBlock.FontSize = 14;
-                    textBlock.Margin = new Thickness(0); // Establecer el margen arriba y abajo
+                    if (j == 0)
+                        textBlock.Margin = new Thickness(10,0,0,0); // Establecer el margen arriba y abajo
+                    else
+                        textBlock.Margin = new Thickness(0); // Establecer el margen arriba y abajo
+
                     textBlock.Padding = new Thickness(0);
                     textBlock.VerticalAlignment = VerticalAlignment.Center;
                     if(j!=0)
@@ -346,7 +359,7 @@ namespace ContadorAsesoria.Views.Gestiones
                     }
                 }
 
-                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i],i);
+                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i], i);
 
                 modificarGestion.Owner = Global.mainWindow;
 
@@ -450,10 +463,10 @@ namespace ContadorAsesoria.Views.Gestiones
             System.Timers.Timer t = new System.Timers.Timer(5000);
             t.Elapsed += OnTimedEvent;
 
-            for(int i = 0;i < 8;i++)
-            {
+            //for(int i = 0;i < 8;i++)
+            //{
                 LlenarStackPanel(gestiones);
-            }
+            //}
             
             //t.Start();
         }

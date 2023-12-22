@@ -34,5 +34,10 @@ namespace ContadorAsesoria.Components
         {
             MainWindow.InicioEvent.Invoke(sender, e);
         }
+
+        private void ConfiguracionMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow.ConfiguracionEvent.Invoke(sender, e);
+        }
     }
 }

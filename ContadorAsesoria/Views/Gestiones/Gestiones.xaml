@@ -247,21 +247,21 @@
                             </Grid.ColumnDefinitions>
 
                             <Label Grid.Column="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
-                            <Rectangle Width="1" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="1" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
-                            <Rectangle Width="1" Grid.Column="1" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="1" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="2" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tipo</Label>
-                            <Rectangle Width="1" Grid.Column="2" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="2" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="3" Padding="0"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Cobrar</Label>
-                            <Rectangle Width="1" Grid.Column="3" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="3" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="4" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
-                            <Rectangle Width="1" Grid.Column="4" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="4" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="5" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha fin</Label>
-                            <Rectangle Width="1" Grid.Column="5" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="5" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="6" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
-                            <Rectangle Width="1" Grid.Column="6" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="6" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="7" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Comentario</Label>
-                            <Rectangle Width="1" Grid.Column="7" Fill="Black" HorizontalAlignment="Right"/>
+                            <!--<Rectangle Width="1" Grid.Column="7" Fill="Black" HorizontalAlignment="Right"/>-->
 
 
                         </Grid>

@@ -63,7 +63,7 @@
                         <RowDefinition Height="auto"/>
                         <RowDefinition />
                         <RowDefinition Height="auto"/>
-                        <RowDefinition/>
+                        <RowDefinition Height="100"/>
                     </Grid.RowDefinitions>
 
                     <Grid.ColumnDefinitions>
