@@ -11,6 +11,7 @@
             <Button Name="stopButton" Content="Finalizar" Width="100" Height="50" Margin="0,0,0,20" Click="StopButton_Click" Visibility="Visible"/>
             <Button Name="pauseButton" Content="Pausar" Width="100" Height="50" Click="PauseButton_Click" Visibility="Visible"/>
             <Button Name="ResumeButton" Content="Reanudar" Width="100" Height="50" Click="ResumeButton_Click" Visibility="Collapsed"/>
+            <!--<Button Name="CancelarButton" Content="Cancelar" Width="100" Margin="0,20,0,0" Height="50"  Visibility="Visible"/>-->
             <TextBlock Name="timerText" Text="00:00:00" FontSize="24" Margin="0,20,0,0" HorizontalAlignment="Center"/>
         </StackPanel>
     </Grid>

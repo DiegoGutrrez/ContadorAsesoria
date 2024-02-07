@@ -1,0 +1,8 @@
+que se asigne una altura mínima a la ventana teniendo en cuenta lo que hay en la ventana (main view)
+
+poder modificar las pausas
+
+no se recargan las ventanas cuando cambias de una a otra
+
+que si no existe el appsettings.json se cree con los valores por defecto
+opción de añadir una gestión

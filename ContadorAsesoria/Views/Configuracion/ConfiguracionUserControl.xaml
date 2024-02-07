@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:ContadorAsesoria.Views.Configuracion"
              mc:Ignorable="d" 
-              d:DesignWidth="880" Background="White">
+              d:DesignWidth="880" MinWidth="600" Background="White">
 
     <UserControl.Resources>
         <Style TargetType="{x:Type TextBox}">
@@ -31,6 +31,8 @@
                         <RowDefinition Height="50"/>
                         <RowDefinition Height="50"/>
                         <RowDefinition Height="50"/>
+                        <RowDefinition Height="50"/>
+                        <RowDefinition Height="50"/>
                     </Grid.RowDefinitions>
 
                     <Grid.ColumnDefinitions>
@@ -40,12 +42,12 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Text="Usuario : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                    <TextBox Grid.Column="1" x:Name="usuarioTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="20,0,20,0" MinWidth="300"/>
+                    <TextBox Grid.Column="1" x:Name="usuarioTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="250"/>
 
                     <TextBlock Grid.Row="1" Text="Ruta archivo resultados : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
                     <TextBox Grid.Column="1" Grid.Row="1" x:Name="resultadosTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
-                    <Button Grid.Column="2" Grid.Row="1" Name="explorarResultadosBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar" FontSize="14" BorderThickness="1" 
-                            Padding="5" Margin="10,0,10,0"  Click="explorarResultadosBtn_Click">
+                    <Button Grid.Column="2" Grid.Row="1" Name="examinarResultadosBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." FontSize="14" BorderThickness="1" 
+                            Padding="5" Margin="10,0,10,0"  Click="examinarResultadosBtn_Click">
                         <Button.Resources>
                             <Style TargetType="{x:Type Border}">
                                 <Setter Property="CornerRadius" Value="7"/>
@@ -55,11 +57,55 @@
 
                     <TextBlock Grid.Row="2" Text="Ruta archivo empresas : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
                     <TextBox Grid.Column="1" Grid.Row="2" x:Name="empresasTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
-
+                    <Button Grid.Column="2" Grid.Row="2" Name="examinarEmpresasBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." FontSize="14" BorderThickness="1" 
+                            Padding="5" Margin="10,0,10,0"  Click="examinarEmpresasBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="CornerRadius" Value="7"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                    
+                    
                     <TextBlock Grid.Row="3" Text="Ruta archivo tipos : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
                     <TextBox Grid.Column="1" Grid.Row="3" x:Name="tiposTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
+                    <Button Grid.Column="2" Grid.Row="3" Name="examinarTiposBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." FontSize="14" BorderThickness="1" 
+                            Padding="5" Margin="10,0,10,0"  Click="examinarTiposBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="CornerRadius" Value="7"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
 
+                    <TextBlock Grid.Row="4" Text="Nº gestiones recientes : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
+                    <TextBox Grid.Column="1" Grid.Row="4" x:Name="gestionesRecientesTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="40"/>
+                    
+
+                    <Grid Grid.ColumnSpan="3" Grid.Row="5">
+
+                        <Button Grid.Column="1" Name="cancelarBtn" HorizontalAlignment="Right" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Cancelar" FontSize="14" BorderThickness="1" 
+                            Padding="5" Margin="10,0,180,0" Background="White" Width="150" Click="cancelarBtn_Click">
+                            <Button.Resources>
+                                <Style TargetType="{x:Type Border}">
+                                    <Setter Property="CornerRadius" Value="7"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+
+                        <Button Grid.Column="1" Name="guardarBtn" HorizontalAlignment="Right" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Guardar" FontSize="14" BorderThickness="1" 
+                            Padding="5" Margin="10,0,10,0"  Width="150" Click="guardarBtn_Click">
+                            <Button.Resources>
+                                <Style TargetType="{x:Type Border}">
+                                    <Setter Property="CornerRadius" Value="7"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+
+                    </Grid>
                 </Grid>
+
+
                 
                 
                 

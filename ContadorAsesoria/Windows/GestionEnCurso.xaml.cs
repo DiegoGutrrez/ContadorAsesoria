@@ -90,11 +90,6 @@ namespace ContadorAsesoria
             //_cancellationTokenSource.Dispose();
         }
 
-        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
-        {
-            //_isUpdating = false;
-        }
-
         private async void StopButton_Click(object sender, RoutedEventArgs e)
         {
             if (_timerTask is null)
@@ -102,7 +97,15 @@ namespace ContadorAsesoria
                 return;
             }
 
-            _cancellationTokenSource.Cancel();
+            if(_pausaActual.FechaInicio != DateTime.MinValue)
+            {
+                _pausaActual.FechaFin = DateTime.Now;
+
+                gestionActual.Pausas.Add(_pausaActual);
+            }
+
+            if(!_cancellationTokenSource.IsCancellationRequested)
+                _cancellationTokenSource.Cancel();
             _cancellationTokenSource.Dispose();
 
             var timespan = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
@@ -113,6 +116,8 @@ namespace ContadorAsesoria
             gestionActual.TiempoTotal = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
 
             MainView.FinEvent.Invoke(gestionActual);
+
+            this.Close();
         }
 
         private void ResumeButton_Click(object sender, RoutedEventArgs e)

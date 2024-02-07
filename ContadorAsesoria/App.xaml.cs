@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using NLog;
 
 namespace ContadorAsesoria
 {
@@ -17,6 +18,10 @@ namespace ContadorAsesoria
     /// </summary>
     public partial class App : Application
     {
-        
+
+        private void Application_Exit(object sender, ExitEventArgs e)
+        {
+            LogManager.Shutdown();
+        }
     }
 }

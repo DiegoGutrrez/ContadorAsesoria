@@ -15,6 +15,7 @@ namespace ContadorAsesoria.Configuration
 
         public string ruta_archivo_tipos { get; set; } = "datos/tipos.txt";
 
+        public int gestiones_recientes = 5;
         public string fontsize { get; set; } = "100";
     }
 }

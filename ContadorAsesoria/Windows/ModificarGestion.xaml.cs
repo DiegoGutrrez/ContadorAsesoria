@@ -344,6 +344,7 @@ namespace ContadorAsesoria.Windows
             gestionModificada.Empresa = new Empresa();
             gestionModificada.Tipo = new Tipo();
 
+            gestionModificada.Usuario = _gestion.Usuario;
 
             string abreviatura_empresa = ObtenerEmpresa();
 
@@ -353,11 +354,16 @@ namespace ContadorAsesoria.Windows
             gestionModificada.Empresa = BuscarEmpresaPorAbreviatura(abreviatura_empresa);
             if(gestionModificada.Empresa == null)
             {
-                //TODO: Manejar error de si lo devuelve null
+                MessageBox.Show("Empresa no encontrada");
+                return;
             }
 
             gestionModificada.Tipo = BuscarTipoPorAbreviatura(abreviatura_tipo);
-
+            if (gestionModificada.Tipo == null)
+            {
+                MessageBox.Show("Tipo no encontrado");
+                return;
+            }
 
             string formato = "dd/MM/yyyy HH:mm:ss";
             try
@@ -370,12 +376,17 @@ namespace ContadorAsesoria.Windows
             }
             catch(Exception ex)
             {
-                //TODO: Manejar si se meten datos mal
+                MessageBox.Show("Fecha incorrecta.");
+                return;
             }
             TimeSpan diferencia = gestionModificada.FechaFin - gestionModificada.FechaInicio;
-            gestionModificada.TiempoTotal = diferencia.ToString(@"hh\:mm\:ss");
+            //gestionModificada.TiempoTotal = diferencia.ToString(@"hh\:mm\:ss");
+            gestionModificada.TiempoTotal = $"{(int)diferencia.TotalHours:00}:{diferencia.Minutes:00}:{diferencia.Seconds:00}";
 
-            gestionModificada.Comentario = comentarioTB.Text;
+            if(comentarioTB.Text.Equals("Comentario"))
+                gestionModificada.Comentario = "";
+            else
+                gestionModificada.Comentario = comentarioTB.Text;
             gestionModificada.Cobrar = CobrarCB.IsChecked.Value;
 
             this.Close();

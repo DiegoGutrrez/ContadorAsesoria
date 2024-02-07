@@ -40,18 +40,24 @@
 
         <!-- style a top level menu item -->
         <ControlTemplate x:Key="VsMenuTop" TargetType="MenuItem">
-            <StackPanel TextBlock.FontSize="15px" Height="40">
-                <!-- label, icons, etc. -->
-                <Label Content="{TemplateBinding Header}" Margin="5" Foreground="White" />
+            
+            <StackPanel TextBlock.FontSize="15px" Height="40" >
+                <Border CornerRadius="7" x:Name="MenuTopBorder">
+                    <Grid>
+                        <!-- label, icons, etc. -->
+                        <Label Content="{TemplateBinding Header}" Margin="5" Foreground="White" />
 
-                <!-- sub items -->
-                <Popup IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True" Focusable="False">
+                        <!-- sub items -->
+                        <Popup IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True" Focusable="False">
 
-                    <Border BorderThickness="1" Background="White" BorderBrush="#E0E0E0">
-                        <StackPanel IsItemsHost="True" />
-                    </Border>
-                </Popup>
-                <StackPanel.Style>
+                            <Border BorderThickness="2" CornerRadius="10" Background="White" BorderBrush="#E0E0E0">
+                                <StackPanel IsItemsHost="True" />
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </Border>
+                
+                <!--<StackPanel.Style>
                     <Style TargetType="StackPanel">
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver"  Value="True">
@@ -59,37 +65,54 @@
                             </Trigger>
                         </Style.Triggers>
                     </Style>
-                </StackPanel.Style>
+                </StackPanel.Style>-->
             </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" TargetName="MenuTopBorder" Value="#106EBE" />
+                </Trigger>
+            </ControlTemplate.Triggers>
         </ControlTemplate>
 
         <!-- style a non-top level menu item -->
         <ControlTemplate x:Key="VsMenuSub" TargetType="MenuItem">
-            <DockPanel TextBlock.FontSize="15px" x:Name="panel">
-                <!-- label, icons, etc. -->
-                <Image Source="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Width="20" Margin="5,0" />
-                <Label Content="{TemplateBinding Header}" Foreground="Black" Margin="0,5,5,5" />
+            <Grid >
+                <Border CornerRadius="10" x:Name="MenuSubBorder" HorizontalAlignment="Stretch">
+                    <Label Content="{TemplateBinding Header}" Foreground="Black" Margin="5" FontSize="15px"/>
+                </Border>
 
-                <!-- draw the right arrow only if this menu item has sub items -->
-                <!--<Image Source="icon_right.png" Visibility="{Binding HasItems, Converter={StaticResource btv}, RelativeSource={RelativeSource TemplatedParent}}" />-->
-                <Label Visibility="{Binding HasItems, Converter={StaticResource btv}, RelativeSource={RelativeSource TemplatedParent}}">
-                    sssssss
-                </Label>
-                <!-- sub items -->
                 <Popup IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True" Focusable="False" Placement="Right" >
-                    
-                    
-                    <Border BorderThickness="1" Background="White" BorderBrush="#E0E0E0">
+                    <Border BorderThickness="1" Background="White" BorderBrush="#e3e3e3">
                         <StackPanel IsItemsHost="True" />
                     </Border>
                 </Popup>
-            </DockPanel>
+            </Grid>
+            
             <ControlTemplate.Triggers>
-                <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" TargetName="panel" Value="#EFF6FC" />
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" TargetName="MenuSubBorder" Value="#EFF6FC" />
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
+
+        <!--<DockPanel TextBlock.FontSize="15px" x:Name="panel" >
+                <Label Content="{TemplateBinding Header}" Foreground="Black" Margin="0,5,5,5" />
+
+            --><!-- draw the right arrow only if this menu item has sub items --><!--
+            <Label Visibility="{Binding HasItems, Converter={StaticResource btv}, RelativeSource={RelativeSource TemplatedParent}}">
+                ss
+            </Label>
+            
+            <Image Source="icon_right.png" Visibility="{Binding HasItems, Converter={StaticResource btv}, RelativeSource={RelativeSource TemplatedParent}}" />
+            --><!-- label, icons, etc. --><!--
+            <Image Source="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Width="20" Margin="5,0" />
+            --><!-- sub items --><!--
+            <Popup IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True" Focusable="False" Placement="Right" >
+                <Border BorderThickness="1" Background="White" BorderBrush="#e3e3e3">
+                    <StackPanel IsItemsHost="True" />
+                </Border>
+            </Popup>
+        </DockPanel>-->
 
         <!-- style the separator -->
         <ControlTemplate x:Key="VsMenuSep" TargetType="Separator">
@@ -137,7 +160,12 @@
         </Grid.Resources>
 
         <DockPanel>
+            
+            
+            
             <Menu IsMainMenu="True">
+
+                
                 <!--<MenuItem Template="{DynamicResource MenuItemTemplate1}" Header="Exportar" Click="MenuItem_Click" Style="{StaticResource MenuItemStyle}">
                     
                     <MenuItem Header="_New" />
@@ -173,7 +201,14 @@
 
                 <MenuItem Header="_Configuración" Template="{StaticResource VsMenuTop}" Click="ConfiguracionMenuItem_Click"/>
 
-                <!--<MenuItem Header="_Work" Template="{StaticResource VsMenuTop}">
+
+                <MenuItem Header="_Opciones" Template="{StaticResource VsMenuTop}" FlowDirection="LeftToRight">
+                    <MenuItem Header="_Añadir empresa" Template="{StaticResource VsMenuSub}"  Click="AñadirEmpresaItem_Click"/>
+                    <MenuItem Header="_Eliminar empresa" Template="{StaticResource VsMenuSub}"  />
+                    <MenuItem Header="_Añadir tipo" Template="{StaticResource VsMenuSub}"  />
+                    <MenuItem Header="_Eliminar tipo" Template="{StaticResource VsMenuSub}"  />
+                </MenuItem>
+                <!--<MenuItem Header="_Work" Template="{StaticResource VsMenuTop}" FlowDirection="LeftToRight">
                     <MenuItem Header="_Backlogs" Template="{StaticResource VsMenuSub}" Icon="icon_backlogs.png" />
                     <MenuItem Header="_Queries" Template="{StaticResource VsMenuSub}" Icon="icon_queries.png" />
                     <Separator Template="{StaticResource VsMenuSep}" />

@@ -1,5 +1,6 @@
 ﻿using ContadorAsesoria.Model;
 using ContadorAsesoria.Windows;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -35,6 +36,7 @@ namespace ContadorAsesoria.Views.Gestiones
         List<ColumnDefinition> columnas = new List<ColumnDefinition>();
         List<Gestion> gestiones = new List<Gestion>();
 
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
         Grid grid;
 
@@ -134,33 +136,34 @@ namespace ContadorAsesoria.Views.Gestiones
                 var atributos = line.Split('\t');
 
                 Gestion gestion = new Gestion();
-
+                gestion.Usuario = atributos[0];
                 gestion.Empresa = new Empresa();
-                gestion.Empresa.Nombre = atributos[1];
-                gestion.Empresa.NIF = atributos[2];
+                gestion.Empresa.Nombre = atributos[2];
+                gestion.Empresa.NIF = atributos[3];
                 gestion.Tipo = new Tipo();
-                gestion.Tipo.Nombre = atributos[3];
-                if(atributos[4] == "SI")
+                gestion.Tipo.Nombre = atributos[4];
+                if(atributos[5] == "SI")
                     gestion.Cobrar = true;
                 else
                     gestion.Cobrar = false;
 
                 DateTime fechaInicio, fechaFin;
-                if (!DateTime.TryParseExact(atributos[5], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaInicio))
+                if (!DateTime.TryParseExact(atributos[6], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaInicio))
                 {
-                    MessageBox.Show("Error al cargar la fecha de inicio: " + atributos[5] + "\n\n ID:" + atributos[0], "Error", MessageBoxButton.OK);
+                    Logger.Warn("Error al cargar la fecha de inicio: "+line);
+                    MessageBox.Show("Error al cargar la fecha de inicio: " + atributos[6] + "\n\n ID:" + atributos[1], "Error", MessageBoxButton.OK);
                     continue;
                 }
-                if (!DateTime.TryParseExact(atributos[6], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaFin))
+                if (!DateTime.TryParseExact(atributos[7], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaFin))
                 {
-                    MessageBox.Show("Error al cargar la fecha de inicio: " + atributos[6] + "\n\n ID:" + atributos[0], "Error", MessageBoxButton.OK);
+                    MessageBox.Show("Error al cargar la fecha de fin: " + atributos[7] + "\n\n ID:" + atributos[1], "Error", MessageBoxButton.OK);
                     continue;
                 }
 
                 gestion.FechaInicio = fechaInicio;
                 gestion.FechaFin = fechaFin;
-                gestion.TiempoTotal = atributos[7];
-                gestion.Comentario = atributos[8];
+                gestion.TiempoTotal = atributos[8];
+                gestion.Comentario = atributos[9];
 
                 gestiones.Add(gestion);
 
@@ -456,7 +459,7 @@ namespace ContadorAsesoria.Views.Gestiones
             }
         }
 
-        private void lol_Loaded(object sender, RoutedEventArgs e)
+        private void GridGestionesLoaded(object sender, RoutedEventArgs e)
         {
             ObtenerGestiones();
 

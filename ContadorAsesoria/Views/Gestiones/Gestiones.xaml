@@ -233,7 +233,7 @@
                             <RowDefinition/>
                         </Grid.RowDefinitions>
 
-                        <Grid Height="40" Loaded="lol_Loaded" Margin="0"  >
+                        <Grid Height="40" Loaded="GridGestionesLoaded" Margin="0"  >
                             <!--Margin="0,0,15,0"-->
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="300"/>

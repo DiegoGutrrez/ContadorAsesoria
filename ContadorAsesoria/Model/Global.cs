@@ -8,7 +8,7 @@ namespace ContadorAsesoria.Model
 {
     public class Global
     {
-        public static Configuration.Configuration? GlobalConfiguration {  get; set; } = new Configuration.Configuration();
+        public static Configuration.Configuration GlobalConfiguration {  get; set; } = new Configuration.Configuration();
 
         public static MainWindow mainWindow { get; set; }
         

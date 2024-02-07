@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ContadorAsesoria.Model;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -38,6 +39,11 @@ namespace ContadorAsesoria.Components
         private void ConfiguracionMenuItem_Click(object sender, RoutedEventArgs e)
         {
             MainWindow.ConfiguracionEvent.Invoke(sender, e);
+        }
+
+        private void AñadirEmpresaItem_Click(object sender, RoutedEventArgs e)
+        {
+            Global.mainWindow.MostrarAnadirEmpresa();
         }
     }
 }
