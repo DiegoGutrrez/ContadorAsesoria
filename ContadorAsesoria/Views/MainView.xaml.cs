@@ -44,17 +44,26 @@ namespace ContadorAsesoria.Views
         public delegate void FinHandler(Gestion g);
         public static FinHandler FinEvent;
 
-        
+        public delegate void UpdateUIHandler();
+        public static UpdateUIHandler? UpdateUIEvent;
+
+
 
         public MainView()
         {
             InitializeComponent();
+
+            UpdateUIEvent += ReloadEmpresasTipos;
+
+            Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
+            Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
 
             FillEmpresaStackPanel(Global.EmpresasGlobal);
 
 
             FillTiposStackPanel(Global.TiposGlobal);
         }
+
 
         public void FinGestion(Gestion g)
         {
@@ -66,6 +75,19 @@ namespace ContadorAsesoria.Views
                 GestionesRecientesStackPanel_Loaded(null, null);
             }
         }
+
+
+        public void ReloadEmpresasTipos()
+        {
+            Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
+            Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
+
+            FillEmpresaStackPanel(Global.EmpresasGlobal);
+
+            FillTiposStackPanel(Global.TiposGlobal);
+        }
+
+
 
         public void FillEmpresaStackPanel(List<Empresa> empresas)
         {

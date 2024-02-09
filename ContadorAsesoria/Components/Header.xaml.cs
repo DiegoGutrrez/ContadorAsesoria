@@ -45,5 +45,15 @@ namespace ContadorAsesoria.Components
         {
             Global.mainWindow.MostrarAnadirEmpresa();
         }
+
+        private void AñadirTipoItem_Click(object sender, RoutedEventArgs e)
+        {
+            Global.mainWindow.MostrarAnadirTipo();
+        }
+
+        private void EliminarEmpresa_Click(object sender, RoutedEventArgs e)
+        {
+            Global.mainWindow.MostrarEliminarEmpresa();
+        }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Views;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -57,12 +58,10 @@ namespace ContadorAsesoria.Windows.Opciones
                 var elapsed = stopwatch.ElapsedMilliseconds;
 
                 Debug.WriteLine(elapsed.ToString());
+
+                MainView.UpdateUIEvent?.Invoke();
                 this.Close();
             }
-                
-
-
-
         }
     }
 }

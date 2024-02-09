@@ -175,7 +175,7 @@ namespace ContadorAsesoria.Model
                     if (Abreviatura.Equals(e.Abreviatura))
                         return 1;
 
-                    if (Nombre.Equals(e.Nombre))
+                    if (Nombre.ToLower().Equals(e.Nombre.ToLower()))
                         return 2;
 
                     if (NIF.Equals(e.NIF))

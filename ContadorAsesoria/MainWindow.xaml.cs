@@ -99,6 +99,39 @@ namespace ContadorAsesoria
             }
         }
 
+        public void MostrarAnadirTipo()
+        {
+            try
+            {
+                AñadirTipo añadirTipo = new AñadirTipo();
+                añadirTipo.SetOwner(this);
+                añadirTipo.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("MostrarAnadirTipo: " + ex.Message + "\n" + ex.StackTrace);
+                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        public void MostrarEliminarEmpresa()
+        {
+            try
+            {
+                EliminarEmpresa eliminarEmpresa = new EliminarEmpresa();
+                eliminarEmpresa.SetOwner(this);
+                eliminarEmpresa.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("MostrarEliminarEmpresa: " + ex.Message + "\n" + ex.StackTrace);
+                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+
+
+
         private void ConfiguracionMenuItem_Click(object sender, RoutedEventArgs e)
         {
             try

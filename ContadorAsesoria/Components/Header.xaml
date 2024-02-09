@@ -204,8 +204,8 @@
 
                 <MenuItem Header="_Opciones" Template="{StaticResource VsMenuTop}" FlowDirection="LeftToRight">
                     <MenuItem Header="_Añadir empresa" Template="{StaticResource VsMenuSub}"  Click="AñadirEmpresaItem_Click"/>
-                    <MenuItem Header="_Eliminar empresa" Template="{StaticResource VsMenuSub}"  />
-                    <MenuItem Header="_Añadir tipo" Template="{StaticResource VsMenuSub}"  />
+                    <MenuItem Header="_Eliminar empresa" Template="{StaticResource VsMenuSub}"  Click="EliminarEmpresa_Click"/>
+                    <MenuItem Header="_Añadir tipo" Template="{StaticResource VsMenuSub}"  Click="AñadirTipoItem_Click"/>
                     <MenuItem Header="_Eliminar tipo" Template="{StaticResource VsMenuSub}"  />
                 </MenuItem>
                 <!--<MenuItem Header="_Work" Template="{StaticResource VsMenuTop}" FlowDirection="LeftToRight">
