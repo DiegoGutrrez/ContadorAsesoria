@@ -60,8 +60,17 @@ namespace ContadorAsesoria.Windows.Opciones
                 Debug.WriteLine(elapsed.ToString());
 
                 MainView.UpdateUIEvent?.Invoke();
-                this.Close();
+                //this.Close();
+
+                LimpiarUI();
             }
+        }
+
+        private void LimpiarUI()
+        {
+            abreviaturaTB.Text = "";
+            nombreTB.Text = "";
+            nifTB.Text = "";
         }
     }
 }

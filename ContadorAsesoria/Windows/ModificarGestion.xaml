@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ContadorAsesoria.Windows"
         mc:Ignorable="d"
-        Title="ModificarGestion" d:DesignHeight="500" d:DesignWidth="941" Height="500" Width="941">
+        Title="Modificar Gestion" d:DesignHeight="500" d:DesignWidth="941" Height="500" Width="941">
 
     <Window.Resources>
         <Style TargetType="{x:Type TextBox}">

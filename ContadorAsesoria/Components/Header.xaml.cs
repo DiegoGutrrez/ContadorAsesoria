@@ -55,5 +55,10 @@ namespace ContadorAsesoria.Components
         {
             Global.mainWindow.MostrarEliminarEmpresa();
         }
+
+        private void EliminarTipo_Click(object sender, RoutedEventArgs e)
+        {
+            Global.mainWindow.MostrarEliminarTipo();
+        }
     }
 }

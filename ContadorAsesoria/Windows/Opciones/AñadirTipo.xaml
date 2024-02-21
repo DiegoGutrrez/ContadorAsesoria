@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ContadorAsesoria.Windows.Opciones"
         mc:Ignorable="d"
-        Title="AñadirTipo" Height="240" Width="500" Background="White" >
+        Title="Añadir Tipo" Height="240" Width="500" Background="White" >
 
     <Window.Resources>
         <Style TargetType="{x:Type TextBox}">

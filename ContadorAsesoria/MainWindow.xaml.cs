@@ -129,6 +129,21 @@ namespace ContadorAsesoria
             }
         }
 
+        public void MostrarEliminarTipo()
+        {
+            try
+            {
+                EliminarTipo eliminarTipo = new EliminarTipo();
+                eliminarTipo.SetOwner(this);
+                eliminarTipo.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("MostrarEliminarTipo: " + ex.Message + "\n" + ex.StackTrace);
+                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
 
 
 

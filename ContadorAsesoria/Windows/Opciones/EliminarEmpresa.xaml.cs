@@ -17,6 +17,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using ContadorAsesoria.Windows.Utils;
 using static ContadorAsesoria.Model.Global;
+using ContadorAsesoria.Views;
 
 namespace ContadorAsesoria.Windows.Opciones
 {
@@ -30,15 +31,8 @@ namespace ContadorAsesoria.Windows.Opciones
 
         private Border? EmpresaSeleccionada = null;
 
-
-        
-        public static MessageBoxResultHandler? MessageBoxSelectedEvent;
-
-
         public EliminarEmpresa()
         {
-            MessageBoxSelectedEvent += MessageBoxSelected;
-
             InitializeComponent();
 
             FillEmpresaStackPanel(Global.EmpresasGlobal);
@@ -231,7 +225,9 @@ namespace ContadorAsesoria.Windows.Opciones
                 Debug.WriteLine("Empresa seleccionada - " + abreviatura_empresa);
 
                 Empresa empresa_seleccionada = BuscarEmpresaPorAbreviatura(abreviatura_empresa);
-
+                
+                if (empresa_seleccionada == null)
+                    throw new Exception("Se ha producido un error al eliminar la empresa.");
 
                 MessageBoxSiNo msgbox = new MessageBoxSiNo($"¿Está seguro de que desea eliminar esta empresa '{empresa_seleccionada.Abreviatura} - {empresa_seleccionada.Nombre}'?");
                 msgbox.SetOwner(this);
@@ -242,44 +238,20 @@ namespace ContadorAsesoria.Windows.Opciones
                         MessageBox.Show("No se ha podido eliminar la empresa.");
                         return;
                     }
-
+                    
                     Empresa.GuardarEnArchivo(Global.EmpresasGlobal,Global.GlobalConfiguration.ruta_archivo_empresas);
+                    
+                    EmpresaSeleccionada = null;
 
-                    Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
+                    MainView.UpdateUIEvent?.Invoke();
 
                     FillEmpresaStackPanel(Global.EmpresasGlobal);
                 }
                 
-                /*gestion.Empresa = BuscarEmpresaPorAbreviatura(abreviatura_empresa);
-                if (gestion.Empresa == null)
-                {
-                    MessageBox.Show("Empresa no encontrada");
-                    return;
-                }
-
-
-                if (gestion.Empresa == null)
-                    if (gestion.Tipo == null)
-                    {
-                        MessageBox.Show("Tipo no encontrado");
-                        return;
-                    }
-
-                gestion.Tipo = BuscarTipoPorAbreviatura(abreviatura_tipo);
-                if (gestion.Tipo == null)
-                    return;
-                gestion.FechaInicio = DateTime.Now;
-                if (comentarioTB.Text.Equals("Comentario"))
-                    gestion.Comentario = String.Empty;
-                else
-                    gestion.Comentario = comentarioTB.Text;
-                gestion.Cobrar = CobrarCB.IsChecked.Value;
-
-                _gestionEnCursoWindow = new GestionEnCurso(gestion);*/
             }
             catch (Exception ex)
             {
-                Logger.Error("IniciarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
+                Logger.Error("EliminarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

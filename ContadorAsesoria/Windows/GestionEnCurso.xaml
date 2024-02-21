@@ -5,14 +5,41 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ContadorAsesoria"
         mc:Ignorable="d"
-        Title="GestionEnCurso" Height="400" Width="400">
+        Title="Gestion en curso" Height="400" Width="400" Loaded="Window_Loaded">
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!--<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
             <Button Name="stopButton" Content="Finalizar" Width="100" Height="50" Margin="0,0,0,20" Click="StopButton_Click" Visibility="Visible"/>
             <Button Name="pauseButton" Content="Pausar" Width="100" Height="50" Click="PauseButton_Click" Visibility="Visible"/>
             <Button Name="ResumeButton" Content="Reanudar" Width="100" Height="50" Click="ResumeButton_Click" Visibility="Collapsed"/>
-            <!--<Button Name="CancelarButton" Content="Cancelar" Width="100" Margin="0,20,0,0" Height="50"  Visibility="Visible"/>-->
+            --><!--<Button Name="CancelarButton" Content="Cancelar" Width="100" Margin="0,20,0,0" Height="50"  Visibility="Visible"/>--><!--
             <TextBlock Name="timerText" Text="00:00:00" FontSize="24" Margin="0,20,0,0" HorizontalAlignment="Center"/>
-        </StackPanel>
+        </StackPanel>-->
+
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="40"/>
+                <RowDefinition/>
+                <RowDefinition/>
+            </Grid.RowDefinitions>
+
+
+            <TextBlock Name="empresaTB" Text="" FontSize="15" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+            <TextBlock Name="tipoTB" Text="" Grid.Row="1" FontSize="15" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+            <TextBlock Name="horainicioTB" Text="" Grid.Row="2" FontSize="15" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+            <TextBlock Name="timerText" Grid.Row="3" Text="00:00:00" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+            <Grid Grid.Row="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+
+                <Button Name="stopButton"   Content="Finalizar" Grid.Column="0" Width="100" Height="50" Click="StopButton_Click" Visibility="Visible"/>
+                <Button Name="pauseButton"  Content="Pausar"    Grid.Column="1" Width="100" Height="50" Click="PauseButton_Click" Visibility="Visible"/>
+                <Button Name="ResumeButton" Content="Reanudar"  Grid.Column="1" Width="100" Height="50" Click="ResumeButton_Click" Visibility="Collapsed"/>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>
