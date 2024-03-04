@@ -38,8 +38,12 @@ namespace ContadorAsesoria.Windows.Utils
                 Thread.Sleep(1);
                 Dispatcher.BeginInvoke(new Action(() => { CalculatePosition(); }));
             });
-            this.ShowDialog();
+
             
+            this.ShowDialog();
+            Icon = null;
+
+
             return _result;
         }
 

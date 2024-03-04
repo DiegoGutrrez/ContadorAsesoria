@@ -14,18 +14,22 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using MessageBox = System.Windows.MessageBox;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 
 namespace ContadorAsesoria.Views
 {
     /// <summary>
     /// Interaction logic for MainView.xaml
     /// </summary>
-    public partial class MainView : UserControl
+    public partial class MainView : System.Windows.Controls.UserControl
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
@@ -335,7 +339,7 @@ namespace ContadorAsesoria.Views
                         textBlock.Padding = new Thickness(0);
                         textBlock.VerticalAlignment = VerticalAlignment.Center;
                         if (j != 0)
-                            textBlock.HorizontalAlignment = HorizontalAlignment.Center;
+                            textBlock.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
                         textBlock.TextTrimming = TextTrimming.CharacterEllipsis;
                         Grid.SetColumn(textBlock, j); // Establecer la posición del TextBlock en la segunda columna
 
@@ -557,7 +561,7 @@ namespace ContadorAsesoria.Views
             FillEmpresaStackPanel(empresasFiltrado);
         }
 
-        private void tipoTB_KeyUp(object sender, KeyEventArgs e)
+        private void tipoTB_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if(_TipoSeleccionado != null)
             {
@@ -699,7 +703,7 @@ namespace ContadorAsesoria.Views
                     gestion.Comentario = comentarioTB.Text;
                 gestion.Cobrar = CobrarCB.IsChecked.Value;
 
-                _gestionEnCursoWindow = new GestionEnCurso(gestion);
+                _gestionEnCursoWindow = new GestionEnCurso(gestion, Screen.FromPoint(new System.Drawing.Point((int)Global.mainWindow.Left, (int)Global.mainWindow.Top + (int)Global.mainWindow.Height)));
             }
             catch (Exception ex)
             {

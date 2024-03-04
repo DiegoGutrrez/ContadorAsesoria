@@ -21,6 +21,7 @@
     <None Remove="Images\icon3.ico" />
     <None Remove="Images\icon4.ico" />
     <None Remove="nlog.config" />
+    <None Remove="Views\Configuracion\FileName.txt" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,10 +29,10 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="7.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="NLog" Version="5.2.7" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Cuestionario Borrar\" />
     <Folder Include="Datos\" />
   </ItemGroup>
 

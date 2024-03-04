@@ -121,7 +121,7 @@ namespace ContadorAsesoria.Views.Gestiones
 
         public void ObtenerGestiones()
         {
-            var lines = File.ReadAllLines(Global.GlobalConfiguration.ruta_archivo_resultados);
+            var lines = File.ReadAllLines(Global.GlobalConfiguration.ruta_archivo_resultados, Encoding.UTF8);
 
             bool primera = true;
             foreach(var line in lines)

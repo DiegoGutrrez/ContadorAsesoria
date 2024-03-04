@@ -13,6 +13,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -27,6 +28,7 @@ namespace ContadorAsesoria
     /// </summary>
     public partial class GestionEnCurso : Window
     {
+        private Screen _parentScreen;
         private Gestion gestionActual;
         private Pausa _pausaActual = new Pausa();
         private Task? _timerTask;
@@ -44,9 +46,10 @@ namespace ContadorAsesoria
         private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
 
-        public GestionEnCurso(Gestion gestion)
+        public GestionEnCurso(Gestion gestion, Screen screen)
         {
             gestionActual = gestion;
+            _parentScreen = screen;
 
             InitializeComponent();
 
@@ -74,7 +77,7 @@ namespace ContadorAsesoria
             {
                 while (await _timer.WaitForNextTickAsync(_cancellationTokenSource.Token))
                 {
-                    Application.Current.Dispatcher.Invoke(() =>
+                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
                         timerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
                     });
@@ -156,6 +159,66 @@ namespace ContadorAsesoria
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             SetWindowLong(hwnd, GWL_STYLE, GetWindowLong(hwnd, GWL_STYLE) & ~WS_SYSMENU);
+
+
+            /*if (Pequeña)
+            {
+                Height = 180;
+                Width = 250;
+            }
+            else if (Mediana)
+            {
+                Height = 400;
+                Width = 400;
+            }*/
+
+            // Obtener la pantalla en la que se encuentra la ventana que invoca
+            /*var screen = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            var currentScreen = ScreenHandler.GetCurrentScreen(this);
+            var screens = Screen.AllScreens;*/
+            /*Task.Run(() =>
+            {
+                while(true)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        // Obtener las coordenadas de la esquina inferior izquierda de la ventana
+                        double windowLeft = Left;
+                        double windowBottom = Top + Height;
+
+                        // Obtener la pantalla en la que se encuentra la esquina inferior izquierda de la ventana
+                        Screen screen = Screen.FromPoint(new System.Drawing.Point((int)windowLeft, (int)windowBottom));
+
+                        Debug.WriteLine("#- " + screen.DeviceName);
+
+                    });
+                    Thread.Sleep(1000);
+                }
+                
+                
+            });*/
+
+            SetWindowToScreenBottomRight(_parentScreen);
+
+
+            // Establecer la posición de la ventana
+            //Left = screen.WorkingArea.Left;
+            //Top = screen.WorkingArea.Bottom - Height;
+            /*Left = 0;
+            Top = SystemParameters.WorkArea.Height - Height;*/
+        }
+
+        private void SetWindowToScreenBottomRight(Screen screen)
+        {
+            // Ajustar la posición de la ventana para que esté en la esquina inferior derecha de la pantalla
+            double screenWidth = screen.WorkingArea.Width;
+            double screenHeight = screen.WorkingArea.Height;
+
+            double windowWidth = Width;
+            double windowHeight = Height;
+
+            Left = screen.WorkingArea.Left + screenWidth - windowWidth;
+            Top = screen.WorkingArea.Top + screenHeight - windowHeight;
         }
     }
     }

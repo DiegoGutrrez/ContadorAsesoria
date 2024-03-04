@@ -1,5 +1,8 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Views;
 using ContadorAsesoria.Views.Gestiones;
+using ContadorAsesoria.Windows.Utils;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,6 +26,9 @@ namespace ContadorAsesoria.Windows
     /// </summary>
     public partial class ModificarGestion : Window
     {
+        private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
+
+
 
         Gestion _gestion;
         int _numeroGestion;
@@ -501,6 +507,53 @@ namespace ContadorAsesoria.Windows
         private void CancelarBtn_Click(object sender, RoutedEventArgs e)
         {
             this.Close();
+        }
+
+        private void EliminarBorder_Click(object sender, RoutedEventArgs e)
+        {
+            MessageBoxSiNo msgbox = new MessageBoxSiNo("¿Está seguro de que desea eliminar esta gestión?");
+            msgbox.SetOwner(this);
+            if (msgbox.CustomShowDialog() == MessageBoxResult.Yes)
+            {
+                var res = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados, false);
+                
+                int i = 0;
+                foreach(var tipo in res)
+                {
+                    if(_gestion.FechaInicio == tipo.FechaInicio && _gestion.FechaFin == _gestion.FechaFin)
+                    {
+                        break;
+                    }
+                    i++;
+                }
+
+                res.RemoveAt(i);
+
+                Gestion.GuardarEnArchivo(res, Global.GlobalConfiguration.ruta_archivo_resultados);
+            }
+        }
+
+        private void EliminarBorder_MouseEnter(object sender, MouseEventArgs e)
+        {
+            Border border = sender as Border;
+
+            if (border != null)
+            {
+                border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFC30000"));
+                EliminarLabel.Foreground = Brushes.White;
+            }
+
+        }
+
+        private void EliminarBorder_MouseLeave(object sender, MouseEventArgs e)
+        {
+            Border border = sender as Border;
+
+            if (border != null)
+            {
+                border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFF3F3F3"));
+                EliminarLabel.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFC30000"));
+            }
         }
     }
 }

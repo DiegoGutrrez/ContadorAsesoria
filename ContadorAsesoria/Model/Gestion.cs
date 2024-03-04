@@ -39,7 +39,7 @@ namespace ContadorAsesoria.Model
 
                 if (!File.Exists(rutaArchivo))
                 {
-                    using (StreamWriter writer = new StreamWriter(rutaArchivo))
+                    using (StreamWriter writer = new StreamWriter(rutaArchivo, false, Encoding.UTF8))
                     {
                         writer.WriteLine($"Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
                     }
@@ -52,7 +52,7 @@ namespace ContadorAsesoria.Model
                 }
 
 
-                using (StreamWriter writer = new StreamWriter(rutaArchivo, true))
+                using (StreamWriter writer = new StreamWriter(rutaArchivo, true, Encoding.UTF8))
                 {
                     string linea = $"{Usuario}\t{identificador}\t{Empresa.Nombre}\t{Empresa.NIF}\t{Tipo.Nombre}";
                     if (Cobrar)
@@ -83,14 +83,14 @@ namespace ContadorAsesoria.Model
         {
             try
             {
-                using (StreamWriter writer = new StreamWriter(rutaArchivo))
+                using (StreamWriter writer = new StreamWriter(rutaArchivo, false, Encoding.UTF8))
                 {
                     writer.WriteLine($"Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
                 }
                 int identificador = 1;
                 foreach (var g in gestiones)
                 {
-                    using (StreamWriter writer = new StreamWriter(rutaArchivo, true))
+                    using (StreamWriter writer = new StreamWriter(rutaArchivo, true, Encoding.UTF8))
                     {
                         string linea = $"{g.Usuario}\t{identificador}\t{g.Empresa.Nombre}\t{g.Empresa.NIF}\t{g.Tipo.Nombre}";
                         if (g.Cobrar)
@@ -120,7 +120,7 @@ namespace ContadorAsesoria.Model
             try
             {
 
-                var lastLine = File.ReadLines(rutaArchivo).Last();
+                var lastLine = File.ReadLines(rutaArchivo, Encoding.UTF8).Last();
 
                 string maxId = lastLine.Split('\t')[1];
 
@@ -151,14 +151,15 @@ namespace ContadorAsesoria.Model
             
         }
 
+         
         public static List<Gestion> ObtenerGestionesDeArchivoTabuladores(string rutaArchivo, bool invertidas)
         {
             try
             {
                 List<Gestion> gestiones = new List<Gestion>();
 
-                var lines = File.ReadAllLines(rutaArchivo);
-                
+                var lines = File.ReadAllLines(rutaArchivo, Encoding.UTF8);
+
                 bool primera = true;
                 foreach (var line in lines)
                 {
@@ -208,6 +209,7 @@ namespace ContadorAsesoria.Model
 
                 }
 
+
                 if (invertidas)
                     gestiones.Reverse();
 
@@ -243,7 +245,7 @@ namespace ContadorAsesoria.Model
                 }
 
                 if (lineaVaciaEncontrada)
-                    File.WriteAllLines( rutaArchivo,lineasNoVacias.ToArray());
+                    File.WriteAllLines( rutaArchivo,lineasNoVacias.ToArray(),Encoding.UTF8);
 
                 return lineasNoVacias;
             }
@@ -266,7 +268,7 @@ namespace ContadorAsesoria.Model
                 string[] lines;
                 try
                 {
-                    lines = File.ReadAllLines(rutaArchivo);
+                    lines = File.ReadAllLines(rutaArchivo,Encoding.UTF8);
                 }
                 catch (Exception ex)
                 {

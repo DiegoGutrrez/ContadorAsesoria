@@ -17,5 +17,7 @@ namespace ContadorAsesoria.Configuration
 
         public int gestiones_recientes = 5;
         public string fontsize { get; set; } = "100";
+
+        public int encoding { get; set; } = 1252;
     }
 }

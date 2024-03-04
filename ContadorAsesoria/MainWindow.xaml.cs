@@ -60,6 +60,8 @@ namespace ContadorAsesoria
         {
             try
             {
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
                 Global.mainWindow = this;
 
                 LoadConfiguration();
@@ -255,7 +257,7 @@ namespace ContadorAsesoria
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_resultados))
                 {
-                    using (StreamWriter writer = new StreamWriter(Global.GlobalConfiguration.ruta_archivo_resultados))
+                    using (StreamWriter writer = new StreamWriter(Global.GlobalConfiguration.ruta_archivo_resultados,false, Encoding.UTF8))
                     {
                         writer.WriteLine($"Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
                     }
