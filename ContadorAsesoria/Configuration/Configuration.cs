@@ -18,6 +18,11 @@ namespace ContadorAsesoria.Configuration
         public int gestiones_recientes = 5;
         public string fontsize { get; set; } = "100";
 
+
+        public bool ventana_flotante { get; set; } = false;
+        public int tamaño_gestion_en_curso { get; set; } = 0;
+        public int posicion_gestion_en_curso { get; set; } = 0;
+
         public int encoding { get; set; } = 1252;
     }
 }

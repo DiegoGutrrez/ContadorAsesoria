@@ -225,7 +225,7 @@
 
                 </DataGrid>-->
 
-                <ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Visibility="Visible" >
+                <ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto" Visibility="Visible" >
                     <Grid x:Name="gestionesGrid" Margin="5">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="auto"/>
@@ -267,10 +267,10 @@
                         </Grid>
 
                         <Rectangle Grid.Row="1" Fill="LightGray" />
-
-                        <!--<ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >-->
-                        <StackPanel Grid.Row="2" x:Name="GestionesStackPanel" Margin="0">
-                            <!--<Grid Name="lol" Height="40" Loaded="lol_Loaded">
+                        <ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Visible" >
+                            <!--<ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >-->
+                            <StackPanel Grid.Row="2" x:Name="GestionesStackPanel" Margin="0">
+                                <!--<Grid Name="lol" Height="40" Loaded="lol_Loaded">
     <Grid.ColumnDefinitions>
         <ColumnDefinition MinWidth="150"/>
         <ColumnDefinition Width="5"/>
@@ -309,7 +309,8 @@
 </Grid>-->
 
 
-                        </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
                         <!--</ScrollViewer>-->
                     </Grid>
                 </ScrollViewer>

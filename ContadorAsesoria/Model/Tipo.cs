@@ -47,12 +47,14 @@ namespace ContadorAsesoria.Model
                 var tipos = CargarTiposDesdeArchivo(rutaArchivo);
                 tipos.Add(this);
                 // Aprovechar para guardar las empresas ordenadas por nombre
-                List<Tipo> tipo = tipos.OrderBy(x => x.Nombre).ToList();
+                //List<Tipo> tipo = tipos.OrderBy(x => x.Nombre).ToList();
+
+
                 Debug.WriteLine("\t" + stp.ElapsedMilliseconds);
                 //emp.Reverse();
                 //Debug.WriteLine("\t" + stp.ElapsedMilliseconds);
 
-                GuardarEnArchivo(tipo, rutaArchivo);
+                GuardarEnArchivo(tipos, rutaArchivo);
 
                 Debug.WriteLine("\t" + stp.ElapsedMilliseconds);
 

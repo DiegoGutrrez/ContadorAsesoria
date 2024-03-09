@@ -367,6 +367,10 @@ namespace ContadorAsesoria.Views.Gestiones
                 modificarGestion.Owner = Global.mainWindow;
 
                 modificarGestion.ShowDialog();
+
+                ObtenerGestiones();
+                GestionesStackPanel.Children.Clear();
+                LlenarStackPanel(gestiones);
             }
         }
 

@@ -19,6 +19,9 @@ using System.IO;
 using System.Windows.Media.Media3D;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
 using Newtonsoft.Json;
+using System.Diagnostics;
+using MessageBox = System.Windows.MessageBox;
+using NLog;
 
 namespace ContadorAsesoria.Views.Configuracion
 {
@@ -27,9 +30,15 @@ namespace ContadorAsesoria.Views.Configuracion
     /// </summary>
     public partial class ConfiguracionUserControl : System.Windows.Controls.UserControl
     {
+
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
+
         public ConfiguracionUserControl()
         {
             InitializeComponent();
+
+            
 
             CargarConfiguración();
         }
@@ -42,6 +51,28 @@ namespace ContadorAsesoria.Views.Configuracion
             empresasTB.Text = Global.GlobalConfiguration.ruta_archivo_empresas;
             tiposTB.Text = Global.GlobalConfiguration.ruta_archivo_tipos;
             gestionesRecientesTB.Text = Global.GlobalConfiguration.gestiones_recientes.ToString();
+
+            if (Global.GlobalConfiguration.ventana_flotante)
+            {
+                PosicionCB.IsEnabled = true;
+                PosicionCB.Foreground = Brushes.Black;
+                PosicionTB.Foreground = Brushes.Black;
+            }
+            else
+            {
+                PosicionCB.IsEnabled = false;
+                PosicionCB.Foreground = Brushes.LightGray;
+                PosicionTB.Foreground = Brushes.LightGray;
+            }
+
+
+            VentanaFlotanteCB.IsChecked = Global.GlobalConfiguration.ventana_flotante;
+            TamañoCB.SelectedIndex = Global.GlobalConfiguration.tamaño_gestion_en_curso;
+            PosicionCB.SelectedIndex = Global.GlobalConfiguration.posicion_gestion_en_curso;
+
+
+
+
         }
 
         private void examinarResultadosBtn_Click(object sender, RoutedEventArgs e)
@@ -127,17 +158,65 @@ namespace ContadorAsesoria.Views.Configuracion
             Global.GlobalConfiguration.ruta_archivo_tipos = tiposTB.Text;
             Global.GlobalConfiguration.gestiones_recientes = number;
 
+            Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked.Value;
 
-            string json = JsonConvert.SerializeObject(Global.GlobalConfiguration);
+            try
+            {
+                var selectedTamaño = TamañoCB.SelectedItem as ComboBoxItem;
+                Global.GlobalConfiguration.tamaño_gestion_en_curso = Int16.Parse(selectedTamaño.Tag.ToString());
 
-            string rutaArchivo = Directory.GetCurrentDirectory() + "\\appsettings.json";
+                var selectedPosicion = PosicionCB.SelectedItem as ComboBoxItem;
+                Global.GlobalConfiguration.posicion_gestion_en_curso = Int16.Parse(selectedPosicion.Tag.ToString());
 
-            File.WriteAllText(rutaArchivo, json);
+                Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked.Value;
 
-            System.Windows.MessageBox.Show("Configuración guardada.");
-            CargarConfiguración();
+
+
+                string json = JsonConvert.SerializeObject(Global.GlobalConfiguration);
+
+                string rutaArchivo = Directory.GetCurrentDirectory() + "\\appsettings.json";
+
+                File.WriteAllText(rutaArchivo, json);
+
+                System.Windows.MessageBox.Show("Configuración guardada.");
+                CargarConfiguración();
+            }
+            catch(Exception ex)
+            {
+                Logger.Error("SaveConfiguration: " + ex.Message + "\n" + ex.StackTrace);
+                MessageBox.Show("Error al guardar la configuración.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            
+
+            
         }
 
+        private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            System.Windows.Controls.ComboBox? comboBox = sender as System.Windows.Controls.ComboBox;
 
+            if (comboBox != null)
+            {
+                ComboBoxItem? comboBoxItem = comboBox.SelectedItem as ComboBoxItem;
+                Debug.WriteLine(comboBoxItem.Tag.ToString());
+                 
+            }
+        }
+
+        private void VentanaFlotanteCB_Checked(object sender, RoutedEventArgs e)
+        {
+            //TamañoCB.IsEnabled = true;
+            PosicionCB.IsEnabled = true;
+            PosicionCB.Foreground = Brushes.Black;
+            PosicionTB.Foreground = Brushes.Black;
+        }
+
+        private void VentanaFlotanteCB_Unchecked(object sender, RoutedEventArgs e)
+        {
+            //TamañoCB.IsEnabled = false;
+            PosicionCB.IsEnabled = false;
+            PosicionCB.Foreground = Brushes.LightGray;
+            PosicionTB.Foreground = Brushes.LightGray;
+        }
     }
 }

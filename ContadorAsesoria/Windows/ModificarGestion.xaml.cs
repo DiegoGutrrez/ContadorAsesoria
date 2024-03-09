@@ -530,6 +530,8 @@ namespace ContadorAsesoria.Windows
                 res.RemoveAt(i);
 
                 Gestion.GuardarEnArchivo(res, Global.GlobalConfiguration.ruta_archivo_resultados);
+
+                this.Close();
             }
         }
 

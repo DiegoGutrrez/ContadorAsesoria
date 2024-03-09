@@ -192,10 +192,10 @@
                     <Grid Background="#FFE5E5E5" Height="100" Width="100"/>
                 </Popup>-->
 
-                <MenuItem Name="Inicio" Template="{StaticResource VsOnline}" Click="Inicio_Click">
-                </MenuItem>
+                <!--<MenuItem Name="Inicio" Template="{StaticResource VsOnline}" Click="Inicio_Click">
+                </MenuItem>-->
 
-                
+                <MenuItem Name="InicioMenuItem" Header="_Inicio" Template="{StaticResource VsMenuTop}"  Click="Inicio_Click"/>
 
                 <MenuItem Name="GestionesMenuItem" Header="_Gestiones" Template="{StaticResource VsMenuTop}"  Click="GestionesMenuItem_Click"/>
 
