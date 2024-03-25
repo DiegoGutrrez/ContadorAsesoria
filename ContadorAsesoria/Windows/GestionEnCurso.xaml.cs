@@ -168,6 +168,10 @@ namespace ContadorAsesoria
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            
+
+            DibujarInterfaz();
+
             if (Global.GlobalConfiguration.ventana_flotante)
             {
                 var hwnd = new WindowInteropHelper(this).Handle;
@@ -180,9 +184,6 @@ namespace ContadorAsesoria
                 CalculatePosition();
             }
 
-            DibujarInterfaz();
-
-
             if (Global.GlobalConfiguration.tamaño_gestion_en_curso != 0)
             {
                 empresaTB.Text = _gestionActual.Empresa.Nombre;
@@ -194,7 +195,6 @@ namespace ContadorAsesoria
 
             pauseButton.Visibility = Visibility.Visible;
 
-            CalculatePosition();
             //SetWindowToScreenBottomRight(_parentScreen);
 
 
