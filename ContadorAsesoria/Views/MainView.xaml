@@ -219,13 +219,13 @@
     </UserControl.Resources>
     <Grid>
         <Grid Margin="15">
-            <GroupBox BorderThickness="2" Height="auto">
+            <GroupBox BorderThickness="2" >
                 <GroupBox.Header>
                     <Label FontSize="20">Nueva Gestión</Label>
                 </GroupBox.Header>
 
 
-                <Grid SizeChanged="GroupBox_SizeChanged" Height="auto">
+                <Grid x:Name="NuevaGestion_MainGrid" SizeChanged="GroupBox_SizeChanged" >
                     <Grid.RowDefinitions>
                         <RowDefinition Height="10"/>
                         <RowDefinition Height="auto"/>
@@ -305,8 +305,14 @@
                             </GroupBox.Header>
 
                             <StackPanel x:Name="GestionesRecientesStackPanel" Loaded="GestionesRecientesStackPanel_Loaded" Margin="0">
-                                
 
+                                <!--<Grid Height="30"/>
+                                <Grid Height="30"/>
+                                <Grid Height="30"/>
+                                <Grid Height="30"/>
+                                <Grid Height="30"/>
+                                <Grid Height="30"/>
+                                <Grid Height="30"/>-->
                             </StackPanel>
                         </GroupBox>
                         <!--<TextBlock  Text="Gestiones recientes" FontSize="16" TextDecorations="Underline" />-->

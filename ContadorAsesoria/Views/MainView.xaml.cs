@@ -9,6 +9,7 @@ using System.DirectoryServices.ActiveDirectory;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -224,6 +225,7 @@ namespace ContadorAsesoria.Views
             
         }
 
+
         private void GestionesRecientesStackPanel_Loaded(object sender, RoutedEventArgs e)
         {
             gestionesRecientes = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados,true,Global.GlobalConfiguration.gestiones_recientes);
@@ -231,6 +233,17 @@ namespace ContadorAsesoria.Views
             if(gestionesRecientes.Count > 0 )
                 LlenarGestionesRecientesStackPanel(gestionesRecientes);
 
+            if(Global.GlobalConfiguration.gestiones_recientes >= 7)
+            {
+                Task.Run(() =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        Global.mainWindow.Height = NuevaGestion_MainGrid.ActualHeight + 145;
+                    });
+                });
+            }
+              
         }
 
         public void LlenarGestionesRecientesStackPanel(List<Gestion> gestiones)
@@ -744,11 +757,14 @@ namespace ContadorAsesoria.Views
 
         private void GroupBox_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            Grid gp = sender as Grid;
+            //Grid gp = sender as Grid;
 
             /*if(gp.ActualHeight + 20 < Global.mainWindow.ActualHeight)
                 Global.mainWindow.Height = gp.ActualHeight + 20;*/
-            Debug.WriteLine(gp.ActualWidth + "-" + gp.ActualHeight);
+            //Debug.WriteLine(gp.ActualWidth + " - " + gp.ActualHeight);
+            //Debug.WriteLine(gp.ActualHeight);
         }
+
+        
     }
 }
