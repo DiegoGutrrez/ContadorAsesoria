@@ -395,8 +395,9 @@ namespace ContadorAsesoria.Windows
                 gestionModificada.Comentario = comentarioTB.Text;
             gestionModificada.Cobrar = CobrarCB.IsChecked.Value;
 
+            Gestiones.GestionModificadaEvent.Invoke(gestionModificada, _numeroGestion);
+
             this.Close();
-            Gestiones.GestionModificadaEvent.Invoke(gestionModificada,_numeroGestion);
 
             
 
@@ -513,6 +514,7 @@ namespace ContadorAsesoria.Windows
         {
             MessageBoxSiNo msgbox = new MessageBoxSiNo("¿Está seguro de que desea eliminar esta gestión?");
             msgbox.SetOwner(this);
+
             if (msgbox.CustomShowDialog() == MessageBoxResult.Yes)
             {
                 var res = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados, false);

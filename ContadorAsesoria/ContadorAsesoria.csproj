@@ -8,6 +8,7 @@
     <UseWindowsForms>True</UseWindowsForms>
     <PackageIcon></PackageIcon>
     <ApplicationIcon>Images\icon4.ico</ApplicationIcon>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
 
   <ItemGroup>
