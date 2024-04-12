@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:ContadorAsesoria"
         xmlns:Components="clr-namespace:ContadorAsesoria.Components" x:Class="ContadorAsesoria.MainWindow"
         mc:Ignorable="d"
-        Height="720" Width="1280" >
+         Height="auto" Width="1280" >
     <Window.Resources>
         <Style x:Key="ScrollBarThumbVertical" TargetType="{x:Type Thumb}">
             <Setter Property="OverridesDefaultStyle" Value="true"/>

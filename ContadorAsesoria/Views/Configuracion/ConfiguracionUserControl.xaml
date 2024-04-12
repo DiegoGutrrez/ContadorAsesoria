@@ -379,6 +379,175 @@
             </Setter>
         </Style>
 
+
+        <Style x:Key="ComboBoxToggleButton" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="32" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+          x:Name="Border"
+          Grid.ColumnSpan="2"
+          CornerRadius="8"
+          Background="{TemplateBinding Background}"
+          BorderBrush="#FFABADB3"
+          BorderThickness="1" 
+        />
+
+                            <Path
+            x:Name="Arrow"
+            Grid.Column="1"    
+            Fill="{TemplateBinding Foreground}"
+            Stroke="{TemplateBinding Foreground}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Data="M 0 0 L 4 4 L 8 0 Z"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ControlTemplate x:Key="ComboBoxTextBox" TargetType="{x:Type TextBox}">
+            <Border x:Name="PART_ContentHost" Focusable="True" />
+        </ControlTemplate>
+
+
+        <Style x:Key="theComboBox" TargetType="{x:Type ComboBox}">
+            <Setter Property="Foreground" Value="#333" />
+            <Setter Property="BorderBrush" Value="Gray" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="SnapsToDevicePixels" Value="true"/>
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="true"/>
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="MinWidth" Value="100"/>
+            <Setter Property="MinHeight" Value="35"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid>
+                            <ToggleButton
+                    Cursor="Hand"
+                    x:Name="ToggleButton"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    Background="{TemplateBinding Background}"
+                    Foreground="{TemplateBinding Foreground}"
+                    Style="{StaticResource ComboBoxToggleButton}"
+                    Grid.Column="2"
+                    Focusable="false"
+                    IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                    ClickMode="Press"/>
+
+                            <ContentPresenter
+                    x:Name="ContentSite"
+                    IsHitTestVisible="False"
+                    Content="{TemplateBinding SelectionBoxItem}"
+                    ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                    ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                    Margin="10,3,30,3"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Left" />
+                            <TextBox x:Name="PART_EditableTextBox"
+                    Style="{x:Null}"
+                    Template="{StaticResource ComboBoxTextBox}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Margin="3,3,23,3"
+                    Focusable="True"                               
+                    Visibility="Hidden"
+                    IsReadOnly="{TemplateBinding IsReadOnly}"/>
+                            <Popup
+                                x:Name="Popup"
+                                Placement="Bottom"
+                                IsOpen="{TemplateBinding IsDropDownOpen}"
+                                AllowsTransparency="True"
+                                Focusable="False"
+                                PopupAnimation="Slide">
+
+                                <Border Margin="10" BorderBrush="#e3e1e1" BorderThickness="1" CornerRadius="7">
+                                    <Border.Effect>
+                                        <DropShadowEffect  BlurRadius="10" Color="#FFD6D6D6" Opacity="0.55" Direction="270"/>
+                                    </Border.Effect>
+
+                                    <Grid
+                                      x:Name="DropDown"
+                                      SnapsToDevicePixels="True"               
+                                      MinWidth="{TemplateBinding ActualWidth}"
+                                      MaxHeight="200">
+                                        <Border
+                                            CornerRadius="8"
+                                            x:Name="DropDownBorder"
+                                            Background="White"
+                                            BorderThickness="0"
+                                            BorderBrush="#6e6e6e"
+                                        />
+                                        <ScrollViewer Margin="4,6,4,6" SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Border>
+                            </Popup>
+
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="false">
+                                <Setter TargetName="DropDownBorder" Property="MinHeight" Value="95"/>
+                            </Trigger>
+                            <Trigger Property="IsGrouping" Value="true">
+                                <Setter Property="ScrollViewer.CanContentScroll" Value="false"/>
+                            </Trigger>
+                            <Trigger Property="IsEditable" Value="true">
+                                <Setter Property="IsTabStop" Value="false"/>
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        
+        <Style x:Key="theComboBoxItem" TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="SnapsToDevicePixels" Value="true" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="OverridesDefaultStyle" Value="true"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                        <Border
+                            x:Name="Border"
+                            Padding="5"
+                            Margin="2"
+                            BorderThickness="2,0,0,0"
+                            CornerRadius="0"
+                            Background="Transparent"
+                            BorderBrush="Transparent">
+                            <TextBlock TextAlignment="Left"><InlineUIContainer>
+                    <ContentPresenter />
+                        </InlineUIContainer></TextBlock>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="true">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#7aa7cf"/>
+                                <Setter TargetName="Border" Property="Background" Value="#eff6fc"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        
+
         <!--<ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="TabControl.xaml"/>
@@ -489,20 +658,20 @@
                                   Checked="VentanaFlotanteCB_Checked" Unchecked="VentanaFlotanteCB_Unchecked"/>
 
                         <TextBlock Name="TamañoTB" Text="Tamaño : " Grid.Row="1" FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0"/>
-                        <ComboBox Name="TamañoCB" Grid.Column="1" Grid.Row="1" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="300" HorizontalAlignment="Left" Margin="10,0,0,0" >
-                            <ComboBoxItem Tag="0" Content="Reducida"/>
-                            <ComboBoxItem Tag="1" Content="Pequeña"/>
-                            <ComboBoxItem Tag="2" Content="Mediana"/>
+                        <ComboBox Name="TamañoCB" Style="{DynamicResource theComboBox}" Grid.Column="1" Grid.Row="1" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="110"  HorizontalAlignment="Left" Margin="10,0,0,0" >
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="0" Content="Reducida"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="1" Content="Pequeña"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="2" Content="Mediana"/>
                         </ComboBox>
 
                         <TextBlock Name="PosicionTB" Text="Posición : " Grid.Row="2" FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                        <ComboBox Name="PosicionCB" Grid.Column="1" Grid.Row="2" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="300" HorizontalAlignment="Left" Margin="10,0,0,0" >
-                            <ComboBoxItem Tag="0" Content="Arriba izquierda"/>
-                            <ComboBoxItem Tag="1" Content="Arriba centro"/>
-                            <ComboBoxItem Tag="2" Content="Arriba derecha"/>
-                            <ComboBoxItem Tag="3" Content="Abajo izquierda"/>
-                            <ComboBoxItem Tag="4" Content="Abajo centro"/>
-                            <ComboBoxItem Tag="5" Content="Abajo derecha"/>
+                        <ComboBox Name="PosicionCB" Style="{DynamicResource theComboBox}" Grid.Column="1" Grid.Row="2" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="160"  HorizontalAlignment="Left" Margin="10,0,0,0" >
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="0" Content="Arriba izquierda"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="1" Content="Arriba centro"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="2" Content="Arriba derecha"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="3" Content="Abajo izquierda"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="4" Content="Abajo centro"/>
+                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="5" Content="Abajo derecha"/>
                         </ComboBox>
                         <!--<TextBox Grid.Column="1" x:Name="usuarioTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="250"/>-->
                     </Grid>
