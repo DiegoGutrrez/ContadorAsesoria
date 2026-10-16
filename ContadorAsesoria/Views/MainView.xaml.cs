@@ -40,8 +40,9 @@ namespace ContadorAsesoria.Views
         List<ColumnDefinition> columnasGestionesRecientes = new List<ColumnDefinition>();
 
         private Border? EmpresaSeleccionada = null;
-
+        private Empresa? empresaSeleccionada;
         private Border? _TipoSeleccionado = null;
+        private Tipo? tipoSeleccionado;
 
         private GestionEnCurso _gestionEnCursoWindow;
 
@@ -60,13 +61,11 @@ namespace ContadorAsesoria.Views
 
             UpdateUIEvent += ReloadEmpresasTipos;
 
-            Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
-            Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
+            DataStore.Instance.Refresh();
 
-            FillEmpresaStackPanel(Global.EmpresasGlobal);
+            FillEmpresaStackPanel(new List<Empresa>(DataStore.Instance.Empresas));
 
-
-            FillTiposStackPanel(Global.TiposGlobal);
+            FillTiposStackPanel(new List<Tipo>(DataStore.Instance.Tipos));
         }
 
 
@@ -84,12 +83,11 @@ namespace ContadorAsesoria.Views
 
         public void ReloadEmpresasTipos()
         {
-            Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
-            Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
+            DataStore.Instance.Refresh();
 
-            FillEmpresaStackPanel(Global.EmpresasGlobal);
+            FillEmpresaStackPanel(new List<Empresa>(DataStore.Instance.Empresas));
 
-            FillTiposStackPanel(Global.TiposGlobal);
+            FillTiposStackPanel(new List<Tipo>(DataStore.Instance.Tipos));
         }
 
 
@@ -142,6 +140,7 @@ namespace ContadorAsesoria.Views
 
                     Border border = new Border();
                     border.Child = grid;
+                    border.Tag = empresa;
                     border.Background = Brushes.Transparent;
                     border.MouseDown += Empresa_MouseDown;
                     border.CornerRadius = new CornerRadius(5);
@@ -207,6 +206,7 @@ namespace ContadorAsesoria.Views
 
                     Border border = new Border();
                     border.Child = grid;
+                    border.Tag = tipo;
                     border.Background = Brushes.Transparent;
                     border.MouseDown += Tipo_MouseDown;
                     border.CornerRadius = new CornerRadius(5);
@@ -447,17 +447,17 @@ namespace ContadorAsesoria.Views
                 EmpresaSeleccionada.Background = Brushes.Transparent;
             }
 
-            
-
             if (border.Background == Brushes.Transparent && EmpresaSeleccionada != border)
             {
                 border.Background = Brushes.LightGray;
                 EmpresaSeleccionada = border;
+                empresaSeleccionada = border.Tag as Empresa;
             }
             else
             {
                 border.Background = Brushes.Transparent;
                 EmpresaSeleccionada = null;
+                empresaSeleccionada = null;
             }
 
         }
@@ -477,11 +477,13 @@ namespace ContadorAsesoria.Views
             {
                 border.Background = Brushes.LightGray;
                 _TipoSeleccionado = border;
+                tipoSeleccionado = border.Tag as Tipo;
             }
             else
             {
                 border.Background = Brushes.Transparent;
                 _TipoSeleccionado = null;
+                tipoSeleccionado = null;
             }
 
         }
@@ -522,6 +524,34 @@ namespace ContadorAsesoria.Views
             }
         }
 
+        private void empresaTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (empresaClearBtn == null) return;
+            empresaClearBtn.Visibility = (!string.IsNullOrEmpty(empresaTB.Text) && empresaTB.Text != "Empresa")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void tipoTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (tipoClearBtn == null) return;
+            tipoClearBtn.Visibility = (!string.IsNullOrEmpty(tipoTB.Text) && tipoTB.Text != "Tipo")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void empresaClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            empresaTB.Clear();
+            empresaTB.Focus();
+            empresaTB_KeyUp(null, null);
+        }
+
+        private void tipoClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            tipoTB.Clear();
+            tipoTB.Focus();
+            tipoTB_KeyUp(null, null);
+        }
+
         private void TextBoxComentario_GotFocus(object sender, RoutedEventArgs e)
         {
             if (comentarioTB.Text == "Comentario")
@@ -540,6 +570,19 @@ namespace ContadorAsesoria.Views
             }
         }
 
+        private void comentarioTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (comentarioClearBtn == null) return;
+            comentarioClearBtn.Visibility = (!string.IsNullOrEmpty(comentarioTB.Text) && comentarioTB.Text != "Comentario")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void comentarioClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            comentarioTB.Clear();
+            comentarioTB.Focus();
+        }
+
         private void CobrarCB_KeyDown(object sender, KeyEventArgs e)
         {
             // Verifica si la tecla presionada es Enter y el CheckBox tiene el foco
@@ -555,6 +598,7 @@ namespace ContadorAsesoria.Views
             {
                 EmpresaSeleccionada.Background = Brushes.Transparent;
                 EmpresaSeleccionada = null;
+                empresaSeleccionada = null;
             }
 
 
@@ -562,16 +606,25 @@ namespace ContadorAsesoria.Views
 
             List<Empresa> empresasFiltrado = new List<Empresa>();
 
-            foreach(var empresa in Global.EmpresasGlobal)
+            foreach(var empresa in DataStore.Instance.Empresas)
             {
-                string abreviatura_nombre = empresa.Abreviatura.ToLower() + " " + empresa.Nombre.ToLower();
-                if (abreviatura_nombre.Contains(empresaTB.Text.ToLower()))
+                string abreviaturaNombre = empresa.Abreviatura + " " + empresa.Nombre;
+                if (abreviaturaNombre.Contains(empresaTB.Text, StringComparison.OrdinalIgnoreCase))
                 {
                     empresasFiltrado.Add(empresa);
                 }
             }
 
             FillEmpresaStackPanel(empresasFiltrado);
+
+            if (e?.Key == Key.Enter && empresasFiltrado.Count == 1)
+            {
+                empresaSeleccionada = empresasFiltrado[0];
+                empresaTB.Text = empresaSeleccionada.Nombre;
+                empresaTB.Foreground = Brushes.Black;
+                if (EmpresasStackPanel.Children[0] is Border empresaBorder)
+                    empresaBorder.Tag = empresaSeleccionada;
+            }
         }
 
         private void tipoTB_KeyUp(object sender, System.Windows.Input.KeyEventArgs e)
@@ -580,20 +633,30 @@ namespace ContadorAsesoria.Views
             {
                 _TipoSeleccionado.Background = Brushes.Transparent;
                 _TipoSeleccionado = null;
+                tipoSeleccionado = null;
             }
 
             List<Tipo> tiposFiltrado = new List<Tipo>();
 
-            foreach (var tipo in Global.TiposGlobal)
+            foreach (var tipo in DataStore.Instance.Tipos)
             {
-                string abreviatura_nombre = tipo.Abreviatura.ToLower() + " " + tipo.Nombre.ToLower();
-                if (abreviatura_nombre.Contains(tipoTB.Text.ToLower()))
+                string abreviaturaNombre = tipo.Abreviatura + " " + tipo.Nombre;
+                if (abreviaturaNombre.Contains(tipoTB.Text, StringComparison.OrdinalIgnoreCase))
                 {
                     tiposFiltrado.Add(tipo);
                 }
             }
 
             FillTiposStackPanel(tiposFiltrado);
+
+            if (e?.Key == Key.Enter && tiposFiltrado.Count == 1)
+            {
+                tipoSeleccionado = tiposFiltrado[0];
+                tipoTB.Text = tipoSeleccionado.Nombre;
+                tipoTB.Foreground = Brushes.Black;
+                if (TiposStackPanel.Children[0] is Border tipoBorder)
+                    tipoBorder.Tag = tipoSeleccionado;
+            }
 
         }
 
@@ -629,10 +692,15 @@ namespace ContadorAsesoria.Views
                 else if (EmpresasStackPanel.Children.Count == 1)
                 {
                     var border = EmpresasStackPanel.Children[0] as Border;
-                    var grid = border.Child as Grid;
-                    var tb = grid.Children[0] as TextBlock;
-
-                    abreviatura_empresa = tb.Text.ToLower();
+                    var empresa = border?.Tag as Empresa;
+                    if (empresa != null)
+                        abreviatura_empresa = empresa.Abreviatura.ToLower();
+                    else
+                    {
+                        var grid = border.Child as Grid;
+                        var tb = grid.Children[0] as TextBlock;
+                        abreviatura_empresa = tb.Text.ToLower();
+                    }
                 }
                 else
                 {
@@ -666,10 +734,15 @@ namespace ContadorAsesoria.Views
                 else if (TiposStackPanel.Children.Count == 1)
                 {
                     var border = TiposStackPanel.Children[0] as Border;
-                    var grid = border.Child as Grid;
-                    var tb = grid.Children[0] as TextBlock;
-
-                    abreviatura_tipo = tb.Text.ToLower();
+                    var tipo = border?.Tag as Tipo;
+                    if (tipo != null)
+                        abreviatura_tipo = tipo.Abreviatura.ToLower();
+                    else
+                    {
+                        var grid = border.Child as Grid;
+                        var tb = grid.Children[0] as TextBlock;
+                        abreviatura_tipo = tb.Text.ToLower();
+                    }
                 }
                 else
                 {

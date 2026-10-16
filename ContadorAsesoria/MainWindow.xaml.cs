@@ -41,9 +41,9 @@ namespace ContadorAsesoria
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
-        MainView mainView ;
-        Gestiones gestionUserControl;
-        ConfiguracionUserControl configuracionUserControl;
+        private MainView? mainView;
+        private Gestiones? gestionUserControl;
+        private ConfiguracionUserControl? configuracionUserControl;
 
 
         public delegate void GestionesHandler(object sender, RoutedEventArgs e);
@@ -64,7 +64,7 @@ namespace ContadorAsesoria
 
                 Global.mainWindow = this;
 
-                LoadConfiguration();
+                LoadConfigurationOrCreateDefault();
 
                 ComprobarYCargarArchivos();
 
@@ -153,11 +153,8 @@ namespace ContadorAsesoria
         {
             try
             {
-                configuracionUserControl = new ConfiguracionUserControl();
-                Grid.SetRow(configuracionUserControl, 1);
-
-                MainWindowGrid.Children.RemoveAt(1);
-                MainWindowGrid.Children.Add(configuracionUserControl);
+                configuracionUserControl ??= new ConfiguracionUserControl();
+                MostrarVista(configuracionUserControl);
 
                 this.MinWidth = 650;
             }
@@ -173,11 +170,9 @@ namespace ContadorAsesoria
         {
             try
             {
-                gestionUserControl = new Gestiones();
-                Grid.SetRow(gestionUserControl, 1);
-
-                MainWindowGrid.Children.RemoveAt(1);
-                MainWindowGrid.Children.Add(gestionUserControl);
+                gestionUserControl ??= new Gestiones();
+                MostrarVista(gestionUserControl);
+                this.MinWidth = 0;
             }
             catch (Exception ex)
             {
@@ -191,10 +186,9 @@ namespace ContadorAsesoria
         {
             try
             {
-                mainView = new MainView();
-                Grid.SetRow(mainView, 1);
-                MainWindowGrid.Children.RemoveAt(1);
-                MainWindowGrid.Children.Add(mainView);
+                mainView ??= new MainView();
+                MostrarVista(mainView);
+                this.MinWidth = 0;
             }
             catch (Exception ex)
             {
@@ -202,6 +196,17 @@ namespace ContadorAsesoria
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             
+        }
+
+        private void MostrarVista(UIElement vista)
+        {
+            Grid.SetRow(vista, 1);
+            if (MainWindowGrid.Children.Count > 1)
+            {
+                MainWindowGrid.Children.RemoveAt(1);
+            }
+
+            MainWindowGrid.Children.Add(vista);
         }
 
         public void LoadConfiguration()
@@ -243,6 +248,47 @@ namespace ContadorAsesoria
         }
 
 
+        private void LoadConfigurationOrCreateDefault()
+        {
+            if (!File.Exists("appsettings.json"))
+            {
+                CreateDefaultAppSettings();
+            }
+
+            LoadConfiguration();
+        }
+
+        private void CreateDefaultAppSettings()
+        {
+            var defaultConfig = new Configuration.Configuration
+            {
+                usuario = Environment.UserName,
+                ruta_archivo_resultados = System.IO.Path.Combine("datos", "resultados.txt"),
+                ruta_archivo_empresas = System.IO.Path.Combine("datos", "empresas.txt"),
+                ruta_archivo_tipos = System.IO.Path.Combine("datos", "tipos.txt"),
+                gestiones_recientes = 5,
+                fontsize = "100",
+                ventana_flotante = false,
+                tamaño_gestion_en_curso = 0,
+                posicion_gestion_en_curso = 0,
+                encoding = 1252
+            };
+
+            File.WriteAllText(
+                "appsettings.json",
+                JsonConvert.SerializeObject(defaultConfig, Formatting.Indented),
+                Encoding.UTF8);
+
+            EnsureParentDirectory(defaultConfig.ruta_archivo_resultados);
+            EnsureParentDirectory(defaultConfig.ruta_archivo_empresas);
+            EnsureParentDirectory(defaultConfig.ruta_archivo_tipos);
+            File.WriteAllText(defaultConfig.ruta_archivo_resultados,
+                "Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas",
+                Encoding.UTF8);
+            File.WriteAllText(defaultConfig.ruta_archivo_empresas, String.Empty, Encoding.UTF8);
+            File.WriteAllText(defaultConfig.ruta_archivo_tipos, String.Empty, Encoding.UTF8);
+        }
+
         //TODO: Comprobar que el archivo tiene el formato bien y se pueden leer los datos
         public void ComprobarYCargarArchivos()
         {
@@ -257,6 +303,7 @@ namespace ContadorAsesoria
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_resultados))
                 {
+                    EnsureParentDirectory(Global.GlobalConfiguration.ruta_archivo_resultados);
                     using (StreamWriter writer = new StreamWriter(Global.GlobalConfiguration.ruta_archivo_resultados,false, Encoding.UTF8))
                     {
                         writer.WriteLine($"Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
@@ -296,7 +343,7 @@ namespace ContadorAsesoria
                         numLinea++;
                     }
 
-                    Global.EmpresasGlobal = Empresa.CargarEmpresasDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_empresas);
+                    DataStore.Instance.Refresh(force: true);
                 }
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_tipos))
@@ -332,7 +379,7 @@ namespace ContadorAsesoria
                         numLinea++;
                     }
 
-                    Global.TiposGlobal = Tipo.CargarTiposDesdeArchivo(Global.GlobalConfiguration.ruta_archivo_tipos);
+                    DataStore.Instance.Refresh(force: true);
                 }
             }
             catch (Exception ex)
@@ -342,6 +389,15 @@ namespace ContadorAsesoria
             }
 
             
+        }
+
+        private static void EnsureParentDirectory(string filePath)
+        {
+            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(filePath));
+            if (!String.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
         }
 
     }

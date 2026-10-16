@@ -270,6 +270,34 @@ namespace ContadorAsesoria.Windows
             }
         }
 
+        private void empresaTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (empresaClearBtn == null) return;
+            empresaClearBtn.Visibility = (!string.IsNullOrEmpty(empresaTB.Text) && empresaTB.Text != "Empresa")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void tipoTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (tipoClearBtn == null) return;
+            tipoClearBtn.Visibility = (!string.IsNullOrEmpty(tipoTB.Text) && tipoTB.Text != "Tipo")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void empresaClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            empresaTB.Clear();
+            empresaTB.Focus();
+            empresaTB_KeyUp(empresaTB, null);
+        }
+
+        private void tipoClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            tipoTB.Clear();
+            tipoTB.Focus();
+            tipoTB_KeyUp(tipoTB, null);
+        }
+
         private void TextBoxComentario_GotFocus(object sender, RoutedEventArgs e)
         {
             if (comentarioTB.Text == "Comentario")
@@ -286,6 +314,19 @@ namespace ContadorAsesoria.Windows
                 comentarioTB.Text = "Comentario";
                 comentarioTB.Foreground = Brushes.Gray;
             }
+        }
+
+        private void comentarioTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (comentarioClearBtn == null) return;
+            comentarioClearBtn.Visibility = (!string.IsNullOrEmpty(comentarioTB.Text) && comentarioTB.Text != "Comentario")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void comentarioClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            comentarioTB.Clear();
+            comentarioTB.Focus();
         }
 
         private void CobrarCB_KeyDown(object sender, KeyEventArgs e)

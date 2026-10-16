@@ -185,6 +185,20 @@ namespace ContadorAsesoria.Windows.Opciones
             }
         }
 
+        private void empresaTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (empresaClearBtn == null) return;
+            empresaClearBtn.Visibility = (!string.IsNullOrEmpty(empresaTB.Text) && empresaTB.Text != "Empresa")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void empresaClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            empresaTB.Clear();
+            empresaTB.Focus();
+            empresaTB_KeyUp(empresaTB, null);
+        }
+
 
         private void EliminarBtn_Click(object sender, RoutedEventArgs e)
         {

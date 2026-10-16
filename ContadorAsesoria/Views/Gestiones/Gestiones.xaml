@@ -9,7 +9,7 @@
 
     <UserControl.Resources>
         <Style TargetType="GridSplitter">
-        <!--<Style x:Key="GridSplitterStyle" TargetType="{x:Type GridSplitter}">-->
+            <!--<Style x:Key="GridSplitterStyle" TargetType="{x:Type GridSplitter}">-->
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type GridSplitter}">
@@ -174,11 +174,89 @@
 
         </Style>
 
+
+
+
+        <ControlTemplate x:Key="ComboToggleButton"
+                         TargetType="{x:Type ToggleButton}">
+            <Border Background="Transparent">
+                <Path HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Data="M 0 0 L 4 4 L 8 0"
+                      Stroke="#555"
+                      StrokeThickness="1.5"/>
+            </Border>
+        </ControlTemplate>
+
+        <Style x:Key="RoundedComboBox"
+               TargetType="{x:Type ComboBox}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid>
+                            <Border x:Name="Bd"
+                                    CornerRadius="7"
+                                    BorderBrush="Gray"
+                                    BorderThickness="1"
+                                    Background="White"/>
+
+                            <Grid Margin="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="22"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox x:Name="PART_EditableTextBox"
+                                         Grid.Column="0"
+                                         Margin="6,0,0,0"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         VerticalContentAlignment="Center"
+                                         IsReadOnly="{Binding IsReadOnly,
+                                             RelativeSource={RelativeSource TemplatedParent}}"/>
+
+                                <ToggleButton Grid.Column="1"
+                                              Template="{StaticResource ComboToggleButton}"
+                                              Focusable="False"
+                                              ClickMode="Press"
+                                              IsChecked="{Binding IsDropDownOpen,
+                                                  Mode=TwoWay,
+                                                  RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </Grid>
+
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border MinWidth="{Binding ActualWidth,
+                                                           ElementName=Bd}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Margin="0,2,0,0"
+                                        Background="White"
+                                        BorderBrush="Gray"
+                                        BorderThickness="1"
+                                        CornerRadius="7">
+                                    <ScrollViewer>
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
+
     
+
     <Grid>
         <!--<Grid Margin="20,5,20,5">
-            --><!-- Grid con bordes redondeados --><!--
+            -->
+        <!-- Grid con bordes redondeados -->
+        <!--
             <Border  BorderBrush="DarkGray" BorderThickness="1" CornerRadius="7">
                 <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >
                     <StackPanel x:Name="GestionesStackPanel">
@@ -190,6 +268,10 @@
 
 
         <Grid x:Name="mainGrid" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition/>
+                <RowDefinition Height="45"/>
+            </Grid.RowDefinitions>
 
             <Border  Grid.Row="0" BorderBrush="DarkGray" BorderThickness="1" CornerRadius="7" >
 
@@ -246,19 +328,19 @@
                                 <ColumnDefinition MinWidth="120"/>
                             </Grid.ColumnDefinitions>
 
-                            <Label Grid.Column="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
+                            <Label Grid.Column="0" Tag="0" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
                             <!--<Rectangle Width="1" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="1" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
+                            <Label Grid.Column="1" Tag="1" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
                             <!--<Rectangle Width="1" Grid.Column="1" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="2" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tipo</Label>
                             <!--<Rectangle Width="1" Grid.Column="2" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="3" Padding="0"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Cobrar</Label>
                             <!--<Rectangle Width="1" Grid.Column="3" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="4" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
+                            <Label Grid.Column="4" Tag="4" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
                             <!--<Rectangle Width="1" Grid.Column="4" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="5" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha fin</Label>
                             <!--<Rectangle Width="1" Grid.Column="5" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="6" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
+                            <Label Grid.Column="6" Tag="6" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
                             <!--<Rectangle Width="1" Grid.Column="6" Fill="Black" HorizontalAlignment="Right"/>-->
                             <Label Grid.Column="7" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Comentario</Label>
                             <!--<Rectangle Width="1" Grid.Column="7" Fill="Black" HorizontalAlignment="Right"/>-->
@@ -317,8 +399,42 @@
 
             </Border>
 
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Button Content="Anterior" Click="PaginaAnterior_Click" Margin="4,0" Padding="12,4">
+                    <Button.Resources>
+                        <Style TargetType="{x:Type Border}">
+                            <Setter Property="CornerRadius" Value="7"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+                <TextBlock x:Name="PaginaTextBlock" VerticalAlignment="Center" Margin="12,0"/>
+                <Button Content="Siguiente" Click="PaginaSiguiente_Click" Margin="4,0" Padding="12,4">
+                    <Button.Resources>
+                        <Style TargetType="{x:Type Border}">
+                            <Setter Property="CornerRadius" Value="7"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+                <TextBlock Text="Elementos por página:" VerticalAlignment="Center" Margin="18,0,6,0"/>
+                <ComboBox x:Name="TamañoPaginaComboBox"
+                          Width="75"
+                          Height="28"
+              Style="{StaticResource RoundedComboBox}"
+              IsEditable="True"
+              Background="Transparent"
+              VerticalContentAlignment="Center"
+              SelectionChanged="TamañoPaginaComboBox_SelectionChanged"
+              LostFocus="TamañoPaginaComboBox_LostFocus"
+              KeyDown="TamañoPaginaComboBox_KeyDown">
+                        <ComboBoxItem Content="25" Tag="25"/>
+                        <ComboBoxItem Content="50" Tag="50"/>
+                        <ComboBoxItem Content="100" Tag="100"/>
+                        <ComboBoxItem Content="250" Tag="250"/>
+                </ComboBox>
+            </StackPanel>
 
-            
+
+
         </Grid>
     </Grid>
 </UserControl>

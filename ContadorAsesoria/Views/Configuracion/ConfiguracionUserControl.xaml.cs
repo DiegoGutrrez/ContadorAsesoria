@@ -1,4 +1,5 @@
-﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Model;
+using ContadorAsesoria.Views;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -177,6 +178,9 @@ namespace ContadorAsesoria.Views.Configuracion
                 string rutaArchivo = Directory.GetCurrentDirectory() + "\\appsettings.json";
 
                 File.WriteAllText(rutaArchivo, json);
+
+                DataStore.Instance.Refresh(force: true);
+                MainView.UpdateUIEvent?.Invoke();
 
                 System.Windows.MessageBox.Show("Configuración guardada.");
                 CargarConfiguración();

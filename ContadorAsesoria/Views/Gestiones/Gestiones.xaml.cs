@@ -1,5 +1,6 @@
 ﻿using ContadorAsesoria.Model;
 using ContadorAsesoria.Windows;
+using Newtonsoft.Json;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -35,6 +36,14 @@ namespace ContadorAsesoria.Views.Gestiones
     {
         List<ColumnDefinition> columnas = new List<ColumnDefinition>();
         List<Gestion> gestiones = new List<Gestion>();
+        private int gestionesPorPagina = 100;
+        private int paginaActual;
+        private string? rutaCargada;
+        private DateTime fechaModificacionCargadaUtc;
+        private int columnaOrdenada = 4;
+        private bool ordenAscendente;
+        private bool primerClickPendiente = true;
+        private bool inicializandoTamañoPagina;
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
@@ -63,6 +72,7 @@ namespace ContadorAsesoria.Views.Gestiones
             InitializeComponent();
 
             GestionModificadaEvent += GestionModificada;
+            CargarTamañoPaginaConfigurado();
 /*            Empresas = new List<Empresa1>
         {
             new Empresa1
@@ -95,6 +105,34 @@ namespace ContadorAsesoria.Views.Gestiones
             
 
 
+        }
+
+        private void CargarTamañoPaginaConfigurado()
+        {
+            int tamañoConfigurado = Global.GlobalConfiguration.gestiones_por_pagina;
+            if (tamañoConfigurado <= 0)
+                tamañoConfigurado = 100;
+
+            inicializandoTamañoPagina = true;
+            gestionesPorPagina = tamañoConfigurado;
+
+            ComboBoxItem? opcion = TamañoPaginaComboBox.Items
+                .OfType<ComboBoxItem>()
+                .FirstOrDefault(item =>
+                    String.Equals(item.Tag?.ToString(), tamañoConfigurado.ToString(), StringComparison.Ordinal));
+
+            if (opcion != null)
+            {
+                TamañoPaginaComboBox.SelectedItem = opcion;
+                TamañoPaginaComboBox.Text = tamañoConfigurado.ToString();
+            }
+            else
+            {
+                TamañoPaginaComboBox.SelectedIndex = -1;
+                TamañoPaginaComboBox.Text = tamañoConfigurado.ToString();
+            }
+
+            inicializandoTamañoPagina = false;
         }
 
 
@@ -179,7 +217,9 @@ namespace ContadorAsesoria.Views.Gestiones
             //GestionesStackPanel.Children.Clear();
 
             //for(int num = gestiones.Count - 1; num >= 0 ; num--)
-            foreach (var gestion in gestiones)
+            foreach (var gestion in gestiones
+                .Skip(paginaActual * gestionesPorPagina)
+                .Take(gestionesPorPagina))
             {
                 //Gestion gestion = gestiones[num];
                 Grid grid = new Grid();
@@ -349,7 +389,7 @@ namespace ContadorAsesoria.Views.Gestiones
             border.Background = Brushes.Transparent;
         }
 
-        private void Border_MouseDown(object sender, MouseButtonEventArgs e)
+        private async void Border_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {
@@ -363,15 +403,14 @@ namespace ContadorAsesoria.Views.Gestiones
                     }
                 }
 
-                ModificarGestion modificarGestion = new ModificarGestion(gestiones[i], i);
+                int indiceGlobal = paginaActual * gestionesPorPagina + i;
+                ModificarGestion modificarGestion = new ModificarGestion(gestiones[indiceGlobal], indiceGlobal);
 
                 modificarGestion.Owner = Global.mainWindow;
 
                 modificarGestion.ShowDialog();
 
-                ObtenerGestiones();
-                GestionesStackPanel.Children.Clear();
-                LlenarStackPanel(gestiones);
+                await CargarGestionesAsync(force: true);
             }
         }
 
@@ -464,19 +503,205 @@ namespace ContadorAsesoria.Views.Gestiones
             }
         }
 
-        private void GridGestionesLoaded(object sender, RoutedEventArgs e)
+        private void OrdenarColumna_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            ObtenerGestiones();
+            if (sender is not Label header
+                || !Int32.TryParse(header.Tag?.ToString(), out int columna)
+                || columna is not (0 or 1 or 4 or 6))
+            {
+                return;
+            }
 
-            System.Timers.Timer t = new System.Timers.Timer(5000);
-            t.Elapsed += OnTimedEvent;
+            if (primerClickPendiente)
+            {
+                columnaOrdenada = columna;
+                ordenAscendente = false;
+                primerClickPendiente = false;
+            }
+            else if (columnaOrdenada == columna)
+            {
+                ordenAscendente = !ordenAscendente;
+            }
+            else
+            {
+                columnaOrdenada = columna;
+                ordenAscendente = false;
+            }
 
-            //for(int i = 0;i < 8;i++)
-            //{
-                LlenarStackPanel(gestiones);
-            //}
-            
-            //t.Start();
+            IEnumerable<Gestion> ordenadas = columna switch
+            {
+                0 => ordenAscendente
+                    ? gestiones.OrderBy(g => g.Empresa?.Nombre)
+                    : gestiones.OrderByDescending(g => g.Empresa?.Nombre),
+                1 => ordenAscendente
+                    ? gestiones.OrderBy(g => g.Empresa?.NIF)
+                    : gestiones.OrderByDescending(g => g.Empresa?.NIF),
+                4 => ordenAscendente
+                    ? gestiones.OrderBy(g => g.FechaInicio)
+                    : gestiones.OrderByDescending(g => g.FechaInicio),
+                6 => ordenAscendente
+                    ? gestiones.OrderBy(g => ParseTiempo(g.TiempoTotal))
+                    : gestiones.OrderByDescending(g => ParseTiempo(g.TiempoTotal)),
+                _ => gestiones
+            };
+
+            gestiones = ordenadas.ToList();
+            paginaActual = 0;
+            ActualizarPagina();
+            ActualizarIndicadoresOrden();
+        }
+
+        private static TimeSpan ParseTiempo(string? tiempo)
+        {
+            return TimeSpan.TryParse(tiempo, out TimeSpan resultado)
+                ? resultado
+                : TimeSpan.Zero;
+        }
+
+        private void ActualizarIndicadoresOrden()
+        {
+            if (gestionesGrid.Children.Count == 0
+                || gestionesGrid.Children[0] is not Grid headerGrid)
+            {
+                return;
+            }
+
+            string[] nombres =
+            {
+                "Nombre empresa", "NIF", "Tipo", "Cobrar",
+                "Fecha inicio", "Fecha fin", "Tiempo total", "Comentario"
+            };
+
+            foreach (var elemento in headerGrid.Children)
+            {
+                if (elemento is not Label header
+                    || !Int32.TryParse(header.Tag?.ToString(), out int columna))
+                {
+                    continue;
+                }
+
+                string indicador = columnaOrdenada == columna
+                    ? (ordenAscendente ? " ▲" : " ▼")
+                    : String.Empty;
+                header.Content = nombres[columna] + indicador;
+            }
+        }
+
+        private async void GridGestionesLoaded(object sender, RoutedEventArgs e)
+        {
+            await CargarGestionesAsync();
+        }
+
+        private async Task CargarGestionesAsync(bool force = false)
+        {
+            string ruta = Global.GlobalConfiguration.ruta_archivo_resultados;
+            DateTime fechaModificacion = File.Exists(ruta)
+                ? File.GetLastWriteTimeUtc(ruta)
+                : DateTime.MinValue;
+
+            if (!force
+                && String.Equals(ruta, rutaCargada, StringComparison.OrdinalIgnoreCase)
+                && fechaModificacion == fechaModificacionCargadaUtc)
+            {
+                return;
+            }
+
+            await Task.Run(ObtenerGestiones);
+            gestiones = ordenAscendente
+                ? gestiones.OrderBy(g => g.FechaInicio).ToList()
+                : gestiones.OrderByDescending(g => g.FechaInicio).ToList();
+            paginaActual = 0;
+            ActualizarPagina();
+            ActualizarIndicadoresOrden();
+            rutaCargada = ruta;
+            fechaModificacionCargadaUtc = fechaModificacion;
+        }
+
+        private void ActualizarPagina()
+        {
+            GestionesStackPanel.Children.Clear();
+            LlenarStackPanel(gestiones);
+
+            int totalPaginas = Math.Max(1,
+                (int)Math.Ceiling(gestiones.Count / (double)gestionesPorPagina));
+            PaginaTextBlock.Text = $"Página {paginaActual + 1} de {totalPaginas}";
+        }
+
+        private void PaginaAnterior_Click(object sender, RoutedEventArgs e)
+        {
+            if (paginaActual <= 0)
+                return;
+
+            paginaActual--;
+            ActualizarPagina();
+        }
+
+        private void PaginaSiguiente_Click(object sender, RoutedEventArgs e)
+        {
+            int totalPaginas = Math.Max(1,
+                (int)Math.Ceiling(gestiones.Count / (double)gestionesPorPagina));
+            if (paginaActual >= totalPaginas - 1)
+                return;
+
+            paginaActual++;
+            ActualizarPagina();
+        }
+
+        private void TamañoPaginaComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (inicializandoTamañoPagina)
+                return;
+
+            if (TamañoPaginaComboBox.SelectedItem is ComboBoxItem item)
+                AplicarTamañoPagina(item.Tag?.ToString(), guardar: true);
+        }
+
+        private void TamañoPaginaComboBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            AplicarTamañoPagina(TamañoPaginaComboBox.Text, guardar: true);
+        }
+
+        private void TamañoPaginaComboBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                AplicarTamañoPagina(TamañoPaginaComboBox.Text, guardar: true);
+                Keyboard.ClearFocus();
+            }
+        }
+
+        private void AplicarTamañoPagina(string? valor, bool guardar = false)
+        {
+            if (!Int32.TryParse(valor, out int tamaño) || tamaño <= 0)
+                return;
+
+            gestionesPorPagina = tamaño;
+            paginaActual = 0;
+            TamañoPaginaComboBox.Text = tamaño.ToString();
+
+            if (guardar)
+            {
+                Global.GlobalConfiguration.gestiones_por_pagina = tamaño;
+                GuardarConfiguracion();
+            }
+
+            if (GestionesStackPanel != null)
+                ActualizarPagina();
+        }
+
+        private void GuardarConfiguracion()
+        {
+            try
+            {
+                File.WriteAllText(
+                    "appsettings.json",
+                    JsonConvert.SerializeObject(Global.GlobalConfiguration, Formatting.Indented),
+                    Encoding.UTF8);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "No se pudo guardar el tamaño de paginación en appsettings.json.");
+            }
         }
 
 

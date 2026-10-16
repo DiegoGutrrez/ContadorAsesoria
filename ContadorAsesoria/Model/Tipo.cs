@@ -26,6 +26,7 @@ namespace ContadorAsesoria.Model
         {
             try
             {
+                DataStore.EnsureFileExists(rutaArchivo);
                 int res = ComprobarRepetido(rutaArchivo);
 
                 if (res == -1)
@@ -109,6 +110,7 @@ namespace ContadorAsesoria.Model
         {
             try
             {
+                DataStore.EnsureFileExists(rutaArchivo);
                 int identificador = 1;
                 Stopwatch stp = new Stopwatch();
                 stp.Start();

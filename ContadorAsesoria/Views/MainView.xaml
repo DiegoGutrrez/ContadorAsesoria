@@ -16,6 +16,36 @@
             </Style.Resources>
         </Style>
 
+        <Style x:Key="ClearTextButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="Gray"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" TargetName="Bd" Value="#FFE5E5E5"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" TargetName="Bd" Value="#FFD4D4D4"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="DataGrid">
             <Setter Property="Template">
                 <Setter.Value>
@@ -246,7 +276,9 @@
                         </Grid.ColumnDefinitions>
                         <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
                         <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
-                                 Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp"/>
+                                 Padding="5,5,30,5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp" TextChanged="empresaTB_TextChanged"/>
+                        <Button x:Name="empresaClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                                Visibility="Collapsed" ToolTip="Limpiar" Click="empresaClearBtn_Click"/>
                     </Grid>
 
                     <Grid Grid.Row="1" Grid.Column="1" Margin="20,5,20,5">
@@ -255,7 +287,9 @@
                         </Grid.ColumnDefinitions>
                         <!--<Label Content="Empresa : "  Grid.Column="0" Grid.ColumnSpan="2"/>-->
                         <TextBox x:Name="tipoTB" Foreground="Gray" Text="Tipo" Grid.ColumnSpan="2" VerticalAlignment="Center" VerticalContentAlignment="Center" 
-                                 Padding="5" FontSize="14" GotFocus="TextBoxTipo_GotFocus" LostFocus="TextBoxTipo_LostFocus" KeyUp="tipoTB_KeyUp"/>
+                                 Padding="5,5,30,5" FontSize="14" GotFocus="TextBoxTipo_GotFocus" LostFocus="TextBoxTipo_LostFocus" KeyUp="tipoTB_KeyUp" TextChanged="tipoTB_TextChanged"/>
+                        <Button x:Name="tipoClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                                Visibility="Collapsed" ToolTip="Limpiar" Click="tipoClearBtn_Click"/>
                     </Grid>
 
 
@@ -288,8 +322,12 @@
                     </Grid>
 
 
-                    <TextBox x:Name="comentarioTB" Grid.Row="3" Margin="20,36,20,5" Foreground="Gray" Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
-                            Padding="5" FontSize="14" GotFocus="TextBoxComentario_GotFocus" LostFocus="TextBoxComentario_LostFocus"/>
+                    <Grid Grid.Row="3" Margin="20,36,20,5">
+                        <TextBox x:Name="comentarioTB" Foreground="Gray" Text="Comentario" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                                Padding="5,5,30,5" FontSize="14" GotFocus="TextBoxComentario_GotFocus" LostFocus="TextBoxComentario_LostFocus" TextChanged="comentarioTB_TextChanged"/>
+                        <Button x:Name="comentarioClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                                Visibility="Collapsed" ToolTip="Limpiar" Click="comentarioClearBtn_Click"/>
+                    </Grid>
 
                     <CheckBox Style="{DynamicResource CheckBoxStyle1}" x:Name="CobrarCB" Content="Cobrar" Margin="20,36,20,5" Grid.Row="3" Grid.Column="1" FontSize="16" HorizontalAlignment="Left" VerticalContentAlignment="Center" KeyDown="CobrarCB_KeyDown"/>
 

@@ -270,6 +270,20 @@ namespace ContadorAsesoria.Windows.Opciones
             }
         }
 
+        private void tipoTB_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (tipoClearBtn == null) return;
+            tipoClearBtn.Visibility = (!string.IsNullOrEmpty(tipoTB.Text) && tipoTB.Text != "Tipo")
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void tipoClearBtn_Click(object sender, RoutedEventArgs e)
+        {
+            tipoTB.Clear();
+            tipoTB.Focus();
+            tipoTB_KeyUp(tipoTB, null);
+        }
+
 
     }
 }

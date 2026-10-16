@@ -16,6 +16,36 @@
             </Style.Resources>
         </Style>
 
+        <Style x:Key="ClearTextButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="Gray"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" TargetName="Bd" Value="#FFE5E5E5"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" TargetName="Bd" Value="#FFD4D4D4"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
 
         <Style x:Key="ScrollBarThumbVertical" TargetType="{x:Type Thumb}">
             <Setter Property="OverridesDefaultStyle" Value="true"/>
@@ -168,8 +198,12 @@
                     <RowDefinition Height="70"/>
                 </Grid.RowDefinitions>
 
-                <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" Grid.Row="1" VerticalAlignment="Center" VerticalContentAlignment="Center" 
-                         Padding="5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp" Margin="20,0,20,0"/>
+                <Grid Grid.Row="1" Margin="20,0,20,0">
+                    <TextBox x:Name="empresaTB" Foreground="Gray" Text="Empresa" VerticalAlignment="Center" VerticalContentAlignment="Center" 
+                             Padding="5,5,30,5" FontSize="14" GotFocus="TextBox_GotFocus" LostFocus="TextBox_LostFocus" KeyUp="empresaTB_KeyUp" TextChanged="empresaTB_TextChanged"/>
+                    <Button x:Name="empresaClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                            Visibility="Collapsed" ToolTip="Limpiar" Click="empresaClearBtn_Click"/>
+                </Grid>
 
                 <Grid Grid.Row="2" Margin="20,5,20,5">
                     <!-- Grid con bordes redondeados -->
