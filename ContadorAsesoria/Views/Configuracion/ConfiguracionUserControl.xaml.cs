@@ -34,6 +34,9 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>Evita marcar cambios mientras se cargan los valores en los controles.</summary>
+        private bool _cargando = false;
+
 
         public ConfiguracionUserControl()
         {
@@ -47,33 +50,75 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private void CargarConfiguración()
         {
-            usuarioTB.Text = Global.GlobalConfiguration.usuario;
-            resultadosTB.Text = Global.GlobalConfiguration.ruta_archivo_resultados;
-            empresasTB.Text = Global.GlobalConfiguration.ruta_archivo_empresas;
-            tiposTB.Text = Global.GlobalConfiguration.ruta_archivo_tipos;
-            gestionesRecientesTB.Text = Global.GlobalConfiguration.gestiones_recientes.ToString();
-
-            if (Global.GlobalConfiguration.ventana_flotante)
+            _cargando = true;
+            try
             {
-                PosicionCB.IsEnabled = true;
-                PosicionCB.Foreground = Brushes.Black;
-                PosicionTB.Foreground = Brushes.Black;
+                usuarioTB.Text = Global.GlobalConfiguration.usuario;
+                resultadosTB.Text = Global.GlobalConfiguration.ruta_archivo_resultados;
+                empresasTB.Text = Global.GlobalConfiguration.ruta_archivo_empresas;
+                tiposTB.Text = Global.GlobalConfiguration.ruta_archivo_tipos;
+                gestionesRecientesTB.Text = Global.GlobalConfiguration.gestiones_recientes.ToString();
+
+                if (Global.GlobalConfiguration.ventana_flotante)
+                {
+                    PosicionCB.IsEnabled = true;
+                    PosicionCB.Foreground = Brushes.Black;
+                    PosicionTB.Foreground = Brushes.Black;
+                }
+                else
+                {
+                    PosicionCB.IsEnabled = false;
+                    PosicionCB.Foreground = Brushes.LightGray;
+                    PosicionTB.Foreground = Brushes.LightGray;
+                }
+
+
+                VentanaFlotanteCB.IsChecked = Global.GlobalConfiguration.ventana_flotante;
+                TamañoCB.SelectedIndex = Global.GlobalConfiguration.tamaño_gestion_en_curso;
+                PosicionCB.SelectedIndex = Global.GlobalConfiguration.posicion_gestion_en_curso;
             }
-            else
+            finally
             {
-                PosicionCB.IsEnabled = false;
-                PosicionCB.Foreground = Brushes.LightGray;
-                PosicionTB.Foreground = Brushes.LightGray;
+                _cargando = false;
             }
 
+            ActualizarBotones();
+        }
 
-            VentanaFlotanteCB.IsChecked = Global.GlobalConfiguration.ventana_flotante;
-            TamañoCB.SelectedIndex = Global.GlobalConfiguration.tamaño_gestion_en_curso;
-            PosicionCB.SelectedIndex = Global.GlobalConfiguration.posicion_gestion_en_curso;
+        /// <summary>Habilita/deshabilita los botones según si hay cambios sin guardar.</summary>
+        private void ActualizarBotones()
+        {
+            bool hayCambios = HayCambios();
+            guardarBtn.IsEnabled = hayCambios;
+            restablecerBtn.IsEnabled = hayCambios;
+        }
 
+        /// <summary>Compara el estado actual de los controles con la configuración guardada.</summary>
+        private bool HayCambios()
+        {
+            if (usuarioTB.Text != (Global.GlobalConfiguration.usuario ?? "")) return true;
+            if (resultadosTB.Text != (Global.GlobalConfiguration.ruta_archivo_resultados ?? "")) return true;
+            if (empresasTB.Text != (Global.GlobalConfiguration.ruta_archivo_empresas ?? "")) return true;
+            if (tiposTB.Text != (Global.GlobalConfiguration.ruta_archivo_tipos ?? "")) return true;
 
+            if (!int.TryParse(gestionesRecientesTB.Text, out int recientes)
+                || recientes != Global.GlobalConfiguration.gestiones_recientes) return true;
 
+            if ((VentanaFlotanteCB.IsChecked == true) != Global.GlobalConfiguration.ventana_flotante) return true;
 
+            if (TamañoCB.SelectedItem is ComboBoxItem tamaño
+                && Int16.Parse(tamaño.Tag.ToString()) != Global.GlobalConfiguration.tamaño_gestion_en_curso) return true;
+
+            if (PosicionCB.SelectedItem is ComboBoxItem posicion
+                && Int16.Parse(posicion.Tag.ToString()) != Global.GlobalConfiguration.posicion_gestion_en_curso) return true;
+
+            return false;
+        }
+
+        private void Campo_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_cargando) return;
+            ActualizarBotones();
         }
 
         private void examinarResultadosBtn_Click(object sender, RoutedEventArgs e)
@@ -125,9 +170,10 @@ namespace ContadorAsesoria.Views.Configuracion
 
         
 
-        private void cancelarBtn_Click(object sender, RoutedEventArgs e)
+        private void restablecerBtn_Click(object sender, RoutedEventArgs e)
         {
-
+            // Descarta los cambios y vuelve a los valores guardados
+            CargarConfiguración();
         }
 
         private void guardarBtn_Click(object sender, RoutedEventArgs e)
@@ -182,7 +228,6 @@ namespace ContadorAsesoria.Views.Configuracion
                 DataStore.Instance.Refresh(force: true);
                 MainView.UpdateUIEvent?.Invoke();
 
-                System.Windows.MessageBox.Show("Configuración guardada.");
                 CargarConfiguración();
             }
             catch(Exception ex)
@@ -202,9 +247,12 @@ namespace ContadorAsesoria.Views.Configuracion
             if (comboBox != null)
             {
                 ComboBoxItem? comboBoxItem = comboBox.SelectedItem as ComboBoxItem;
-                Debug.WriteLine(comboBoxItem.Tag.ToString());
-                 
+                if (comboBoxItem != null)
+                    Debug.WriteLine(comboBoxItem.Tag.ToString());
             }
+
+            if (_cargando) return;
+            ActualizarBotones();
         }
 
         private void VentanaFlotanteCB_Checked(object sender, RoutedEventArgs e)
@@ -213,6 +261,9 @@ namespace ContadorAsesoria.Views.Configuracion
             PosicionCB.IsEnabled = true;
             PosicionCB.Foreground = Brushes.Black;
             PosicionTB.Foreground = Brushes.Black;
+
+            if (_cargando) return;
+            ActualizarBotones();
         }
 
         private void VentanaFlotanteCB_Unchecked(object sender, RoutedEventArgs e)
@@ -221,6 +272,9 @@ namespace ContadorAsesoria.Views.Configuracion
             PosicionCB.IsEnabled = false;
             PosicionCB.Foreground = Brushes.LightGray;
             PosicionTB.Foreground = Brushes.LightGray;
+
+            if (_cargando) return;
+            ActualizarBotones();
         }
     }
 }

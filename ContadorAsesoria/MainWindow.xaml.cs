@@ -1,8 +1,8 @@
 ﻿using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
 using ContadorAsesoria.Views.Configuracion;
+using ContadorAsesoria.Views.Datos;
 using ContadorAsesoria.Views.Gestiones;
-using ContadorAsesoria.Windows.Opciones;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
@@ -44,6 +44,7 @@ namespace ContadorAsesoria
         private MainView? mainView;
         private Gestiones? gestionUserControl;
         private ConfiguracionUserControl? configuracionUserControl;
+        private DatosView? datosView;
 
 
         public delegate void GestionesHandler(object sender, RoutedEventArgs e);
@@ -54,6 +55,9 @@ namespace ContadorAsesoria
 
         public delegate void ConfiguracionHandler(object sender, RoutedEventArgs e);
         public static ConfiguracionHandler? ConfiguracionEvent;
+
+        public delegate void DatosHandler(object sender, RoutedEventArgs e);
+        public static DatosHandler? DatosEvent;
 
 
         public MainWindow()
@@ -71,6 +75,7 @@ namespace ContadorAsesoria
                 GestionesEvent += GestionesMenuItem_Click;
                 InicioEvent += Inicio_Click;
                 ConfiguracionEvent += ConfiguracionMenuItem_Click;
+                DatosEvent += DatosMenuItem_Click;
 
                 InitializeComponent();
 
@@ -86,68 +91,51 @@ namespace ContadorAsesoria
             
         }
 
-        public void MostrarAnadirEmpresa()
+        private void DatosMenuItem_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                AñadirEmpresa añadirEmpresa = new AñadirEmpresa();
-                añadirEmpresa.SetOwner(this);
-                añadirEmpresa.ShowDialog();
+                datosView ??= new DatosView();
+                MostrarVista(datosView);
+                this.MinWidth = 0;
             }
             catch (Exception ex)
             {
-                Logger.Error("MostrarAnadirEmpresa: " + ex.Message + "\n" + ex.StackTrace);
+                Logger.Error("DatosMenuItem_Click: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        public void MostrarAnadirTipo()
+        public void MostrarModificarGestion(Gestion gestion, int indiceGlobal)
         {
             try
             {
-                AñadirTipo añadirTipo = new AñadirTipo();
-                añadirTipo.SetOwner(this);
-                añadirTipo.ShowDialog();
+                MostrarVista(new ModificarGestionView(gestion, indiceGlobal));
+                this.MinWidth = 0;
             }
             catch (Exception ex)
             {
-                Logger.Error("MostrarAnadirTipo: " + ex.Message + "\n" + ex.StackTrace);
+                Logger.Error("MostrarModificarGestion: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        public void MostrarEliminarEmpresa()
+        public async void VolverAGestiones(bool recargar)
         {
             try
             {
-                EliminarEmpresa eliminarEmpresa = new EliminarEmpresa();
-                eliminarEmpresa.SetOwner(this);
-                eliminarEmpresa.ShowDialog();
+                gestionUserControl ??= new Gestiones();
+                MostrarVista(gestionUserControl);
+                this.MinWidth = 0;
+                if (recargar)
+                    await gestionUserControl.RecargarGestiones();
             }
             catch (Exception ex)
             {
-                Logger.Error("MostrarEliminarEmpresa: " + ex.Message + "\n" + ex.StackTrace);
+                Logger.Error("VolverAGestiones: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-
-        public void MostrarEliminarTipo()
-        {
-            try
-            {
-                EliminarTipo eliminarTipo = new EliminarTipo();
-                eliminarTipo.SetOwner(this);
-                eliminarTipo.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("MostrarEliminarTipo: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-
-
 
         private void ConfiguracionMenuItem_Click(object sender, RoutedEventArgs e)
         {

@@ -5,7 +5,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:ContadorAsesoria.Views.Gestiones"
              mc:Ignorable="d" 
-             d:DesignHeight="680" d:DesignWidth="1280" Background="White">
+             d:DesignHeight="680" d:DesignWidth="1280" Background="{StaticResource AppBgBrush}"
+             PreviewMouseDown="Gestiones_PreviewMouseDown">
 
     <UserControl.Resources>
         <Style TargetType="GridSplitter">
@@ -267,13 +268,13 @@
         </Grid>-->
 
 
-        <Grid x:Name="mainGrid" Margin="20">
+        <Grid x:Name="mainGrid" Margin="20" Focusable="True" KeyboardNavigation.IsTabStop="False">
             <Grid.RowDefinitions>
                 <RowDefinition/>
-                <RowDefinition Height="45"/>
+                <RowDefinition Height="65"/>
             </Grid.RowDefinitions>
 
-            <Border  Grid.Row="0" BorderBrush="DarkGray" BorderThickness="1" CornerRadius="7" >
+            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,12">
 
                 <!--<DataGrid x:Name="dataGrid"
 
@@ -307,125 +308,129 @@
 
                 </DataGrid>-->
 
-                <ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto" Visibility="Visible" >
-                    <Grid x:Name="gestionesGrid" Margin="5">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="3"/>
-                            <RowDefinition/>
-                        </Grid.RowDefinitions>
+                <Grid x:Name="gestionesGrid" Margin="5">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition Height="3"/>
+                        <RowDefinition/>
+                    </Grid.RowDefinitions>
 
-                        <Grid Height="40" Loaded="GridGestionesLoaded" Margin="0"  >
-                            <!--Margin="0,0,15,0"-->
+                    <!-- Cabecera fija: no participa en el scroll vertical. Solo se
+                         desplaza en horizontal, sincronizada con las filas desde
+                         FilasScrollViewer_ScrollChanged.
+                         El margen derecho (17 = ancho real de la barra vertical) hace que el
+                         viewport de la cabecera coincida con el de las filas. -->
+                    <ScrollViewer x:Name="CabeceraScrollViewer"
+                                  Margin="0,0,17,0"
+                                  Padding="10"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  Focusable="False"
+                                  Style="{StaticResource ThinScrollViewerStyle}">
+                            <Grid x:Name="cabeceraGrid" Height="40" Loaded="GridGestionesLoaded" MinWidth="{Binding ActualWidth, ElementName=GestionesStackPanel}">
+                                <!--Margin="0,0,15,0"-->
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="300"/>
                                 <ColumnDefinition Width="100"/>
                                 <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="75"/>
-                                <ColumnDefinition Width="155"/>
-                                <ColumnDefinition Width="155"/>
-                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="125"/>
+                                <ColumnDefinition Width="125"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="100"/>
                                 <ColumnDefinition MinWidth="120"/>
                             </Grid.ColumnDefinitions>
 
-                            <Label Grid.Column="0" Tag="0" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
+                            <Label Grid.Column="0" Tag="0" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Nombre empresa</Label>
                             <!--<Rectangle Width="1" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="1" Tag="1" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
+                            <Label Grid.Column="1" Tag="1" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">NIF</Label>
                             <!--<Rectangle Width="1" Grid.Column="1" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="2" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tipo</Label>
+                            <Label Grid.Column="2" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Tipo</Label>
                             <!--<Rectangle Width="1" Grid.Column="2" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="3" Padding="0"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Cobrar</Label>
+                            <Label Grid.Column="3" Tag="3" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Fecha inicio</Label>
                             <!--<Rectangle Width="1" Grid.Column="3" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="4" Tag="4" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
+                            <Label Grid.Column="4" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Fecha fin</Label>
                             <!--<Rectangle Width="1" Grid.Column="4" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="5" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha fin</Label>
+                            <Label Grid.Column="5" Tag="5" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Tiempo total</Label>
                             <!--<Rectangle Width="1" Grid.Column="5" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="6" Tag="6" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
+                            <Label Grid.Column="6" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Cobrable</Label>
                             <!--<Rectangle Width="1" Grid.Column="6" Fill="Black" HorizontalAlignment="Right"/>-->
-                            <Label Grid.Column="7" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Comentario</Label>
+                            <Label Grid.Column="7" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Comentario</Label>
                             <!--<Rectangle Width="1" Grid.Column="7" Fill="Black" HorizontalAlignment="Right"/>-->
 
 
                         </Grid>
+                    </ScrollViewer>
 
-                        <Rectangle Grid.Row="1" Fill="LightGray" />
-                        <ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Visible" >
-                            <!--<ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >-->
-                            <StackPanel Grid.Row="2" x:Name="GestionesStackPanel" Margin="0">
-                                <!--<Grid Name="lol" Height="40" Loaded="lol_Loaded">
-    <Grid.ColumnDefinitions>
-        <ColumnDefinition MinWidth="150"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="100"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="100"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="50"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="150"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="150"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="100"/>
-        <ColumnDefinition Width="5"/>
-        <ColumnDefinition MinWidth="150"/>
-    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Row="1" Fill="{StaticResource CardBorderBrush}" />
+                    <!-- Barra vertical siempre Visible: es "chrome" del ScrollViewer, así que
+                         queda pegada al borde derecho de la tarjeta (no al final del contenido).
+                         El desplazamiento horizontal se replica en la cabecera desde
+                         FilasScrollViewer_ScrollChanged. -->
+                    <ScrollViewer Grid.Row="2" x:Name="FilasScrollViewer" Padding="10" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Auto" Visibility="Visible" Style="{StaticResource ThinScrollViewerStyle}" ScrollChanged="FilasScrollViewer_ScrollChanged">
+                        <!--<ScrollViewer Grid.Row="2" Padding="10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" >-->
+                        <StackPanel Grid.Row="2" x:Name="GestionesStackPanel" Margin="0">
+                            <!--<Grid Name="lol" Height="40" Loaded="lol_Loaded">
+<Grid.ColumnDefinitions>
+    <ColumnDefinition MinWidth="150"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="100"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="100"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="50"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="150"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="150"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="100"/>
+    <ColumnDefinition Width="5"/>
+    <ColumnDefinition MinWidth="150"/>
+</Grid.ColumnDefinitions>
 
-    <Label Grid.Column="0"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
-    <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter_DragDelta" />
-     <Label Grid.Column="2"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
-    <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter2_DragDelta" />
-    <Label Grid.Column="4"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tipo</Label>
-    <GridSplitter Grid.Column="5" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter3_DragDelta" />
-    <Label Grid.Column="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Cobrar</Label>
-    <GridSplitter Grid.Column="7" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter4_DragDelta" />
-    <Label Grid.Column="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
-    <GridSplitter Grid.Column="9" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter5_DragDelta" />
-    <Label Grid.Column="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha fin</Label>
-    <GridSplitter Grid.Column="11" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter6_DragDelta" />
-    <Label Grid.Column="12" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
-    <GridSplitter Grid.Column="13" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter7_DragDelta" />
-    <Label Grid.Column="14" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"> Comentario</Label>
+<Label Grid.Column="0"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Nombre empresa</Label>
+<GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter_DragDelta" />
+ <Label Grid.Column="2"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">NIF</Label>
+<GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter2_DragDelta" />
+<Label Grid.Column="4"  HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tipo</Label>
+<GridSplitter Grid.Column="5" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter3_DragDelta" />
+<Label Grid.Column="6" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Cobrar</Label>
+<GridSplitter Grid.Column="7" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter4_DragDelta" />
+<Label Grid.Column="8" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha inicio</Label>
+<GridSplitter Grid.Column="9" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter5_DragDelta" />
+<Label Grid.Column="10" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Fecha fin</Label>
+<GridSplitter Grid.Column="11" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter6_DragDelta" />
+<Label Grid.Column="12" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16">Tiempo total</Label>
+<GridSplitter Grid.Column="13" Width="5" HorizontalAlignment="Center" DragDelta="GestionesGridSplitter7_DragDelta" />
+<Label Grid.Column="14" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"> Comentario</Label>
 
 
 </Grid>-->
 
 
-                            </StackPanel>
-                        </ScrollViewer>
-                        <!--</ScrollViewer>-->
-                    </Grid>
-                </ScrollViewer>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <!--</ScrollViewer>-->
+                </Grid>
 
             </Border>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Button Content="Anterior" Click="PaginaAnterior_Click" Margin="4,0" Padding="12,4">
-                    <Button.Resources>
-                        <Style TargetType="{x:Type Border}">
-                            <Setter Property="CornerRadius" Value="7"/>
-                        </Style>
-                    </Button.Resources>
-                </Button>
-                <TextBlock x:Name="PaginaTextBlock" VerticalAlignment="Center" Margin="12,0"/>
-                <Button Content="Siguiente" Click="PaginaSiguiente_Click" Margin="4,0" Padding="12,4">
-                    <Button.Resources>
-                        <Style TargetType="{x:Type Border}">
-                            <Setter Property="CornerRadius" Value="7"/>
-                        </Style>
-                    </Button.Resources>
-                </Button>
-                <TextBlock Text="Elementos por página:" VerticalAlignment="Center" Margin="18,0,6,0"/>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,0,0">
+                <Button Content="Anterior" Click="PaginaAnterior_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>
+                <TextBlock x:Name="PaginaTextBlock" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource MutedBrush}"/>
+                <Button Content="Siguiente" Click="PaginaSiguiente_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>
+                <TextBlock Text="Elementos por página:" VerticalAlignment="Center" Margin="18,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                 <ComboBox x:Name="TamañoPaginaComboBox"
                           Width="75"
                           Height="28"
               Style="{StaticResource RoundedComboBox}"
               IsEditable="True"
+              IsTextSearchEnabled="False"
               Background="Transparent"
               VerticalContentAlignment="Center"
               SelectionChanged="TamañoPaginaComboBox_SelectionChanged"
               LostFocus="TamañoPaginaComboBox_LostFocus"
-              KeyDown="TamañoPaginaComboBox_KeyDown">
+              PreviewKeyDown="TamañoPaginaComboBox_PreviewKeyDown">
                         <ComboBoxItem Content="25" Tag="25"/>
                         <ComboBoxItem Content="50" Tag="50"/>
                         <ComboBoxItem Content="100" Tag="100"/>

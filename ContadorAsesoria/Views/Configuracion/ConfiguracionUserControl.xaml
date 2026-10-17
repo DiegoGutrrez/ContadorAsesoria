@@ -6,7 +6,7 @@
              xmlns:System="clr-namespace:System;assembly=mscorlib" 
              xmlns:local="clr-namespace:ContadorAsesoria.Views.Configuracion"
              mc:Ignorable="d" 
-              d:DesignWidth="880" MinWidth="600" Background="White">
+              d:DesignWidth="880" MinWidth="600" Background="{StaticResource AppBgBrush}">
 
     <UserControl.Resources>
 
@@ -113,157 +113,6 @@
                 </Style>
             </Style.Resources>
         </Style>
-
-        <LinearGradientBrush x:Key="TabItem.Static.Background" EndPoint="0,1" StartPoint="0,0">
-            <GradientStop Color="#F0F0F0" Offset="0.0"/>
-            <GradientStop Color="#E5E5E5" Offset="1.0"/>
-        </LinearGradientBrush>
-        <SolidColorBrush x:Key="TabItem.Static.Border" Color="#ACACAC"/>
-        <LinearGradientBrush x:Key="TabItem.MouseOver.Background" EndPoint="0,1" StartPoint="0,0">
-            <GradientStop Color="#ECF4FC" Offset="0.0"/>
-            <GradientStop Color="#DCECFC" Offset="1.0"/>
-        </LinearGradientBrush>
-        <SolidColorBrush x:Key="TabItem.MouseOver.Border" Color="#7EB4EA"/>
-        <SolidColorBrush x:Key="TabItem.Selected.Background" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="TabItem.Selected.Border" Color="#ACACAC"/>
-        <SolidColorBrush x:Key="TabItem.Disabled.Background" Color="#F0F0F0"/>
-        <SolidColorBrush x:Key="TabItem.Disabled.Border" Color="#D9D9D9"/>
-        
-        
-        <Style TargetType="{x:Type TabItem}">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}"/>
-            <Setter Property="Foreground" Value="Black"/>
-            <Setter Property="Background" Value="{StaticResource TabItem.Static.Background}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource TabItem.Static.Border}"/>
-            <Setter Property="Margin" Value="0"/>
-            <Setter Property="Padding" Value="6,2,6,2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type TabItem}">
-                            <Grid x:Name="templateRoot" SnapsToDevicePixels="true">
-                            <Border x:Name="mainBorder" CornerRadius="5,5,0,0"  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,1,1,0">
-                                    <Border x:Name="innerBorder" Background="{StaticResource TabItem.Selected.Background}" BorderBrush="{StaticResource TabItem.Selected.Border}" BorderThickness="1,1,1,0" Margin="-1" Opacity="0"/>
-                                </Border>
-                                <ContentPresenter x:Name="contentPresenter" ContentSource="Header" Focusable="False" HorizontalAlignment="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" VerticalAlignment="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
-                            </Grid>
-                        
-                        <ControlTemplate.Triggers>
-
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Mode=Self}}" Value="true"/>
-                                    <Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Background" TargetName="mainBorder" Value="{StaticResource TabItem.MouseOver.Background}"/>
-                                <Setter Property="BorderBrush" TargetName="mainBorder" Value="{StaticResource TabItem.MouseOver.Border}"/>
-                                <Setter Property="BorderThickness" TargetName="innerBorder" Value="1,1,1,0"/>
-                                <Setter Property="BorderThickness" TargetName="mainBorder" Value="1,1,1,0"/>
-                            </MultiDataTrigger>
-
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Mode=Self}}" Value="false"/>
-                                    <Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Opacity" TargetName="contentPresenter" Value="0.56"/>
-                                <Setter Property="Background" TargetName="mainBorder" Value="{StaticResource TabItem.Disabled.Background}"/>
-                                <Setter Property="BorderBrush" TargetName="mainBorder" Value="{Binding TabItem.Disabled.Border}"/>
-                                <Setter Property="BorderThickness" TargetName="innerBorder" Value="10,1,1,0"/>
-                                <Setter Property="BorderThickness" TargetName="mainBorder" Value="1,1,1,0"/>
-                            </MultiDataTrigger>
-
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Mode=Self}}" Value="false"/>
-                                    <Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="BorderThickness" TargetName="innerBorder" Value="10,1,1,0"/>
-                                <Setter Property="BorderThickness" TargetName="mainBorder" Value="1,1,1,0"/>
-                            </MultiDataTrigger>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Mode=Self}}" Value="true"/>
-                                    <Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Top"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Panel.ZIndex" Value="1"/>
-                                <Setter Property="Margin" Value="-2,-2,-2,0"/>
-                                <Setter Property="Opacity" TargetName="innerBorder" Value="1"/>
-                                <Setter Property="BorderThickness" TargetName="innerBorder" Value="1,1,1,0"/>
-                                <Setter Property="BorderThickness" TargetName="mainBorder" Value="1,1,1,0"/>
-                                <Setter Property="CornerRadius" TargetName="innerBorder" Value="5,5,0,0"/>
-                            </MultiDataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="{x:Type TabControl}">
-            <Setter Property="Padding" Value="2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Background" Value="{StaticResource TabItem.Selected.Background}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource TabItem.Selected.Border}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type TabControl}">
-                        <Grid x:Name="templateRoot" ClipToBounds="true" SnapsToDevicePixels="true" KeyboardNavigation.TabNavigation="Local">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition x:Name="ColumnDefinition0"/>
-                                <ColumnDefinition x:Name="ColumnDefinition1" Width="0"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition x:Name="RowDefinition0" Height="Auto"/>
-                                <RowDefinition x:Name="RowDefinition1" Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TabPanel x:Name="headerPanel"  Background="Transparent" Grid.Column="0" IsItemsHost="true" Margin="2,2,2,0" Grid.Row="0" KeyboardNavigation.TabIndex="1" Panel.ZIndex="1"/>
-                            <Border x:Name="contentPanel" CornerRadius="0,5,5,5"  Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Grid.Column="0" KeyboardNavigation.DirectionalNavigation="Contained" Grid.Row="1" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local">
-                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                            </Border>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="TabStripPlacement" Value="Bottom">
-                                <Setter Property="Grid.Row" TargetName="headerPanel" Value="1"/>
-                                <Setter Property="Grid.Row" TargetName="contentPanel" Value="0"/>
-                                <Setter Property="Height" TargetName="RowDefinition0" Value="*"/>
-                                <Setter Property="Height" TargetName="RowDefinition1" Value="Auto"/>
-                                <Setter Property="Margin" TargetName="headerPanel" Value="2,0,2,2"/>
-                            </Trigger>
-                            <Trigger Property="TabStripPlacement" Value="Left">
-                                <Setter Property="Grid.Row" TargetName="headerPanel" Value="0"/>
-                                <Setter Property="Grid.Row" TargetName="contentPanel" Value="0"/>
-                                <Setter Property="Grid.Column" TargetName="headerPanel" Value="0"/>
-                                <Setter Property="Grid.Column" TargetName="contentPanel" Value="1"/>
-                                <Setter Property="Width" TargetName="ColumnDefinition0" Value="Auto"/>
-                                <Setter Property="Width" TargetName="ColumnDefinition1" Value="*"/>
-                                <Setter Property="Height" TargetName="RowDefinition0" Value="*"/>
-                                <Setter Property="Height" TargetName="RowDefinition1" Value="0"/>
-                                <Setter Property="Margin" TargetName="headerPanel" Value="2,2,0,2"/>
-                            </Trigger>
-                            <Trigger Property="TabStripPlacement" Value="Right">
-                                <Setter Property="Grid.Row" TargetName="headerPanel" Value="0"/>
-                                <Setter Property="Grid.Row" TargetName="contentPanel" Value="0"/>
-                                <Setter Property="Grid.Column" TargetName="headerPanel" Value="1"/>
-                                <Setter Property="Grid.Column" TargetName="contentPanel" Value="0"/>
-                                <Setter Property="Width" TargetName="ColumnDefinition0" Value="*"/>
-                                <Setter Property="Width" TargetName="ColumnDefinition1" Value="Auto"/>
-                                <Setter Property="Height" TargetName="RowDefinition0" Value="*"/>
-                                <Setter Property="Height" TargetName="RowDefinition1" Value="0"/>
-                                <Setter Property="Margin" TargetName="headerPanel" Value="0,2,2,2"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="false">
-                                <Setter Property="TextElement.Foreground" TargetName="templateRoot" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
 
         <SolidColorBrush x:Key="ComboBoxNormalBorderBrush" Color="#e3e9ef" />
         <SolidColorBrush x:Key="ComboBoxNormalBackgroundBrush" Color="#fff" />
@@ -557,148 +406,117 @@
     
     
     <Grid>
-        <Grid Margin="15">
+        <Grid Margin="30,24,30,24">
 
             <Grid.RowDefinitions>
-                <RowDefinition/>
-                <RowDefinition Height="50"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
 
             </Grid.RowDefinitions>
-            
-            <TabControl FontSize="16">
 
-                <TabItem Header="General"  Padding="10,5,10,5">
-                    <!--<GroupBox BorderThickness="2">
-                        <GroupBox.Header>
-                            <Label FontSize="20">Configuración</Label>
-                        </GroupBox.Header>-->
+            <TabControl Style="{StaticResource AppTabControlStyle}" ItemContainerStyle="{StaticResource AppTabItemStyle}">
 
-                        <Grid Margin="10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="50"/>
-                                <RowDefinition Height="50"/>
-                                <RowDefinition Height="50"/>
-                                <RowDefinition Height="50"/>
-                                <RowDefinition Height="50"/>
-                            </Grid.RowDefinitions>
+                <TabItem Header="General">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                            <TextBlock Text="Usuario : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                            <TextBox Grid.Column="1" x:Name="usuarioTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="250"/>
+                        <TextBlock Grid.Row="0" Text="USUARIO" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="usuarioTB" Style="{StaticResource FilterTextBoxStyle}"
+                                 HorizontalAlignment="Left" Width="280" Margin="0,0,10,14" TextChanged="Campo_TextChanged"/>
 
-                            <TextBlock Grid.Row="1" Text="Ruta archivo resultados : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                            <TextBox Grid.Column="1" Grid.Row="1" x:Name="resultadosTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
-                            <Button Grid.Column="2" Grid.Row="1" Name="examinarResultadosBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." 
-                                    FontSize="14" BorderThickness="1" Padding="5" Margin="10,0,10,0"  Click="examinarResultadosBtn_Click">
-                                <Button.Resources>
-                                    <Style TargetType="{x:Type Border}">
-                                        <Setter Property="CornerRadius" Value="7"/>
-                                    </Style>
-                                </Button.Resources>
-                            </Button>
+                        <TextBlock Grid.Row="1" Text="RUTA ARCHIVO RESULTADOS" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="resultadosTB" Style="{StaticResource FilterTextBoxStyle}"
+                                 Margin="0,0,10,14" TextChanged="Campo_TextChanged"/>
+                        <Button Grid.Row="1" Grid.Column="2" Name="examinarResultadosBtn" Content="Examinar…"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,14" Click="examinarResultadosBtn_Click"/>
 
-                            <TextBlock Grid.Row="2" Text="Ruta archivo empresas : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                            <TextBox Grid.Column="1" Grid.Row="2" x:Name="empresasTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
-                            <Button Grid.Column="2" Grid.Row="2" Name="examinarEmpresasBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." 
-                                    FontSize="14" BorderThickness="1" Padding="5" Margin="10,0,10,0"  Click="examinarEmpresasBtn_Click">
-                                <Button.Resources>
-                                    <Style TargetType="{x:Type Border}">
-                                        <Setter Property="CornerRadius" Value="7"/>
-                                    </Style>
-                                </Button.Resources>
-                            </Button>
+                        <TextBlock Grid.Row="2" Text="RUTA ARCHIVO EMPRESAS" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="empresasTB" Style="{StaticResource FilterTextBoxStyle}"
+                                 Margin="0,0,10,14" TextChanged="Campo_TextChanged"/>
+                        <Button Grid.Row="2" Grid.Column="2" Name="examinarEmpresasBtn" Content="Examinar…"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,14" Click="examinarEmpresasBtn_Click"/>
 
+                        <TextBlock Grid.Row="3" Text="RUTA ARCHIVO TIPOS" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" x:Name="tiposTB" Style="{StaticResource FilterTextBoxStyle}"
+                                 Margin="0,0,10,14" TextChanged="Campo_TextChanged"/>
+                        <Button Grid.Row="3" Grid.Column="2" Name="examinarTiposBtn" Content="Examinar…"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,14" Click="examinarTiposBtn_Click"/>
 
-                            <TextBlock Grid.Row="3" Text="Ruta archivo tipos : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                            <TextBox Grid.Column="1" Grid.Row="3" x:Name="tiposTB" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" />
-                            <Button Grid.Column="2" Grid.Row="3" Name="examinarTiposBtn" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Examinar..." 
-                                    FontSize="14" BorderThickness="1" Padding="5" Margin="10,0,10,0"  Click="examinarTiposBtn_Click">
-                                <Button.Resources>
-                                    <Style TargetType="{x:Type Border}">
-                                        <Setter Property="CornerRadius" Value="7"/>
-                                    </Style>
-                                </Button.Resources>
-                            </Button>
-
-                            <TextBlock Grid.Row="4" Text="Nº gestiones recientes : " FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                            <TextBox Grid.Column="1" Grid.Row="4" x:Name="gestionesRecientesTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="40"/>
-
-
-                        
-                        </Grid>
-                    <!--</GroupBox>-->
+                        <TextBlock Grid.Row="4" Text="N.º GESTIONES RECIENTES" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" x:Name="gestionesRecientesTB" Style="{StaticResource FilterTextBoxStyle}"
+                                 HorizontalAlignment="Left" Width="90" Margin="0,0,10,0" TextChanged="Campo_TextChanged"/>
+                    </Grid>
                 </TabItem>
 
 
 
-                <TabItem Header="Gestión en curso" Padding="10,5,10,5">
-                    <Grid Margin="10">
+                <TabItem Header="Gestión en curso">
+                    <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="50"/>
-                            <RowDefinition Height="50"/>
-                            <RowDefinition Height="50"/>
-                            <RowDefinition Height="50"/>
-                            <RowDefinition Height="50"/>
-                            <RowDefinition Height="50"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="auto"/>
+                            <ColumnDefinition Width="220"/>
                             <ColumnDefinition/>
-                            <ColumnDefinition Width="auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Text="Ventana flotante : " Grid.Row="0" FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                        <CheckBox Style="{DynamicResource CheckBoxStyle1}" x:Name="VentanaFlotanteCB" Grid.Column="1" FontSize="16" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" 
+                        <TextBlock Grid.Row="0" Text="VENTANA FLOTANTE" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <CheckBox Grid.Row="0" Grid.Column="1" Style="{StaticResource AccentCheckBoxStyle}" x:Name="VentanaFlotanteCB"
+                                  Content="Mostrar ventana flotante" Margin="0,0,0,14" VerticalAlignment="Center" HorizontalAlignment="Left"
                                   Checked="VentanaFlotanteCB_Checked" Unchecked="VentanaFlotanteCB_Unchecked"/>
 
-                        <TextBlock Name="TamañoTB" Text="Tamaño : " Grid.Row="1" FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0"/>
-                        <ComboBox Name="TamañoCB" Style="{DynamicResource theComboBox}" Grid.Column="1" Grid.Row="1" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="110"  HorizontalAlignment="Left" Margin="10,0,0,0" >
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="0" Content="Reducida"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="1" Content="Pequeña"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="2" Content="Mediana"/>
+                        <TextBlock Grid.Row="1" Name="TamañoTB" Text="TAMAÑO" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
+                        <ComboBox Grid.Row="1" Grid.Column="1" Name="TamañoCB" Style="{StaticResource theComboBox}" Width="180"
+                                  HorizontalAlignment="Left" Margin="0,0,0,14" SelectionChanged="ComboBox_SelectionChanged">
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="0" Content="Reducida"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="1" Content="Pequeña"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="2" Content="Mediana"/>
                         </ComboBox>
 
-                        <TextBlock Name="PosicionTB" Text="Posición : " Grid.Row="2" FontSize="15" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,10,0" />
-                        <ComboBox Name="PosicionCB" Style="{DynamicResource theComboBox}" Grid.Column="1" Grid.Row="2" Height="30" SelectionChanged="ComboBox_SelectionChanged" Width="160"  HorizontalAlignment="Left" Margin="10,0,0,0" >
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="0" Content="Arriba izquierda"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="1" Content="Arriba centro"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="2" Content="Arriba derecha"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="3" Content="Abajo izquierda"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="4" Content="Abajo centro"/>
-                            <ComboBoxItem Style="{DynamicResource theComboBoxItem}" Tag="5" Content="Abajo derecha"/>
+                        <TextBlock Grid.Row="2" Name="PosicionTB" Text="POSICIÓN" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center"/>
+                        <ComboBox Grid.Row="2" Grid.Column="1" Name="PosicionCB" Style="{StaticResource theComboBox}" Width="220"
+                                  HorizontalAlignment="Left" SelectionChanged="ComboBox_SelectionChanged">
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="0" Content="Arriba izquierda"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="1" Content="Arriba centro"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="2" Content="Arriba derecha"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="3" Content="Abajo izquierda"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="4" Content="Abajo centro"/>
+                            <ComboBoxItem Style="{StaticResource theComboBoxItem}" Tag="5" Content="Abajo derecha"/>
                         </ComboBox>
-                        <!--<TextBox Grid.Column="1" x:Name="usuarioTB" HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="5" FontSize="14" Margin="10,0,10,0" Width="250"/>-->
                     </Grid>
                 </TabItem>
             </TabControl>
 
 
-            <Grid Grid.Row="1" Margin="0,10,0,0" >
-                <Button Grid.Column="1" Name="cancelarBtn" HorizontalAlignment="Right" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Cancelar" 
-                        FontSize="14" BorderThickness="1" Padding="5" Margin="10,0,180,0" Background="White" Width="150" Click="cancelarBtn_Click">
-                    <Button.Resources>
-                        <Style TargetType="{x:Type Border}">
-                            <Setter Property="CornerRadius" Value="7"/>
-                        </Style>
-                    </Button.Resources>
-                </Button>
-
-                <Button Grid.Column="1" Name="guardarBtn" HorizontalAlignment="Right" VerticalAlignment="Center" VerticalContentAlignment="Center" Content="Guardar" 
-                        FontSize="14" BorderThickness="1" Padding="5" Margin="10,0,10,0"  Width="150" Click="guardarBtn_Click">
-                    <Button.Resources>
-                        <Style TargetType="{x:Type Border}">
-                            <Setter Property="CornerRadius" Value="7"/>
-                        </Style>
-                    </Button.Resources>
-                </Button>
-
-            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Name="restablecerBtn" Content="Restablecer" Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,12,0" Click="restablecerBtn_Click"/>
+                <Button Name="guardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}"
+                        Click="guardarBtn_Click"/>
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

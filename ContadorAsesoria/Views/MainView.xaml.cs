@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.DirectoryServices.ActiveDirectory;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -43,6 +44,10 @@ namespace ContadorAsesoria.Views
         private Empresa? empresaSeleccionada;
         private Border? _TipoSeleccionado = null;
         private Tipo? tipoSeleccionado;
+        private static readonly SolidColorBrush SelectionBrush = new SolidColorBrush(Color.FromRgb(0xE8, 0xF1, 0xFC));
+        private static readonly SolidColorBrush AccentBrush = new SolidColorBrush(Color.FromRgb(0x10, 0x6E, 0xBE));
+        private static readonly SolidColorBrush PillBrush = new SolidColorBrush(Color.FromRgb(0xEE, 0xF2, 0xF7));
+        private static readonly SolidColorBrush HoverBrush = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xFB));
 
         private GestionEnCurso _gestionEnCursoWindow;
 
@@ -60,12 +65,19 @@ namespace ContadorAsesoria.Views
             InitializeComponent();
 
             UpdateUIEvent += ReloadEmpresasTipos;
+            IsVisibleChanged += MainView_IsVisibleChanged;
 
             DataStore.Instance.Refresh();
 
             FillEmpresaStackPanel(new List<Empresa>(DataStore.Instance.Empresas));
 
             FillTiposStackPanel(new List<Tipo>(DataStore.Instance.Tipos));
+        }
+
+        private void MainView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.NewValue is true)
+                RefrescarRecientesYAjustar();
         }
 
 
@@ -123,8 +135,19 @@ namespace ContadorAsesoria.Views
                     // Crear los TextBlocks
                     TextBlock textBlock1 = new TextBlock();
                     textBlock1.Text = empresa.Abreviatura;
-                    textBlock1.FontSize = 14;
-                    textBlock1.Margin = new Thickness(5, 2, 0, 4); // Establecer el margen arriba y abajo
+                    textBlock1.FontSize = 12;
+                    textBlock1.FontWeight = FontWeights.SemiBold;
+                    textBlock1.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                    textBlock1.VerticalAlignment = VerticalAlignment.Center;
+
+                    Border abrevPill = new Border();
+                    abrevPill.Background = PillBrush;
+                    abrevPill.CornerRadius = new CornerRadius(6);
+                    abrevPill.Padding = new Thickness(7, 3, 7, 3);
+                    abrevPill.Margin = new Thickness(5, 2, 6, 4);
+                    abrevPill.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                    abrevPill.VerticalAlignment = VerticalAlignment.Center;
+                    abrevPill.Child = textBlock1;
 
                     TextBlock textBlock2 = new TextBlock();
                     textBlock2.Text = empresa.Nombre;
@@ -134,7 +157,7 @@ namespace ContadorAsesoria.Views
                     Grid.SetColumn(textBlock2, 1); // Establecer la posición del TextBlock en la segunda columna
 
                     // Agregar los TextBlocks al Grid
-                    grid.Children.Add(textBlock1);
+                    grid.Children.Add(abrevPill);
                     grid.Children.Add(textBlock2);
 
 
@@ -142,13 +165,25 @@ namespace ContadorAsesoria.Views
                     border.Child = grid;
                     border.Tag = empresa;
                     border.Background = Brushes.Transparent;
+                    border.BorderBrush = Brushes.Transparent;
+                    border.BorderThickness = new Thickness(3, 0, 0, 0);
                     border.MouseDown += Empresa_MouseDown;
-                    border.CornerRadius = new CornerRadius(5);
+                    border.MouseEnter += Item_MouseEnter;
+                    border.MouseLeave += Item_MouseLeave;
+                    border.Cursor = System.Windows.Input.Cursors.Hand;
+                    border.CornerRadius = new CornerRadius(8);
+                    // Sin margen: los elementos de la lista quedan pegados (antes los 2+2 px de
+                    // margen vertical dejaban un hueco donde el cursor volvía a la flecha).
+                    // El padding lo compensa (4+2) para mantener la misma separación entre textos.
+                    border.Padding = new Thickness(6, 6, 6, 6);
+                    border.Margin = new Thickness(0);
 
                     // Agregar el Border redondeado a tu contenedor principal (por ejemplo, un StackPanel o un Window)
                     EmpresasStackPanel.Children.Add(border);
 
                 }
+
+                ActualizarIniciarBtn();
             }
             catch (Exception ex)
             {
@@ -189,8 +224,19 @@ namespace ContadorAsesoria.Views
                     // Crear los TextBlocks
                     TextBlock textBlock1 = new TextBlock();
                     textBlock1.Text = tipo.Abreviatura;
-                    textBlock1.FontSize = 14;
-                    textBlock1.Margin = new Thickness(5, 2, 0, 4); // Establecer el margen arriba y abajo
+                    textBlock1.FontSize = 12;
+                    textBlock1.FontWeight = FontWeights.SemiBold;
+                    textBlock1.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                    textBlock1.VerticalAlignment = VerticalAlignment.Center;
+
+                    Border abrevPill = new Border();
+                    abrevPill.Background = PillBrush;
+                    abrevPill.CornerRadius = new CornerRadius(6);
+                    abrevPill.Padding = new Thickness(7, 3, 7, 3);
+                    abrevPill.Margin = new Thickness(5, 2, 6, 4);
+                    abrevPill.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                    abrevPill.VerticalAlignment = VerticalAlignment.Center;
+                    abrevPill.Child = textBlock1;
 
                     TextBlock textBlock2 = new TextBlock();
                     textBlock2.Text = tipo.Nombre;
@@ -200,7 +246,7 @@ namespace ContadorAsesoria.Views
                     Grid.SetColumn(textBlock2, 1); // Establecer la posición del TextBlock en la segunda columna
 
                     // Agregar los TextBlocks al Grid
-                    grid.Children.Add(textBlock1);
+                    grid.Children.Add(abrevPill);
                     grid.Children.Add(textBlock2);
 
 
@@ -208,13 +254,25 @@ namespace ContadorAsesoria.Views
                     border.Child = grid;
                     border.Tag = tipo;
                     border.Background = Brushes.Transparent;
+                    border.BorderBrush = Brushes.Transparent;
+                    border.BorderThickness = new Thickness(3, 0, 0, 0);
                     border.MouseDown += Tipo_MouseDown;
-                    border.CornerRadius = new CornerRadius(5);
+                    border.MouseEnter += Item_MouseEnter;
+                    border.MouseLeave += Item_MouseLeave;
+                    border.Cursor = System.Windows.Input.Cursors.Hand;
+                    border.CornerRadius = new CornerRadius(8);
+                    // Sin margen: los elementos de la lista quedan pegados (antes los 2+2 px de
+                    // margen vertical dejaban un hueco donde el cursor volvía a la flecha).
+                    // El padding lo compensa (4+2) para mantener la misma separación entre textos.
+                    border.Padding = new Thickness(6, 6, 6, 6);
+                    border.Margin = new Thickness(0);
 
                     // Agregar el Border redondeado a tu contenedor principal (por ejemplo, un StackPanel o un Window)
                     TiposStackPanel.Children.Add(border);
 
                 }
+
+                ActualizarIniciarBtn();
             }
             catch (Exception ex)
             {
@@ -228,22 +286,50 @@ namespace ContadorAsesoria.Views
 
         private void GestionesRecientesStackPanel_Loaded(object sender, RoutedEventArgs e)
         {
-            gestionesRecientes = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados,true,Global.GlobalConfiguration.gestiones_recientes);
+            RefrescarRecientesYAjustar();
+        }
 
-            if(gestionesRecientes.Count > 0 )
+        private void RefrescarRecientesYAjustar()
+        {
+            gestionesRecientes = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados, true, Global.GlobalConfiguration.gestiones_recientes);
+
+            if (gestionesRecientes.Count > 0)
                 LlenarGestionesRecientesStackPanel(gestionesRecientes);
 
-            if(Global.GlobalConfiguration.gestiones_recientes >= 7)
+            // Medir ya el layout real antes de calcular, sin depender del turno del dispatcher.
+            NuevaGestion_MainGrid.UpdateLayout();
+            AjustarAlturaVentana();
+        }
+
+        private void AjustarAlturaVentana()
+        {
+            // Ajuste manual (px): si la ventana queda más alta de lo necesario,
+            // pon un valor negativo (p. ej. -20); si se queda corta y sale
+            // scroll, ponlo positivo.
+            const double AjusteAlturaExtra = 80;
+
+            try
             {
-                Task.Run(() =>
-                {
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        Global.mainWindow.Height = NuevaGestion_MainGrid.ActualHeight + 145;
-                    });
-                });
+                if (Global.mainWindow == null || Global.mainWindow.Content is not FrameworkElement contenidoVentana)
+                    return;
+
+                double cromo = Global.mainWindow.ActualHeight - contenidoVentana.ActualHeight;
+                // OJO: ActualHeight del grid nunca baja del alto visible por estar
+                // dentro del ScrollViewer; DesiredSize sí refleja el contenido real.
+                double necesario = NuevaGestion_MainGrid.DesiredSize.Height
+                    + PageScrollViewer.Padding.Top + PageScrollViewer.Padding.Bottom
+                    + cromo + AjusteAlturaExtra;
+                double maximo = SystemParameters.WorkArea.Height - 40;
+                if (necesario > maximo)
+                    necesario = maximo;
+                Logger.Info($"AjustarAlturaVentana: recientes={gestionesRecientes.Count} grid={NuevaGestion_MainGrid.DesiredSize.Height:F0} ventana={necesario:F0}");
+                if (Math.Abs(Global.mainWindow.Height - necesario) > 1)
+                    Global.mainWindow.Height = necesario;
             }
-              
+            catch (Exception ex)
+            {
+                Logger.Error("AjustarAlturaVentana: " + ex.Message + "\n" + ex.StackTrace);
+            }
         }
 
         public void LlenarGestionesRecientesStackPanel(List<Gestion> gestiones)
@@ -263,45 +349,33 @@ namespace ContadorAsesoria.Views
                     RenderOptions.SetEdgeMode(grid, EdgeMode.Aliased);
 
                     ColumnDefinition columna;
-                    for (int i = 0; i < 7; i++)
+                    for (int i = 0; i < 6; i++)
                     {
                         columna = new ColumnDefinition();
-                        if (i == 0)
-                        {
-                            //columna.MinWidth = 250;
-                            //columna.Width = new GridLength(300, GridUnitType.Pixel);
-                        }
 
                         if (i == 1)
                         {
-                            //columna.MinWidth = 100;
                             columna.Width = new GridLength(100, GridUnitType.Pixel);
                         }
 
                         if (i == 2)
                         {
-                            //columna.MinWidth = 150;
                             columna.Width = new GridLength(150, GridUnitType.Pixel);
                         }
 
                         if (i == 3)
                         {
-                            columna.Width = new GridLength(75, GridUnitType.Pixel);
+                            columna.Width = new GridLength(155, GridUnitType.Pixel);
                         }
 
                         if (i == 4)
                         {
-                            columna.Width = new GridLength(155, GridUnitType.Pixel);
+                            columna.Width = new GridLength(120, GridUnitType.Pixel);
                         }
 
                         if (i == 5)
                         {
-                            columna.Width = new GridLength(155, GridUnitType.Pixel);
-                        }
-
-                        if (i == 6)
-                        {
-                            columna.Width = new GridLength(120, GridUnitType.Pixel);
+                            columna.Width = new GridLength(110, GridUnitType.Pixel);
                         }
 
 
@@ -319,8 +393,30 @@ namespace ContadorAsesoria.Views
 
                     TextBlock textBlock;
 
-                    for (int j = 0; j < 8; j++)
+                    for (int j = 0; j < 6; j++)
                     {
+                        if (j == 5)
+                        {
+                            if (gestion.Cobrar)
+                            {
+                                Border pill = new Border();
+                                pill.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EAF6EC"));
+                                pill.CornerRadius = new CornerRadius(10);
+                                pill.Padding = new Thickness(10, 2, 10, 2);
+                                pill.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                                pill.VerticalAlignment = VerticalAlignment.Center;
+                                TextBlock pillText = new TextBlock();
+                                pillText.Text = "Cobrar";
+                                pillText.FontSize = 12;
+                                pillText.FontWeight = FontWeights.SemiBold;
+                                pillText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#177245"));
+                                pill.Child = pillText;
+                                Grid.SetColumn(pill, j);
+                                grid.Children.Add(pill);
+                            }
+                            continue;
+                        }
+
                         textBlock = new TextBlock();
 
                         if (j == 0)
@@ -330,17 +426,8 @@ namespace ContadorAsesoria.Views
                         if (j == 2)
                             textBlock.Text = gestion.Tipo.Nombre;
                         if (j == 3)
-                        {
-                            if (gestion.Cobrar)
-                                textBlock.Text = "SI";
-                            else
-                                textBlock.Text = "NO";
-                        }
+                            textBlock.Text = gestion.FechaInicio.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
                         if (j == 4)
-                            textBlock.Text = gestion.FechaInicio.ToString("dd-MM-yyyy HH:mm:ss");
-                        if (j == 5)
-                            textBlock.Text = gestion.FechaFin.ToString("dd-MM-yyyy HH:mm:ss");
-                        if (j == 6)
                             textBlock.Text = gestion.TiempoTotal;
 
                         textBlock.FontSize = 14;
@@ -366,7 +453,8 @@ namespace ContadorAsesoria.Views
                     border.MouseEnter += Border_MouseEnter;
                     border.MouseLeave += Border_MouseLeave;
                     border.MouseDown += Border_MouseDown;
-                    border.CornerRadius = new CornerRadius(5);
+                    border.CornerRadius = new CornerRadius(8);
+                    border.Padding = new Thickness(4, 0, 4, 0);
 
                     // Agregar el Border redondeado a tu contenedor principal (por ejemplo, un StackPanel o un Window)
                     GestionesRecientesStackPanel.Children.Add(border);
@@ -384,7 +472,7 @@ namespace ContadorAsesoria.Views
         private void Border_MouseEnter(object sender, MouseEventArgs e)
         {
             Border border = sender as Border;
-            border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ebebeb"));
+            border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5FB"));
         }
 
         private void Border_MouseLeave(object sender, MouseEventArgs e)
@@ -438,104 +526,109 @@ namespace ContadorAsesoria.Views
 
 
 
-        private void Empresa_MouseDown(object sender, MouseButtonEventArgs e)
+        private void MarcarBordeSeleccionado(Border border, bool seleccionado)
         {
-            var border = sender as Border;
+            if (border == null) return;
 
-            if(EmpresaSeleccionada != null)
+            if (seleccionado)
             {
-                EmpresaSeleccionada.Background = Brushes.Transparent;
-            }
-
-            if (border.Background == Brushes.Transparent && EmpresaSeleccionada != border)
-            {
-                border.Background = Brushes.LightGray;
-                EmpresaSeleccionada = border;
-                empresaSeleccionada = border.Tag as Empresa;
+                border.Background = SelectionBrush;
+                border.BorderBrush = AccentBrush;
             }
             else
             {
                 border.Background = Brushes.Transparent;
+                border.BorderBrush = Brushes.Transparent;
+            }
+
+            if (border.Child is Grid grid && grid.Children.Count > 0
+                && grid.Children[0] is Border pill && pill.Child is TextBlock abrev)
+            {
+                if (seleccionado)
+                {
+                    pill.Background = Brushes.White;
+                    abrev.Foreground = AccentBrush;
+                }
+                else
+                {
+                    pill.Background = PillBrush;
+                    abrev.ClearValue(TextBlock.ForegroundProperty);
+                }
+            }
+        }
+
+        private void Item_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (sender is Border border && border != EmpresaSeleccionada && border != _TipoSeleccionado)
+                border.Background = HoverBrush;
+        }
+
+        private void Item_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (sender is Border border && border != EmpresaSeleccionada && border != _TipoSeleccionado)
+                border.Background = Brushes.Transparent;
+        }
+
+        private void Empresa_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            var border = sender as Border;
+            if (border == null) return;
+
+            if (EmpresaSeleccionada == border)
+            {
+                MarcarBordeSeleccionado(border, false);
                 EmpresaSeleccionada = null;
                 empresaSeleccionada = null;
             }
+            else
+            {
+                if (EmpresaSeleccionada != null)
+                    MarcarBordeSeleccionado(EmpresaSeleccionada, false);
+                MarcarBordeSeleccionado(border, true);
+                EmpresaSeleccionada = border;
+                empresaSeleccionada = border.Tag as Empresa;
+            }
 
+            ActualizarIniciarBtn();
         }
 
         private void Tipo_MouseDown(object sender, MouseButtonEventArgs e)
         {
             var border = sender as Border;
+            if (border == null) return;
 
-            if (_TipoSeleccionado != null)
+            if (_TipoSeleccionado == border)
             {
-                _TipoSeleccionado.Background = Brushes.Transparent;
-            }
-
-
-
-            if (border.Background == Brushes.Transparent && _TipoSeleccionado != border)
-            {
-                border.Background = Brushes.LightGray;
-                _TipoSeleccionado = border;
-                tipoSeleccionado = border.Tag as Tipo;
-            }
-            else
-            {
-                border.Background = Brushes.Transparent;
+                MarcarBordeSeleccionado(border, false);
                 _TipoSeleccionado = null;
                 tipoSeleccionado = null;
             }
-
-        }
-
-        private void TextBox_GotFocus(object sender, RoutedEventArgs e)
+            else
             {
-                if (empresaTB.Text == "Empresa")
-                {
-                    empresaTB.Text = "";
-                    empresaTB.Foreground = Brushes.Black;
-                }
+                if (_TipoSeleccionado != null)
+                    MarcarBordeSeleccionado(_TipoSeleccionado, false);
+                MarcarBordeSeleccionado(border, true);
+                _TipoSeleccionado = border;
+                tipoSeleccionado = border.Tag as Tipo;
             }
 
-        private void TextBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(empresaTB.Text))
-            {
-                empresaTB.Foreground = Brushes.Gray;
-                empresaTB.Text = "Empresa";
-            }
-        }
-
-        private void TextBoxTipo_GotFocus(object sender, RoutedEventArgs e)
-        {
-            if (tipoTB.Text == "Tipo")
-            {
-                tipoTB.Text = "";
-                tipoTB.Foreground = Brushes.Black;
-            }
-        }
-
-        private void TextBoxTipo_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(tipoTB.Text))
-            {
-                tipoTB.Text = "Tipo";
-                tipoTB.Foreground = Brushes.Gray;
-            }
+            ActualizarIniciarBtn();
         }
 
         private void empresaTB_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (empresaClearBtn == null) return;
-            empresaClearBtn.Visibility = (!string.IsNullOrEmpty(empresaTB.Text) && empresaTB.Text != "Empresa")
+            empresaClearBtn.Visibility = !string.IsNullOrEmpty(empresaTB.Text)
                 ? Visibility.Visible : Visibility.Collapsed;
+            ActualizarIniciarBtn();
         }
 
         private void tipoTB_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (tipoClearBtn == null) return;
-            tipoClearBtn.Visibility = (!string.IsNullOrEmpty(tipoTB.Text) && tipoTB.Text != "Tipo")
+            tipoClearBtn.Visibility = !string.IsNullOrEmpty(tipoTB.Text)
                 ? Visibility.Visible : Visibility.Collapsed;
+            ActualizarIniciarBtn();
         }
 
         private void empresaClearBtn_Click(object sender, RoutedEventArgs e)
@@ -552,28 +645,10 @@ namespace ContadorAsesoria.Views
             tipoTB_KeyUp(null, null);
         }
 
-        private void TextBoxComentario_GotFocus(object sender, RoutedEventArgs e)
-        {
-            if (comentarioTB.Text == "Comentario")
-            {
-                comentarioTB.Text = "";
-                comentarioTB.Foreground = Brushes.Black;
-            }
-        }
-
-        private void TextBoxComentario_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(comentarioTB.Text))
-            {
-                comentarioTB.Text = "Comentario";
-                comentarioTB.Foreground = Brushes.Gray;
-            }
-        }
-
         private void comentarioTB_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (comentarioClearBtn == null) return;
-            comentarioClearBtn.Visibility = (!string.IsNullOrEmpty(comentarioTB.Text) && comentarioTB.Text != "Comentario")
+            comentarioClearBtn.Visibility = !string.IsNullOrEmpty(comentarioTB.Text)
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -596,7 +671,7 @@ namespace ContadorAsesoria.Views
         {
             if(EmpresaSeleccionada != null)
             {
-                EmpresaSeleccionada.Background = Brushes.Transparent;
+                MarcarBordeSeleccionado(EmpresaSeleccionada, false);
                 EmpresaSeleccionada = null;
                 empresaSeleccionada = null;
             }
@@ -631,7 +706,7 @@ namespace ContadorAsesoria.Views
         {
             if(_TipoSeleccionado != null)
             {
-                _TipoSeleccionado.Background = Brushes.Transparent;
+                MarcarBordeSeleccionado(_TipoSeleccionado, false);
                 _TipoSeleccionado = null;
                 tipoSeleccionado = null;
             }
@@ -672,89 +747,105 @@ namespace ContadorAsesoria.Views
             
         }
 
+        /// <summary>
+        /// Habilita "Iniciar gestión" solo cuando hay una empresa y un tipo resueltos
+        /// (seleccionados en la lista, o escritos y coincidentes con uno existente).
+        /// </summary>
+        private void ActualizarIniciarBtn()
+        {
+            if (IniciarBtn == null) return;
+
+            IniciarBtn.IsEnabled =
+                !string.IsNullOrEmpty(ObtenerAbreviaturaEmpresaSeleccionada()) &&
+                !string.IsNullOrEmpty(ObtenerAbreviaturaTipoSeleccionado());
+        }
+
+        private string? ObtenerAbreviaturaEmpresaSeleccionada()
+        {
+            if (EmpresaSeleccionada != null)
+                return (EmpresaSeleccionada.Tag as Empresa)?.Abreviatura.ToLower();
+
+            if (EmpresasStackPanel.Children.Count == 1)
+            {
+                var border = EmpresasStackPanel.Children[0] as Border;
+                var empresa = border?.Tag as Empresa;
+                if (empresa != null)
+                    return empresa.Abreviatura.ToLower();
+
+                if (border?.Child is Grid grid
+                    && grid.Children.Count > 0 && grid.Children[0] is Border pill
+                    && pill.Child is TextBlock tb)
+                {
+                    return tb.Text.ToLower();
+                }
+
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(empresaTB.Text))
+            {
+                foreach (var empresa in Global.EmpresasGlobal)
+                {
+                    if (empresaTB.Text.Equals(empresa.Abreviatura, StringComparison.OrdinalIgnoreCase)
+                        || empresaTB.Text.Equals(empresa.Nombre, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return empresa.Abreviatura.ToLower();
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private string? ObtenerAbreviaturaTipoSeleccionado()
+        {
+            if (_TipoSeleccionado != null)
+                return (_TipoSeleccionado.Tag as Tipo)?.Abreviatura.ToLower();
+
+            if (TiposStackPanel.Children.Count == 1)
+            {
+                var border = TiposStackPanel.Children[0] as Border;
+                var tipo = border?.Tag as Tipo;
+                if (tipo != null)
+                    return tipo.Abreviatura.ToLower();
+
+                if (border?.Child is Grid grid
+                    && grid.Children.Count > 0 && grid.Children[0] is Border pill
+                    && pill.Child is TextBlock tb)
+                {
+                    return tb.Text.ToLower();
+                }
+
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(tipoTB.Text))
+            {
+                foreach (var tipo in Global.TiposGlobal)
+                {
+                    if (tipoTB.Text.Equals(tipo.Abreviatura, StringComparison.OrdinalIgnoreCase)
+                        || tipoTB.Text.Equals(tipo.Nombre, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return tipo.Abreviatura.ToLower();
+                    }
+                }
+            }
+
+            return null;
+        }
+
         private void IniciarBtn_Click(object sender, RoutedEventArgs e)
         {
 
             try
             {
-                string abreviatura_empresa = "";
-                if (EmpresaSeleccionada != null)
-                {
-                    if (EmpresaSeleccionada.Child is Grid grid)
-                    {
-                        if (grid.Children.Count > 0 && grid.Children[0] is TextBlock)
-                        {
-                            var tb = grid.Children[0] as TextBlock;
-                            abreviatura_empresa = tb.Text.ToLower();
-                        }
-                    }
-                }
-                else if (EmpresasStackPanel.Children.Count == 1)
-                {
-                    var border = EmpresasStackPanel.Children[0] as Border;
-                    var empresa = border?.Tag as Empresa;
-                    if (empresa != null)
-                        abreviatura_empresa = empresa.Abreviatura.ToLower();
-                    else
-                    {
-                        var grid = border.Child as Grid;
-                        var tb = grid.Children[0] as TextBlock;
-                        abreviatura_empresa = tb.Text.ToLower();
-                    }
-                }
-                else
-                {
-                    foreach (var empresa in Global.EmpresasGlobal)
-                    {
-                        if (empresaTB.Text.ToLower().Equals(empresa.Abreviatura.ToLower()) || empresaTB.Text.ToLower().Equals(empresa.Nombre.ToLower()))
-                        {
-                            abreviatura_empresa = empresa.Abreviatura.ToLower();
-                        }
-                    }
-                }
-                if (abreviatura_empresa.Equals(""))
+                string? abreviatura_empresa = ObtenerAbreviaturaEmpresaSeleccionada();
+                if (string.IsNullOrEmpty(abreviatura_empresa))
                     return;
                 Debug.WriteLine("Empresa seleccionada - " + abreviatura_empresa);
 
-                
-
-
-                string abreviatura_tipo = "";
-                if (_TipoSeleccionado != null)
-                {
-                    if (_TipoSeleccionado.Child is Grid grid)
-                    {
-                        if (grid.Children.Count > 0 && grid.Children[0] is TextBlock)
-                        {
-                            var tb = grid.Children[0] as TextBlock;
-                            abreviatura_tipo = tb.Text.ToLower();
-                        }
-                    }
-                }
-                else if (TiposStackPanel.Children.Count == 1)
-                {
-                    var border = TiposStackPanel.Children[0] as Border;
-                    var tipo = border?.Tag as Tipo;
-                    if (tipo != null)
-                        abreviatura_tipo = tipo.Abreviatura.ToLower();
-                    else
-                    {
-                        var grid = border.Child as Grid;
-                        var tb = grid.Children[0] as TextBlock;
-                        abreviatura_tipo = tb.Text.ToLower();
-                    }
-                }
-                else
-                {
-                    foreach (var tipo in Global.TiposGlobal)
-                    {
-                        if (tipoTB.Text.ToLower().Equals(tipo.Abreviatura.ToLower()) || tipoTB.Text.ToLower().Equals(tipo.Nombre.ToLower()))
-                        {
-                            abreviatura_tipo = tipo.Abreviatura.ToLower();
-                        }
-                    }
-                }
-                if (abreviatura_tipo.Equals(""))
+                string? abreviatura_tipo = ObtenerAbreviaturaTipoSeleccionado();
+                if (string.IsNullOrEmpty(abreviatura_tipo))
                     return;
                 Debug.WriteLine("Tipo seleccionado - " + abreviatura_tipo);
                 
@@ -771,19 +862,11 @@ namespace ContadorAsesoria.Views
                     return;
                 }
 
-                
-                if (gestion.Empresa == null)
-                if (gestion.Tipo == null)
-                {
-                    MessageBox.Show("Tipo no encontrado");
-                    return;
-                }
-
                 gestion.Tipo = BuscarTipoPorAbreviatura(abreviatura_tipo);
                 if (gestion.Tipo == null)
                     return;
                 gestion.FechaInicio = DateTime.Now;
-                if (comentarioTB.Text.Equals("Comentario"))
+                if (string.IsNullOrWhiteSpace(comentarioTB.Text))
                     gestion.Comentario = String.Empty;
                 else
                     gestion.Comentario = comentarioTB.Text;

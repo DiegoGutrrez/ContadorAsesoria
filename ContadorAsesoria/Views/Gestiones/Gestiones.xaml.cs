@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -40,7 +41,7 @@ namespace ContadorAsesoria.Views.Gestiones
         private int paginaActual;
         private string? rutaCargada;
         private DateTime fechaModificacionCargadaUtc;
-        private int columnaOrdenada = 4;
+        private int columnaOrdenada = 3;
         private bool ordenAscendente;
         private bool primerClickPendiente = true;
         private bool inicializandoTamañoPagina;
@@ -255,29 +256,27 @@ namespace ContadorAsesoria.Views.Gestiones
                         
                     if (i == 3)
                     {
-                        columna.Width = new GridLength(75, GridUnitType.Pixel);
+                        columna.Width = new GridLength(125, GridUnitType.Pixel);
                     }
                         
                     if (i == 4)
                     {
-                        columna.Width = new GridLength(155, GridUnitType.Pixel);
+                        columna.Width = new GridLength(125, GridUnitType.Pixel);
                     }
                         
                     if (i == 5)
                     {
-                        columna.Width = new GridLength(155, GridUnitType.Pixel);
+                        columna.Width = new GridLength(100, GridUnitType.Pixel);
                     }
-                        
+
                     if (i == 6)
                     {
-                        columna.Width = new GridLength(120, GridUnitType.Pixel);
+                        columna.Width = new GridLength(100, GridUnitType.Pixel);
                     }
                         
                     if (i == 7)
                     {
                         columna.MinWidth = 120;
-                        //columna.Width = new GridLength(175, GridUnitType.Pixel);
-                        //columna.Width = new GridLength(150, GridUnitType.Pixel);
                     }
                         
 
@@ -298,6 +297,28 @@ namespace ContadorAsesoria.Views.Gestiones
 
                 for (int j = 0; j < 8; j++)
                 {
+                    if (j == 6)
+                    {
+                        if (gestion.Cobrar)
+                        {
+                            Border pill = new Border();
+                            pill.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EAF6EC"));
+                            pill.CornerRadius = new CornerRadius(10);
+                            pill.Padding = new Thickness(10, 2, 10, 2);
+                            pill.HorizontalAlignment = HorizontalAlignment.Center;
+                            pill.VerticalAlignment = VerticalAlignment.Center;
+                            TextBlock pillText = new TextBlock();
+                            pillText.Text = "Cobrar";
+                            pillText.FontSize = 12;
+                            pillText.FontWeight = FontWeights.SemiBold;
+                            pillText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#177245"));
+                            pill.Child = pillText;
+                            Grid.SetColumn(pill, j);
+                            grid.Children.Add(pill);
+                        }
+                        continue;
+                    }
+
                     textBlock = new TextBlock();
 
                     if (j == 0)
@@ -307,30 +328,24 @@ namespace ContadorAsesoria.Views.Gestiones
                     if (j == 2)
                         textBlock.Text = gestion.Tipo.Nombre;
                     if (j == 3)
-                    {
-                        if (gestion.Cobrar)
-                            textBlock.Text = "SI";
-                        else
-                            textBlock.Text = "NO";
-                    }
+                        textBlock.Text = gestion.FechaInicio.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
                     if (j == 4)
-                        textBlock.Text = gestion.FechaInicio.ToString("dd-MM-yyyy HH:mm:ss");
+                        textBlock.Text = gestion.FechaFin.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
                     if (j == 5)
-                        textBlock.Text = gestion.FechaFin.ToString("dd-MM-yyyy HH:mm:ss");
-                    if (j == 6)
                         textBlock.Text = gestion.TiempoTotal;
                     if (j == 7)
                         textBlock.Text = gestion.Comentario;
 
                     textBlock.FontSize = 14;
-                    if (j == 0)
-                        textBlock.Margin = new Thickness(10,0,0,0); // Establecer el margen arriba y abajo
+                    // 14 = 10 (Padding del ScrollViewer de filas) + 4, igual que la cabecera.
+                    if (j == 0 || j == 7)
+                        textBlock.Margin = new Thickness(14,0,0,0); // Establecer el margen arriba y abajo
                     else
                         textBlock.Margin = new Thickness(0); // Establecer el margen arriba y abajo
 
                     textBlock.Padding = new Thickness(0);
                     textBlock.VerticalAlignment = VerticalAlignment.Center;
-                    if(j!=0)
+                    if (j != 0 && j != 7)
                         textBlock.HorizontalAlignment = HorizontalAlignment.Center;
                     textBlock.TextTrimming = TextTrimming.CharacterEllipsis;
                     Grid.SetColumn(textBlock, j); // Establecer la posición del TextBlock en la segunda columna
@@ -356,7 +371,13 @@ namespace ContadorAsesoria.Views.Gestiones
                 border.MouseEnter += Border_MouseEnter;
                 border.MouseLeave += Border_MouseLeave;
                 border.MouseDown += Border_MouseDown;
-                border.CornerRadius = new CornerRadius(5);
+
+                // Cursor de mano (la fila se abre con doble clic)
+                border.Cursor = Cursors.Hand;
+                border.CornerRadius = new CornerRadius(8);
+                // Sin padding horizontal: el margen de 14 del texto ya alinea con la cabecera
+                // y así el ancho de la fila coincide con el de la cuadrícula de la cabecera.
+                border.Padding = new Thickness(0);
 
                 // Agregar el Border redondeado a tu contenedor principal (por ejemplo, un StackPanel o un Window)
                 GestionesStackPanel.Children.Add(border);
@@ -379,7 +400,7 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             Border border = sender as Border;
             // Código que se ejecutará cuando el mouse entre en el Border
-            border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ebebeb"));
+            border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5FB"));
         }
 
         private void Border_MouseLeave(object sender, MouseEventArgs e)
@@ -389,7 +410,7 @@ namespace ContadorAsesoria.Views.Gestiones
             border.Background = Brushes.Transparent;
         }
 
-        private async void Border_MouseDown(object sender, MouseButtonEventArgs e)
+        private void Border_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
             {
@@ -404,13 +425,7 @@ namespace ContadorAsesoria.Views.Gestiones
                 }
 
                 int indiceGlobal = paginaActual * gestionesPorPagina + i;
-                ModificarGestion modificarGestion = new ModificarGestion(gestiones[indiceGlobal], indiceGlobal);
-
-                modificarGestion.Owner = Global.mainWindow;
-
-                modificarGestion.ShowDialog();
-
-                await CargarGestionesAsync(force: true);
+                Global.mainWindow.MostrarModificarGestion(gestiones[indiceGlobal], indiceGlobal);
             }
         }
 
@@ -507,7 +522,7 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             if (sender is not Label header
                 || !Int32.TryParse(header.Tag?.ToString(), out int columna)
-                || columna is not (0 or 1 or 4 or 6))
+                || columna is not (0 or 1 or 3 or 5))
             {
                 return;
             }
@@ -536,10 +551,10 @@ namespace ContadorAsesoria.Views.Gestiones
                 1 => ordenAscendente
                     ? gestiones.OrderBy(g => g.Empresa?.NIF)
                     : gestiones.OrderByDescending(g => g.Empresa?.NIF),
-                4 => ordenAscendente
+                3 => ordenAscendente
                     ? gestiones.OrderBy(g => g.FechaInicio)
                     : gestiones.OrderByDescending(g => g.FechaInicio),
-                6 => ordenAscendente
+                5 => ordenAscendente
                     ? gestiones.OrderBy(g => ParseTiempo(g.TiempoTotal))
                     : gestiones.OrderByDescending(g => ParseTiempo(g.TiempoTotal)),
                 _ => gestiones
@@ -560,19 +575,18 @@ namespace ContadorAsesoria.Views.Gestiones
 
         private void ActualizarIndicadoresOrden()
         {
-            if (gestionesGrid.Children.Count == 0
-                || gestionesGrid.Children[0] is not Grid headerGrid)
+            if (cabeceraGrid == null)
             {
                 return;
             }
 
             string[] nombres =
             {
-                "Nombre empresa", "NIF", "Tipo", "Cobrar",
-                "Fecha inicio", "Fecha fin", "Tiempo total", "Comentario"
+                "Nombre empresa", "NIF", "Tipo", "Fecha inicio",
+                "Fecha fin", "Tiempo total", "Cobrable", "Comentario"
             };
 
-            foreach (var elemento in headerGrid.Children)
+            foreach (var elemento in cabeceraGrid.Children)
             {
                 if (elemento is not Label header
                     || !Int32.TryParse(header.Tag?.ToString(), out int columna))
@@ -587,9 +601,25 @@ namespace ContadorAsesoria.Views.Gestiones
             }
         }
 
+        public async Task RecargarGestiones()
+        {
+            await CargarGestionesAsync(force: true);
+        }
+
         private async void GridGestionesLoaded(object sender, RoutedEventArgs e)
         {
             await CargarGestionesAsync();
+        }
+
+        // La cabecera no tiene barra propia: replica el desplazamiento horizontal de las
+        // filas. Ambos ScrollViewer comparten ancho de contenido y de viewport (ver el
+        // Margin derecho de CabeceraScrollViewer), así que los offsets coinciden.
+        private void FilasScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (e.HorizontalChange == 0 && e.ExtentWidthChange == 0 && e.ViewportWidthChange == 0)
+                return;
+
+            CabeceraScrollViewer.ScrollToHorizontalOffset(FilasScrollViewer.HorizontalOffset);
         }
 
         private async Task CargarGestionesAsync(bool force = false)
@@ -661,23 +691,78 @@ namespace ContadorAsesoria.Views.Gestiones
             AplicarTamañoPagina(TamañoPaginaComboBox.Text, guardar: true);
         }
 
-        private void TamañoPaginaComboBox_KeyDown(object sender, KeyEventArgs e)
+        // PreviewKeyDown (tunneling) en lugar de KeyDown: se ejecuta ANTES de que el ComboBox
+        // procese el Enter y cierre el desplegable, así el valor tecleado siempre se aplica.
+        private void TamañoPaginaComboBox_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
+            if (e.Key != Key.Enter)
+                return;
+
+            AplicarTamañoPagina(TamañoPaginaComboBox.Text, guardar: true);
+            TamañoPaginaComboBox.IsDropDownOpen = false;
+            e.Handled = true;
+            mainGrid.Focus();
+        }
+
+        // El ComboBox de paginación es editable y, al hacer clic sobre zonas no enfocables
+        // (etiquetas, fondo de la tarjeta, filas...), el TextBox interior no pierde el foco,
+        // por lo que no se ejecuta el LostFocus y no se aplica el valor tecleado.
+        //
+        // Notas importantes (comprobadas):
+        //  - PreviewMouseLeftButtonDown es un evento "Direct": en el contenedor solo salta si
+        //    el clic cae sobre el propio UserControl, NO sobre sus hijos. Por eso usamos
+        //    PreviewMouseDown, que sí es "Tunnel" y llega siempre.
+        //  - Keyboard.ClearFocus() NO lanza LostFocus (solo quita el foco de teclado), así que
+        //    movemos el foco a un contenedor enfocable (mainGrid) para que sí se dispare.
+        private void Gestiones_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (TamañoPaginaComboBox == null
+                || !TamañoPaginaComboBox.IsKeyboardFocusWithin
+                || TamañoPaginaComboBox.IsDropDownOpen)
             {
-                AplicarTamañoPagina(TamañoPaginaComboBox.Text, guardar: true);
-                Keyboard.ClearFocus();
+                return;
             }
+
+            if (IsInside(TamañoPaginaComboBox, e.OriginalSource as DependencyObject))
+                return;
+
+            // Al mover el foco se dispara TamañoPaginaComboBox_LostFocus, que aplica el valor.
+            mainGrid.Focus();
+        }
+
+        private static bool IsInside(DependencyObject ancestor, DependencyObject? node)
+        {
+            DependencyObject? actual = node;
+            while (actual != null)
+            {
+                if (ReferenceEquals(actual, ancestor))
+                    return true;
+
+                actual = actual is Visual
+                    ? VisualTreeHelper.GetParent(actual)
+                    : LogicalTreeHelper.GetParent(actual);
+            }
+
+            return false;
         }
 
         private void AplicarTamañoPagina(string? valor, bool guardar = false)
         {
             if (!Int32.TryParse(valor, out int tamaño) || tamaño <= 0)
+            {
+                // Entrada no válida: devolvemos al cuadro el valor que está en vigor.
+                TamañoPaginaComboBox.Text = gestionesPorPagina.ToString();
                 return;
+            }
+
+            bool cambio = tamaño != gestionesPorPagina;
 
             gestionesPorPagina = tamaño;
             paginaActual = 0;
-            TamañoPaginaComboBox.Text = tamaño.ToString();
+
+            string texto = tamaño.ToString();
+            if (!String.Equals(TamañoPaginaComboBox.Text, texto, StringComparison.Ordinal))
+                TamañoPaginaComboBox.Text = texto;
 
             if (guardar)
             {
@@ -685,7 +770,8 @@ namespace ContadorAsesoria.Views.Gestiones
                 GuardarConfiguracion();
             }
 
-            if (GestionesStackPanel != null)
+            // Solo reconstruimos si realmente cambió (evita reiniciar a la página 1 al abrir el desplegable).
+            if (cambio && GestionesStackPanel != null)
                 ActualizarPagina();
         }
 

@@ -264,207 +264,199 @@ namespace ContadorAsesoria
         private Button pauseButton;
         private Button resumeButton;
 
-        private List<RowDefinition> filas = new List<RowDefinition>();
+        // --- Utilidades para aplicar el estilo de la app (Themes/Theme.xaml) ---
+        private static Style Estilo(string clave) =>
+            System.Windows.Application.Current?.TryFindResource(clave) as Style;
+
+        private static Brush Pincel(string clave, Brush alternativo) =>
+            System.Windows.Application.Current?.TryFindResource(clave) as Brush ?? alternativo;
 
 
         private void VentanaReducida()
         {
-
-            Height = 110; Width = 250;
-
-            RowDefinition rd = new RowDefinition();
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            filas.Add(rd);
+            Width = 270;
+            Height = 160;
         }
 
         private void VentanaPequeña()
         {
-
-            Height = 180; Width = 250;
-
-            RowDefinition rd = new RowDefinition();
-            rd.Height = GridLength.Auto;
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            rd.Height = GridLength.Auto;
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            rd.Height = GridLength.Auto;
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            filas.Add(rd);
+            Width = 300;
+            Height = 225;
         }
-
 
         private void VentanaNormal()
         {
-
-            Height = 220; Width = 350;
-
-            RowDefinition rd = new RowDefinition();
-            rd.Height = new GridLength(25);
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            rd.Height = new GridLength(25);
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            rd.Height = new GridLength(25);
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            filas.Add(rd);
-
-            rd = new RowDefinition();
-            filas.Add(rd);
+            Width = 390;
+            Height = 260;
         }
 
 
 
         public void DibujarInterfaz()
         {
-            int tamañoLetraTexto = 15, tamañoLetraBotones = 15; 
-
-            MainGrid = new Grid();
-            MainGrid.Name = "MainGrid";
-            MainGrid.Margin = new Thickness(10, 0, 10, 10);
-            //MainGrid.Visibility = Visibility.Collapsed;
-
+            double letraTexto = 14, letraBoton = 14, letraTimer = 34;
 
             switch (Global.GlobalConfiguration.tamaño_gestion_en_curso)
             {
                 case 0:
                     VentanaReducida();
-                    break;
-                case 1:
-                    VentanaPequeña();
+                    letraTimer = 28;
                     break;
                 case 2:
                     VentanaNormal();
-                    tamañoLetraBotones = 16;
-                    tamañoLetraTexto = 16;
-                    break;
-                case 3:
-
+                    letraTexto = 15;
+                    letraBoton = 15;
+                    letraTimer = 38;
                     break;
                 default:
+                    VentanaPequeña();
+                    letraTimer = 32;
                     break;
             }
-                
 
+            bool mostrarInfo = Global.GlobalConfiguration.tamaño_gestion_en_curso != 0;
 
-            foreach(RowDefinition rd in filas)
+            // Fondo de la ventana (mismo que el resto de la app)
+            Background = Pincel("AppBgBrush", new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF9)));
+
+            // Tarjeta blanca que contiene todo el contenido
+            MainGrid = new Grid { Name = "MainGrid" };
+
+            var tarjeta = new Border
             {
-                MainGrid.RowDefinitions.Add(rd);
+                Style = Estilo("CardStyle"),
+                Padding = new Thickness(14)
+            };
+            tarjeta.Child = MainGrid;
+
+            var contenedor = new Grid { Margin = new Thickness(10) };
+            contenedor.Children.Add(tarjeta);
+            mainGrid.Children.Add(contenedor);
+
+            // Filas: [datos] [cronómetro] [botones]
+            if (mostrarInfo)
+            {
+                MainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                MainGrid.RowDefinitions.Add(new RowDefinition());
+                MainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+            else
+            {
+                MainGrid.RowDefinitions.Add(new RowDefinition());
+                MainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             }
 
-            if(Global.GlobalConfiguration.tamaño_gestion_en_curso != 0)
+            int filaTimer = mostrarInfo ? 1 : 0;
+            int filaBotones = mostrarInfo ? 2 : 1;
+
+            // --- Empresa / tipo / hora de inicio ---
+            if (mostrarInfo)
             {
-                empresaTB = new TextBlock();
-                empresaTB.Name = "empresaTB";
-                empresaTB.Text = "Empresa de prueba con nombre largo";
-                empresaTB.FontSize = tamañoLetraTexto;
-                empresaTB.TextTrimming = TextTrimming.CharacterEllipsis;
-                empresaTB.TextWrapping = TextWrapping.NoWrap;
-                empresaTB.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(empresaTB, 0);
-                MainGrid.Children.Add(empresaTB);
+                var info = new StackPanel();
 
-                tipoTB = new TextBlock();
-                tipoTB.Name = "tipoTB";
-                tipoTB.Text = "Tipo de prueba";
-                tipoTB.FontSize = tamañoLetraTexto;
-                tipoTB.TextTrimming = TextTrimming.CharacterEllipsis;
-                tipoTB.TextWrapping = TextWrapping.NoWrap;
-                tipoTB.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(tipoTB, 1);
-                MainGrid.Children.Add(tipoTB);
+                empresaTB = new TextBlock
+                {
+                    Name = "empresaTB",
+                    Text = "Empresa de prueba con nombre largo",
+                    FontSize = letraTexto + 1,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = Pincel("TextBrush", new SolidColorBrush(Color.FromRgb(0x1B, 0x1D, 0x21))),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap
+                };
 
-                horainicioTB = new TextBlock();
-                horainicioTB.Name = "horainicioTB";
-                horainicioTB.Text = "Hora de inicio: 15:30";
-                horainicioTB.FontSize = tamañoLetraTexto;
-                horainicioTB.TextTrimming = TextTrimming.CharacterEllipsis;
-                horainicioTB.TextWrapping = TextWrapping.NoWrap;
-                horainicioTB.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetRow(horainicioTB, 2);
-                MainGrid.Children.Add(horainicioTB);
+                tipoTB = new TextBlock
+                {
+                    Name = "tipoTB",
+                    Text = "Tipo de prueba",
+                    FontSize = letraTexto,
+                    Foreground = Pincel("MutedBrush", Brushes.Gray),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    Margin = new Thickness(0, 4, 0, 0)
+                };
+
+                horainicioTB = new TextBlock
+                {
+                    Name = "horainicioTB",
+                    Text = "Hora de inicio: 15:30",
+                    FontSize = letraTexto - 2,
+                    Foreground = Pincel("MutedBrush", Brushes.Gray),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.NoWrap,
+                    Margin = new Thickness(0, 2, 0, 0)
+                };
+
+                info.Children.Add(empresaTB);
+                info.Children.Add(tipoTB);
+                info.Children.Add(horainicioTB);
+
+                Grid.SetRow(info, 0);
+                MainGrid.Children.Add(info);
             }
 
-            
-
-            timerText = new TextBlock();
-            timerText.Name = "timerText";
-            timerText.Text = "00:00:00";
-            timerText.FontSize = 24;
-            timerText.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
-            timerText.VerticalAlignment = VerticalAlignment.Center;
-            if (Global.GlobalConfiguration.tamaño_gestion_en_curso != 0)
-                Grid.SetRow(timerText, 3);
-
+            // --- Cronómetro ---
+            timerText = new TextBlock
+            {
+                Name = "timerText",
+                Text = "00:00:00",
+                FontSize = letraTimer,
+                FontFamily = new FontFamily("Consolas"),
+                FontWeight = FontWeights.Bold,
+                Foreground = Pincel("AccentBrush", Brushes.SteelBlue),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetRow(timerText, filaTimer);
             MainGrid.Children.Add(timerText);
 
-            Grid gridButtons = new Grid();
-            gridButtons.RowDefinitions.Add(new RowDefinition());
+            // --- Botones ---
+            var gridBotones = new Grid();
+            gridBotones.ColumnDefinitions.Add(new ColumnDefinition());
+            gridBotones.ColumnDefinitions.Add(new ColumnDefinition());
 
-            gridButtons.ColumnDefinitions.Add(new ColumnDefinition());
-            gridButtons.ColumnDefinitions.Add(new ColumnDefinition());
-
-            stopButton = new Button();
-            stopButton.Name = "stopButton";
-            stopButton.Content = "FINALIZAR";
-            stopButton.Width = 100;
-            stopButton.Height = 30;
-            stopButton.FontSize = tamañoLetraBotones;
-            stopButton.FontWeight = FontWeights.SemiBold;
-            stopButton.Click += StopButton_Click;
+            stopButton = CrearBoton("stopButton", "Finalizar", "PrimaryButtonStyle", letraBoton, StopButton_Click);
+            stopButton.Margin = new Thickness(0, 0, 5, 0);
             stopButton.Visibility = Visibility.Visible;
-            stopButton.Resources.Add(typeof(Border), new Style(typeof(Border)) { Setters = { new Setter(Border.CornerRadiusProperty, new CornerRadius(7)) } });
             Grid.SetColumn(stopButton, 0);
-            gridButtons.Children.Add(stopButton);
+            gridBotones.Children.Add(stopButton);
 
-            pauseButton = new Button();
-            pauseButton.Name = "pauseButton";
-            pauseButton.Content = "Pausar";
-            pauseButton.Width = 100;
-            pauseButton.Height = 30;
-            pauseButton.FontSize = tamañoLetraBotones;
-            pauseButton.FontWeight = FontWeights.SemiBold;
-            pauseButton.Click += PauseButton_Click;
+            pauseButton = CrearBoton("pauseButton", "Pausar", "SecondaryButtonStyle", letraBoton, PauseButton_Click);
+            pauseButton.Margin = new Thickness(5, 0, 0, 0);
             pauseButton.Visibility = Visibility.Visible;
-            pauseButton.Resources.Add(typeof(Border), new Style(typeof(Border)) { Setters = { new Setter(Border.CornerRadiusProperty, new CornerRadius(7)) } });
             Grid.SetColumn(pauseButton, 1);
-            gridButtons.Children.Add(pauseButton);
+            gridBotones.Children.Add(pauseButton);
 
-            resumeButton = new Button();
-            resumeButton.Name = "resumeButton";
-            resumeButton.Content = "Reanudar";
-            resumeButton.Width = 100;
-            resumeButton.Height = 30;
-            resumeButton.FontSize = tamañoLetraBotones;
-            resumeButton.FontWeight = FontWeights.SemiBold;
-            resumeButton.Click += ResumeButton_Click;
+            resumeButton = CrearBoton("resumeButton", "Reanudar", "SecondaryButtonStyle", letraBoton, ResumeButton_Click);
+            resumeButton.Margin = new Thickness(5, 0, 0, 0);
             resumeButton.Visibility = Visibility.Collapsed;
-            resumeButton.Resources.Add(typeof(Border), new Style(typeof(Border)) { Setters = { new Setter(Border.CornerRadiusProperty, new CornerRadius(7)) } });
             Grid.SetColumn(resumeButton, 1);
-            gridButtons.Children.Add(resumeButton);
+            gridBotones.Children.Add(resumeButton);
 
-            if (Global.GlobalConfiguration.tamaño_gestion_en_curso != 0)
-                Grid.SetRow(gridButtons, 4);
-            else
-                Grid.SetRow(gridButtons, 1);
-            MainGrid.Children.Add(gridButtons);
+            Grid.SetRow(gridBotones, filaBotones);
+            MainGrid.Children.Add(gridBotones);
+        }
 
-            mainGrid.Children.Add(MainGrid);
+
+        private Button CrearBoton(string nombre, string texto, string claveEstilo, double letra, RoutedEventHandler handler)
+        {
+            var boton = new Button
+            {
+                Name = nombre,
+                Content = texto,
+                FontSize = letra,
+                Height = 36,
+                MinWidth = 0,
+                Padding = new Thickness(10, 5, 10, 5),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            var estilo = Estilo(claveEstilo);
+            if (estilo != null)
+                boton.Style = estilo;
+
+            boton.Click += handler;
+            return boton;
         }
 
     }

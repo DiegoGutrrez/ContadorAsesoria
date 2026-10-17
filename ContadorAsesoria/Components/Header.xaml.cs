@@ -28,37 +28,35 @@ namespace ContadorAsesoria.Components
 
         private void GestionesMenuItem_Click(object sender, RoutedEventArgs e)
         {
+            MarcarActivo(GestionesMenuItem);
             MainWindow.GestionesEvent.Invoke(sender,e);
         }
 
         private void Inicio_Click(object sender, RoutedEventArgs e)
         {
+            MarcarActivo(InicioMenuItem);
             MainWindow.InicioEvent.Invoke(sender, e);
         }
 
         private void ConfiguracionMenuItem_Click(object sender, RoutedEventArgs e)
         {
+            MarcarActivo(ConfiguracionMenuItem);
             MainWindow.ConfiguracionEvent.Invoke(sender, e);
         }
 
-        private void AñadirEmpresaItem_Click(object sender, RoutedEventArgs e)
+        private void DatosMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            Global.mainWindow.MostrarAnadirEmpresa();
+            MarcarActivo(DatosMenuItem);
+            MainWindow.DatosEvent.Invoke(sender, e);
         }
 
-        private void AñadirTipoItem_Click(object sender, RoutedEventArgs e)
+        private void MarcarActivo(MenuItem activo)
         {
-            Global.mainWindow.MostrarAnadirTipo();
-        }
-
-        private void EliminarEmpresa_Click(object sender, RoutedEventArgs e)
-        {
-            Global.mainWindow.MostrarEliminarEmpresa();
-        }
-
-        private void EliminarTipo_Click(object sender, RoutedEventArgs e)
-        {
-            Global.mainWindow.MostrarEliminarTipo();
+            InicioMenuItem.Tag = null;
+            GestionesMenuItem.Tag = null;
+            ConfiguracionMenuItem.Tag = null;
+            DatosMenuItem.Tag = null;
+            activo.Tag = "Active";
         }
     }
 }

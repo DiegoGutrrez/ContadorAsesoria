@@ -175,7 +175,7 @@
 
     <Grid x:Name="MainWindowGrid">
         <Grid.RowDefinitions>
-            <RowDefinition Height="40"/>
+            <RowDefinition Height="52"/>
             <RowDefinition/>
         </Grid.RowDefinitions>
         
