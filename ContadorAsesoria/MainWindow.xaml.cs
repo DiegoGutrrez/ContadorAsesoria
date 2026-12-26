@@ -1,4 +1,5 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Services;
 using ContadorAsesoria.Views;
 using ContadorAsesoria.Views.Configuracion;
 using ContadorAsesoria.Views.Datos;
@@ -26,6 +27,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using ConfigurationManager = System.Configuration.ConfigurationManager;
 
 
@@ -89,6 +91,8 @@ namespace ContadorAsesoria
 
                 mainView = new MainView();
                 MostrarVista(mainView);
+
+                Loaded += (_, _) => IniciarBusquedaActualizaciones();
             }
             catch (Exception ex)
             {
@@ -200,6 +204,53 @@ namespace ContadorAsesoria
 
             MainWindowGrid.Children.Add(vista);
             _vistaActual = vista;
+        }
+
+        // ------------------------------------------------------------
+        //  Actualizaciones
+        // ------------------------------------------------------------
+
+        private void IniciarBusquedaActualizaciones()
+        {
+            if (!Actualizador.PuedeActualizarse)
+                return;
+
+            // Hay quien deja el programa abierto varios días.
+            var temporizador = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            temporizador.Tick += async (_, _) => await BuscarActualizacionesAsync();
+            temporizador.Start();
+            _ = BuscarActualizacionesAsync();
+        }
+
+        /// <summary>Busca y descarga en segundo plano; si hay versión nueva, muestra el aviso.</summary>
+        public async Task<Actualizador.Resultado> BuscarActualizacionesAsync()
+        {
+            var resultado = await Actualizador.ComprobarAsync();
+            if (resultado == Actualizador.Resultado.Descargada)
+            {
+                ActualizacionTB.Text = $"La versión {Actualizador.VersionPendiente} está lista. Se instalará al cerrar el programa.";
+                ActualizacionPanel.Visibility = Visibility.Visible;
+            }
+
+            return resultado;
+        }
+
+        private void ReiniciarBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (Actualizador.LanzarInstalacion(reiniciar: true))
+            {
+                Application.Current.Shutdown();
+                return;
+            }
+
+            MessageBox.Show(
+                "Windows no ha permitido ejecutar la versión nueva. Puede seguir usando la actual con normalidad.",
+                "Actualización", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        private void OcultarActualizacionBtn_Click(object sender, RoutedEventArgs e)
+        {
+            ActualizacionPanel.Visibility = Visibility.Collapsed;
         }
 
         public void LoadConfiguration()

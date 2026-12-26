@@ -114,7 +114,9 @@ namespace ContadorAsesoria.UnitTests
             Assert.EndsWith("▼", (string)cabecera.Content);
 
             Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
-            Capturar(ventana, "5_configuracion");
+            ((FrameworkElement)ventana.FindName("ActualizacionPanel")).Visibility = Visibility.Visible;
+            ((TextBlock)ventana.FindName("ActualizacionTB")).Text = "La versión 9.9.9 está lista. Se instalará al cerrar el programa.";
+            Capturar(ventana, "5_configuracion_y_aviso");
 
             ventana.Close();
         }

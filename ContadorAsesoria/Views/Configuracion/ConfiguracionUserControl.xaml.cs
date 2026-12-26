@@ -1,4 +1,5 @@
 using ContadorAsesoria.Model;
+using ContadorAsesoria.Services;
 using ContadorAsesoria.Views;
 using System;
 using System.Collections.Generic;
@@ -42,9 +43,26 @@ namespace ContadorAsesoria.Views.Configuracion
         {
             InitializeComponent();
 
-            versionTB.Text = typeof(App).Assembly.GetName().Version?.ToString(3);
+            versionTB.Text = Actualizador.VersionActual.ToString();
             CargarConfiguración();
         }
+
+        private async void buscarActualizacionesBtn_Click(object sender, RoutedEventArgs e)
+        {
+            buscarActualizacionesBtn.IsEnabled = false;
+            actualizacionTB.Text = "Buscando…";
+
+            var resultado = await Global.mainWindow.BuscarActualizacionesAsync();
+            actualizacionTB.Text = resultado switch
+            {
+                Actualizador.Resultado.AlDia => "Tiene la última versión.",
+                Actualizador.Resultado.Descargada => $"Versión {Actualizador.VersionPendiente} lista para instalar.",
+                Actualizador.Resultado.NoDisponible => "No disponible en la versión de desarrollo.",
+                _ => "No se ha podido comprobar. Revise la conexión a Internet."
+            };
+            buscarActualizacionesBtn.IsEnabled = true;
+        }
+
 
         private void CargarConfiguración()
         {

@@ -32,10 +32,9 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 - [ ] Quitar el código comentado y los controladores sin uso de `Gestiones`.
 - [ ] Unificar los estilos repetidos de las vistas en `Themes/Theme.xaml`.
 
-## En otra rama
+## En esta rama
 
-- [ ] **Actualización automática**: hecha en la rama `actualizaciones-automaticas`, sin probar en un equipo real.
-      Lo que falta está en el `ACTUALIZACIONES.md` de esa rama.
+- [ ] **Actualización automática**: ver `ACTUALIZACIONES.md`.
 
 ## Descartado
 

@@ -177,9 +177,24 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="52"/>
             <RowDefinition/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         
         <Components:Header Grid.Row="0"/>
 
+        <!-- Aviso de versión nueva descargada -->
+        <Border x:Name="ActualizacionPanel" Grid.Row="2" Visibility="Collapsed" Padding="20,8"
+                Background="{StaticResource AccentSoftBrush}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="✕" Width="26" Height="26" Margin="10,0,0,0" ToolTip="Ocultar"
+                        Style="{StaticResource ClearTextButtonStyle}" Click="OcultarActualizacionBtn_Click"/>
+                <Button DockPanel.Dock="Right" Content="Reiniciar ahora" Style="{StaticResource PagerButtonStyle}"
+                        Click="ReiniciarBtn_Click"/>
+                <TextBlock x:Name="ActualizacionTB" VerticalAlignment="Center" FontSize="14"
+                           Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+        
+        
     </Grid>
 </Window>

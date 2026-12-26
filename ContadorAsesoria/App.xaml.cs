@@ -1,4 +1,5 @@
 ﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Services;
 using NLog;
 using NLog.Config;
 using NLog.Targets;
@@ -16,10 +17,19 @@ namespace ContadorAsesoria
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        private bool _cerrandoSesion;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
             ConfigurarRegistro();
+
+            if (e.Args.Length > 0 && e.Args[0] == Actualizador.ArgumentoAplicar)
+            {
+                Actualizador.Aplicar(e.Args);
+                Shutdown();
+                return;
+            }
 
             DispatcherUnhandledException += App_DispatcherUnhandledException;
 
@@ -57,8 +67,18 @@ namespace ContadorAsesoria
             e.Handled = true;
         }
 
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            _cerrandoSesion = true;
+            base.OnSessionEnding(e);
+        }
+
         protected override void OnExit(ExitEventArgs e)
         {
+            // Si se está apagando el equipo se deja para la próxima vez: la descarga se conserva.
+            if (!_cerrandoSesion && Actualizador.VersionPendiente != null)
+                Actualizador.LanzarInstalacion(reiniciar: false);
+
             base.OnExit(e);
             LogManager.Shutdown();
         }
