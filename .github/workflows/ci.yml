@@ -34,6 +34,14 @@ jobs:
           if ($app.HasExited) { throw "La aplicación se ha cerrado al abrirla (código $($app.ExitCode))." }
           if ($app.MainWindowTitle -notlike 'Contador de horas*') { throw "Ventana inesperada: '$($app.MainWindowTitle)'" }
           Stop-Process -Id $app.Id
+      - name: Scripts para lanzar la aplicación
+        shell: pwsh
+        run: |
+          foreach ($script in 'lanzar-debug.ps1', 'lanzar-release.ps1') {
+            powershell -NoProfile -ExecutionPolicy Bypass -File $script
+            if ($LASTEXITCODE -ne 0) { throw "$script ha fallado." }
+            Get-Process ContadorAsesoria | Stop-Process -PassThru | Wait-Process
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

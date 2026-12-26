@@ -18,6 +18,9 @@ son la configuración y los datos del usuario.
 
 Necesita el SDK de .NET 10 (o Visual Studio 2026).
 
+- `.\lanzar-debug.ps1`: abre la aplicación en Debug.
+- `.\lanzar-release.ps1`: compila en Release y la abre.
+
 ```
 dotnet build
 dotnet test ContadorAsesoria.UnitTests
