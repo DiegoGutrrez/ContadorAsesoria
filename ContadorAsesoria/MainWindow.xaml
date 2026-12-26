@@ -10,6 +10,6 @@
             <RowDefinition/>
         </Grid.RowDefinitions>
 
-        <Components:Header Grid.Row="0"/>
+        <Components:Header x:Name="Cabecera" Grid.Row="0"/>
     </Grid>
 </Window>

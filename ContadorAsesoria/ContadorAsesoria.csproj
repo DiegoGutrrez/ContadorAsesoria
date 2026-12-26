@@ -10,10 +10,10 @@
     <ApplicationIcon>Images\icon4.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64</Platforms>
     <!-- Se muestra en Configuración, para saber qué versión tiene cada equipo. -->
-    <Version>1.4.0</Version>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
-  <!-- La carpeta de Release incluye .NET: se copia a cualquier equipo sin instalar nada. -->
+  <!-- Release incluye .NET: el instalador no necesita instalar nada más. -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -37,6 +37,8 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="NLog" Version="5.2.7" />
+    <!-- El compilador del instalador, para publicar.ps1. No forma parte de la aplicación. -->
+    <PackageDownload Include="Tools.InnoSetup" Version="[6.7.3]" />
   </ItemGroup>
 
   <ItemGroup>

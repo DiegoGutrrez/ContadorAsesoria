@@ -136,7 +136,15 @@
                                    Margin="14,0,0,0"/>
                     </WrapPanel>
 
-                    <TextBlock x:Name="versionTB" FontSize="16" Foreground="{StaticResource MutedBrush}" Margin="0,18,0,0"/>
+                    <WrapPanel Margin="0,18,0,0">
+                        <TextBlock x:Name="versionTB" FontSize="16" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        <Button x:Name="buscarActualizacionBtn" Content="Buscar actualizaciones" Style="{StaticResource PlanoButtonStyle}"
+                                Foreground="{StaticResource AccentBrush}" Height="28" Padding="6,0" Margin="0,-4,10,-4"
+                                Click="buscarActualizacionBtn_Click"/>
+                        <TextBlock x:Name="actualizacionText" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                    </WrapPanel>
                 </StackPanel>
 
                 <Border c:PanelFlexible.Base="460" c:PanelFlexible.Crece="1.15" Style="{StaticResource PanelStyle}" Padding="24">

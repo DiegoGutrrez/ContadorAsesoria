@@ -48,7 +48,8 @@ namespace ContadorAsesoria.Views.Configuracion
                 [gestionesRecientesTB] = gestionesRecientesError,
                 [inactividadTB] = inactividadError
             };
-            versionTB.Text = "Versión " + typeof(App).Assembly.GetName().Version?.ToString(3);
+            versionTB.Text = "Versión " + Actualizador.VersionActual;
+            buscarActualizacionBtn.Visibility = Actualizador.Instalado ? Visibility.Visible : Visibility.Collapsed;
             CargarConfiguración();
             MostrarZoom();
         }
@@ -64,6 +65,20 @@ namespace ContadorAsesoria.Views.Configuracion
         private void reducirBtn_Click(object sender, RoutedEventArgs e) => Zoom.Reducir();
 
         private void aumentarBtn_Click(object sender, RoutedEventArgs e) => Zoom.Aumentar();
+
+        private async void buscarActualizacionBtn_Click(object sender, RoutedEventArgs e)
+        {
+            buscarActualizacionBtn.IsEnabled = false;
+            actualizacionText.Text = "Buscando…";
+            actualizacionText.Visibility = Visibility.Visible;
+            actualizacionText.Text = await Global.mainWindow.AvisoActualizacion.BuscarAsync(pedido: true) switch
+            {
+                Actualizador.Resultado.AlDia => "Tiene la última versión.",
+                Actualizador.Resultado.Descargada => $"Versión {Actualizador.VersionPendiente} lista: pulse Instalar, arriba.",
+                _ => "No se ha podido comprobar. Revise la conexión a Internet."
+            };
+            buscarActualizacionBtn.IsEnabled = true;
+        }
 
         private void CargarConfiguración()
         {

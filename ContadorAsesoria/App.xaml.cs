@@ -35,6 +35,7 @@ namespace ContadorAsesoria
             {
                 ventana.Show();
                 Dispatcher.BeginInvoke(new Action(ventana.RecuperarGestiones), DispatcherPriority.ApplicationIdle);
+                ventana.AvisoActualizacion.BuscarPeriodicamente();
             }
         }
 

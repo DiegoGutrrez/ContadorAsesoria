@@ -4,12 +4,19 @@ Aplicación de escritorio (WPF, .NET 10) para contar el tiempo dedicado a cada g
 
 ## Instalación y actualización
 
-No hay instalador. Compile en **Release** y copie al equipo el contenido de
-`ContadorAsesoria\bin\Release\net10.0-windows10.0.17763.0`. Incluye .NET, así que no hay que instalar nada más. Para actualizar,
-cierre el programa y pegue los archivos nuevos encima, sin copiar `appsettings.json` ni la carpeta `datos` si las hubiera:
-son la configuración y los datos del usuario.
+Ejecute en cada equipo `ContadorAsesoria-Instalador.exe`, de la
+[última versión publicada](https://github.com/DiegoGutrrez/ContadorAsesoria/releases/latest). No pide permisos de administrador
+e incluye .NET. Si el equipo ya tenía el programa copiado a mano, **elija esa misma carpeta** al instalar: se conservan
+`appsettings.json` y la carpeta `datos`, que son la configuración y los datos del usuario. Tampoco se borran al desinstalar.
 
-- La versión instalada se ve en Configuración. Se cambia en `<Version>` de `ContadorAsesoria.csproj`.
+Después se actualiza solo. Al abrirse y cada seis horas busca una versión nueva en GitHub, la descarga y avisa arriba a la
+derecha. No instala nada hasta que se pulsa **Instalar**: entonces se cierra, se actualiza y se vuelve a abrir. Con la ✕ se
+deja para la próxima vez que se abra el programa. También se puede buscar desde Configuración.
+
+El instalador no está firmado: al descargarlo con el navegador, SmartScreen avisa (*Más información > Ejecutar de todas
+formas*). Con Smart App Control activo, Windows puede bloquearlo sin dar opción.
+
+- La versión instalada se ve en Configuración.
 - Registro de errores: `%LocalAppData%\ContadorAsesoria\registro.txt`.
 - Gestión en curso, para recuperarla tras apagar el equipo, un cuelgue o un apagón: `%LocalAppData%\ContadorAsesoria\en_curso`.
 - Copia de la versión anterior de cada archivo de datos: mismo nombre terminado en `.bak`.
@@ -30,6 +37,10 @@ Necesita el SDK de .NET 10 (o Visual Studio 2026).
 
 - `.\lanzar-debug.ps1`: abre la aplicación en Debug.
 - `.\lanzar-release.ps1`: compila en Release y la abre.
+
+- `.\publicar.ps1 -SoloCompilar`: genera el instalador en `publicado`, sin publicarlo.
+- `.\publicar.ps1`: publica una versión para todos los equipos. Antes hay que subir `<Version>` en
+  `ContadorAsesoria.csproj` y llevar los cambios a `master`. El repositorio tiene que ser público.
 
 La letra es Hanken Grotesk, incluida en `ContadorAsesoria\Fonts` con su licencia (OFL).
 

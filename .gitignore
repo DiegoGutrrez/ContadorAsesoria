@@ -369,3 +369,6 @@ design
 ContadorAsesoria/appsettings.json
 ContadorAsesoria/Datos/
 *.txt.bak
+
+# Lo que genera publicar.ps1
+publicado/

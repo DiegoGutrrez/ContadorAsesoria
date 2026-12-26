@@ -1,5 +1,5 @@
 ﻿<#
-Compila la aplicación entera en Release y la abre. Es la misma carpeta que se copia a los equipos.
+Compila la aplicación entera en Release y la abre, tal como queda instalada en los equipos.
 
   .\lanzar-release.ps1
 

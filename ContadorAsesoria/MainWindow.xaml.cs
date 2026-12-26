@@ -150,6 +150,8 @@ namespace ContadorAsesoria
             }
         }
 
+        public AvisoActualizacion AvisoActualizacion => Cabecera.Aviso;
+
         private void DatosMenuItem_Click(object sender, RoutedEventArgs e)
         {
             try
