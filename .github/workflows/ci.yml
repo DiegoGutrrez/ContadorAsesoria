@@ -12,14 +12,14 @@ permissions:
 jobs:
   pruebas:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       - name: Probar
-        run: dotnet test ContadorAsesoria.UnitTests -c Release --logger "console;verbosity=detailed"
+        run: dotnet test ContadorAsesoria.UnitTests -c Release --blame-hang-timeout 2m --logger "console;verbosity=detailed"
         env:
           CAPTURAS: ${{ github.workspace }}\capturas
       - uses: actions/upload-artifact@v4

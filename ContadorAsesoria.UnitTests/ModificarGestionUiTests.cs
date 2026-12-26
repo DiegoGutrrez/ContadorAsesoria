@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows;
@@ -52,8 +53,12 @@ namespace ContadorAsesoria.UnitTests
             CrearDatos(carpeta, resultados);
             string[] antes = File.ReadAllLines(resultados);
 
-            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            app.InitializeComponent();
+            // Una Application normal con el tema: la clase App abriría su propia ventana al arrancar.
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri("/ContadorAsesoria;component/Themes/Theme.xaml", UriKind.Relative)
+            });
             var ventana = new MainWindow { Left = -20000, Top = 0, ShowInTaskbar = false, ShowActivated = false };
             Assert.False(ventana.ArranqueCancelado);
             ventana.Show();
@@ -198,6 +203,34 @@ namespace ContadorAsesoria.UnitTests
             png.Save(archivo);
         }
 
+        private static string? CerrarMensaje()
+        {
+            IntPtr dialogo = FindWindow("#32770", null);
+            if (dialogo == IntPtr.Zero)
+                return null;
+
+            GetWindowThreadProcessId(dialogo, out int proceso);
+            if (proceso != Environment.ProcessId)
+                return null;
+
+            var texto = new StringBuilder(2000);
+            GetDlgItemText(dialogo, 0xFFFF, texto, texto.Capacity);
+            PostMessage(dialogo, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
+            return texto.ToString();
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string clase, string? titulo);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowThreadProcessId(IntPtr ventana, out int proceso);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetDlgItemText(IntPtr dialogo, int control, StringBuilder texto, int maximo);
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr ventana, int mensaje, IntPtr w, IntPtr l);
+
         private static void EnHiloDeInterfaz(Action accion)
         {
             Exception? error = null;
@@ -213,7 +246,16 @@ namespace ContadorAsesoria.UnitTests
             });
             hilo.SetApartmentState(ApartmentState.STA);
             hilo.Start();
-            hilo.Join();
+
+            // Un MessageBox bloquearía la prueba para siempre: se cierra y se considera un fallo.
+            var mensajes = new List<string>();
+            while (!hilo.Join(200))
+            {
+                if (CerrarMensaje() is string texto)
+                    mensajes.Add(texto);
+            }
+
+            Assert.True(mensajes.Count == 0, "La aplicación ha mostrado: " + string.Join(" | ", mensajes) + "\n" + error);
             if (error != null)
                 ExceptionDispatchInfo.Capture(error).Throw();
         }
