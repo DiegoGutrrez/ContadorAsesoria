@@ -45,6 +45,10 @@ namespace ContadorAsesoria
         private Gestiones? gestionUserControl;
         private ConfiguracionUserControl? configuracionUserControl;
         private DatosView? datosView;
+        private UIElement? _vistaActual;
+
+        /// <summary>La configuración o los datos no son válidos y no se debe abrir la ventana.</summary>
+        public bool ArranqueCancelado { get; private set; }
 
 
         public delegate void GestionesHandler(object sender, RoutedEventArgs e);
@@ -69,8 +73,12 @@ namespace ContadorAsesoria
                 Global.mainWindow = this;
 
                 LoadConfigurationOrCreateDefault();
+                if (ArranqueCancelado)
+                    return;
 
                 ComprobarYCargarArchivos();
+                if (ArranqueCancelado)
+                    return;
 
                 GestionesEvent += GestionesMenuItem_Click;
                 InicioEvent += Inicio_Click;
@@ -80,12 +88,12 @@ namespace ContadorAsesoria
                 InitializeComponent();
 
                 mainView = new MainView();
-                Grid.SetRow(mainView, 1);
-                MainWindowGrid.Children.Add(mainView);
+                MostrarVista(mainView);
             }
             catch (Exception ex)
             {
                 Logger.Error("MainWindow contructor: " + ex.Message + "\n" + ex.StackTrace);
+                ArranqueCancelado = true;
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             
@@ -106,11 +114,11 @@ namespace ContadorAsesoria
             }
         }
 
-        public void MostrarModificarGestion(Gestion gestion, int indiceGlobal)
+        public void MostrarModificarGestion(Gestion gestion)
         {
             try
             {
-                MostrarVista(new ModificarGestionView(gestion, indiceGlobal));
+                MostrarVista(new ModificarGestionView(gestion));
                 this.MinWidth = 0;
             }
             catch (Exception ex)
@@ -120,15 +128,13 @@ namespace ContadorAsesoria
             }
         }
 
-        public async void VolverAGestiones(bool recargar)
+        public void VolverAGestiones()
         {
             try
             {
                 gestionUserControl ??= new Gestiones();
                 MostrarVista(gestionUserControl);
                 this.MinWidth = 0;
-                if (recargar)
-                    await gestionUserControl.RecargarGestiones();
             }
             catch (Exception ex)
             {
@@ -189,28 +195,18 @@ namespace ContadorAsesoria
         private void MostrarVista(UIElement vista)
         {
             Grid.SetRow(vista, 1);
-            if (MainWindowGrid.Children.Count > 1)
-            {
-                MainWindowGrid.Children.RemoveAt(1);
-            }
+            if (_vistaActual != null)
+                MainWindowGrid.Children.Remove(_vistaActual);
 
             MainWindowGrid.Children.Add(vista);
+            _vistaActual = vista;
         }
 
         public void LoadConfiguration()
         {
             try
             {
-                if (!File.Exists("appsettings.json"))
-                {
-                    MessageBox.Show("No se ha encontrado el archivo de configuración.", "Archivo no encontrado", MessageBoxButton.OK);
-
-                    //this.Close();
-                    App.Current.Shutdown();
-                }
-                string jsonstring = File.ReadAllText("appsettings.json");
-
-                
+                string jsonstring = File.ReadAllText(Archivos.RutaConfiguracion);
                 Global.GlobalConfiguration = JsonConvert.DeserializeObject<Configuration.Configuration>(jsonstring);
                 if (Global.GlobalConfiguration == null)
                     throw new Exception("Error al cargar la configuración.");
@@ -229,7 +225,7 @@ namespace ContadorAsesoria
             {
                 Logger.Error("LoadConfiguration: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show("Error al cargar la configuración.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                App.Current.Shutdown();
+                ArranqueCancelado = true;
             }
             
 
@@ -238,7 +234,7 @@ namespace ContadorAsesoria
 
         private void LoadConfigurationOrCreateDefault()
         {
-            if (!File.Exists("appsettings.json"))
+            if (!File.Exists(Archivos.RutaConfiguracion))
             {
                 CreateDefaultAppSettings();
             }
@@ -263,18 +259,14 @@ namespace ContadorAsesoria
             };
 
             File.WriteAllText(
-                "appsettings.json",
+                Archivos.RutaConfiguracion,
                 JsonConvert.SerializeObject(defaultConfig, Formatting.Indented),
                 Encoding.UTF8);
 
-            EnsureParentDirectory(defaultConfig.ruta_archivo_resultados);
-            EnsureParentDirectory(defaultConfig.ruta_archivo_empresas);
-            EnsureParentDirectory(defaultConfig.ruta_archivo_tipos);
-            File.WriteAllText(defaultConfig.ruta_archivo_resultados,
-                "Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas",
-                Encoding.UTF8);
-            File.WriteAllText(defaultConfig.ruta_archivo_empresas, String.Empty, Encoding.UTF8);
-            File.WriteAllText(defaultConfig.ruta_archivo_tipos, String.Empty, Encoding.UTF8);
+            // Si faltaba solo la configuración, los datos que ya hubiera no se tocan.
+            // El archivo de resultados lo crea ComprobarYCargarArchivos.
+            DataStore.EnsureFileExists(defaultConfig.ruta_archivo_empresas);
+            DataStore.EnsureFileExists(defaultConfig.ruta_archivo_tipos);
         }
 
         //TODO: Comprobar que el archivo tiene el formato bien y se pueden leer los datos
@@ -291,11 +283,7 @@ namespace ContadorAsesoria
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_resultados))
                 {
-                    EnsureParentDirectory(Global.GlobalConfiguration.ruta_archivo_resultados);
-                    using (StreamWriter writer = new StreamWriter(Global.GlobalConfiguration.ruta_archivo_resultados,false, Encoding.UTF8))
-                    {
-                        writer.WriteLine($"Usuario\tID\tNombre Empresa\tNIF\tTipo\tCobrar\tFecha Inicio\tFecha final\tTiempoTotal\tComentario\tPausas");
-                    }
+                    Archivos.EscribirLineas(Global.GlobalConfiguration.ruta_archivo_resultados, new[] { Gestion.Cabecera });
                 }
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_empresas))
@@ -309,12 +297,18 @@ namespace ContadorAsesoria
                     int numLinea = 1;
                     foreach(var empresa in empresasLeidas)
                     {
+                        if (empresa.Length == 0)
+                        {
+                            numLinea++;
+                            continue;
+                        }
+
                         var dividido = empresa.Split("\t");
                         
                         if(dividido.Length != 3)
                         {
                             MessageBox.Show($"La línea {numLinea} del archivo de empresas no tiene 3 campos separados por tabuladores.");
-                            this.Close();
+                            ArranqueCancelado = true;
                             return;
                         }
 
@@ -323,7 +317,7 @@ namespace ContadorAsesoria
                             if (String.IsNullOrWhiteSpace(campo))
                             {
                                 MessageBox.Show($"En la línea {numLinea} del archivo de empresas hay un campo vacío.");
-                                this.Close();
+                                ArranqueCancelado = true;
                                 return;
                             }
                         }
@@ -345,12 +339,18 @@ namespace ContadorAsesoria
                     int numLinea = 1;
                     foreach (var tipo in tiposLeidos)
                     {
+                        if (tipo.Length == 0)
+                        {
+                            numLinea++;
+                            continue;
+                        }
+
                         var dividido = tipo.Split("\t");
 
                         if (dividido.Length != 2)
                         {
                             MessageBox.Show($"La línea {numLinea} del archivo de tipos no tiene 2 campos separados por tabuladores.");
-                            this.Close();
+                            ArranqueCancelado = true;
                             return;
                         }
 
@@ -359,7 +359,7 @@ namespace ContadorAsesoria
                             if (String.IsNullOrWhiteSpace(campo))
                             {
                                 MessageBox.Show($"En la línea {numLinea} del archivo de tipos hay un campo vacío.");
-                                this.Close();
+                                ArranqueCancelado = true;
                                 return;
                             }
                         }
@@ -378,15 +378,5 @@ namespace ContadorAsesoria
 
             
         }
-
-        private static void EnsureParentDirectory(string filePath)
-        {
-            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(filePath));
-            if (!String.IsNullOrWhiteSpace(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-        }
-
     }
 }

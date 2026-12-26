@@ -37,8 +37,6 @@ namespace ContadorAsesoria.Views
 
 
         List<Gestion> gestionesRecientes = new List<Gestion>();
-        List <ColumnDefinition> columnas = new List<ColumnDefinition>();
-        List<ColumnDefinition> columnasGestionesRecientes = new List<ColumnDefinition>();
 
         private Border? EmpresaSeleccionada = null;
         private Empresa? empresaSeleccionada;
@@ -52,8 +50,8 @@ namespace ContadorAsesoria.Views
         private GestionEnCurso _gestionEnCursoWindow;
 
 
-        public delegate void FinHandler(Gestion g);
-        public static FinHandler FinEvent;
+        public delegate void FinHandler(Gestion? g);
+        public static FinHandler? FinEvent;
 
         public delegate void UpdateUIHandler();
         public static UpdateUIHandler? UpdateUIEvent;
@@ -81,15 +79,48 @@ namespace ContadorAsesoria.Views
         }
 
 
-        public void FinGestion(Gestion g)
+        /// <summary>Vuelve a la ventana principal. Con null, la gestión se ha descartado.</summary>
+        private void FinGestion(Gestion? g)
         {
-            FinEvent -= FinGestion;
+            FinEvent = null;
+            if (g != null)
+                GuardarGestion(g, preguntar: true);
+
+            // Al hacerse visible, la vista vuelve a leer las gestiones recientes.
             Global.mainWindow.Visibility = Visibility.Visible;
-            //Logger.Info("Antes de guardar.");
-            if (g.GuardarEnArchivo(Global.GlobalConfiguration.ruta_archivo_resultados))
+        }
+
+        /// <summary>
+        /// Guarda una gestión terminada. Si el archivo no se puede escribir (por ejemplo, porque está
+        /// abierto en Excel) permite reintentar y, en último caso, la deja en un archivo de rescate.
+        /// </summary>
+        public static void GuardarGestion(Gestion g, bool preguntar)
+        {
+            while (true)
             {
-                GestionesRecientesStackPanel_Loaded(null, null);
+                try
+                {
+                    g.Agregar(Global.GlobalConfiguration.ruta_archivo_resultados);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "No se pudo guardar la gestión.");
+                    if (!preguntar || MessageBox.Show(
+                            "No se ha podido guardar la gestión.\n" + ex.Message +
+                            "\n\nSi tiene abierto el archivo de resultados, ciérrelo. ¿Volver a intentarlo?",
+                            "Error", MessageBoxButton.YesNo, MessageBoxImage.Error) != MessageBoxResult.Yes)
+                    {
+                        break;
+                    }
+                }
             }
+
+            string rescate = System.IO.Path.Combine(Archivos.CarpetaLocal, "gestiones_sin_guardar.txt");
+            System.IO.Directory.CreateDirectory(Archivos.CarpetaLocal);
+            System.IO.File.AppendAllText(rescate, g.ALinea() + Environment.NewLine);
+            if (preguntar)
+                MessageBox.Show("La gestión se ha dejado en:\n" + rescate, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
 
@@ -125,7 +156,6 @@ namespace ContadorAsesoria.Views
                     ColumnDefinition columna2 = new ColumnDefinition();
 
                     columna1.Width = new GridLength(80, GridUnitType.Pixel);
-                    columnas.Add(columna1);
                     //columna2.Width = new GridLength(5, GridUnitType.Star); // Establecer el ancho de la segunda columna
 
                     // Agregar las columnas al Grid
@@ -214,7 +244,6 @@ namespace ContadorAsesoria.Views
                     ColumnDefinition columna2 = new ColumnDefinition();
 
                     columna1.Width = new GridLength(80, GridUnitType.Pixel);
-                    columnas.Add(columna1);
                     //columna2.Width = new GridLength(5, GridUnitType.Star); // Establecer el ancho de la segunda columna
 
                     // Agregar las columnas al Grid
@@ -291,10 +320,17 @@ namespace ContadorAsesoria.Views
 
         private void RefrescarRecientesYAjustar()
         {
-            gestionesRecientes = Gestion.ObtenerGestionesDeArchivoTabuladores(Global.GlobalConfiguration.ruta_archivo_resultados, true, Global.GlobalConfiguration.gestiones_recientes);
+            try
+            {
+                gestionesRecientes = Gestion.LeerRecientes(Global.GlobalConfiguration.ruta_archivo_resultados, Global.GlobalConfiguration.gestiones_recientes);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "No se pudieron leer las gestiones recientes.");
+                gestionesRecientes = new List<Gestion>();
+            }
 
-            if (gestionesRecientes.Count > 0)
-                LlenarGestionesRecientesStackPanel(gestionesRecientes);
+            LlenarGestionesRecientesStackPanel(gestionesRecientes);
 
             // Medir ya el layout real antes de calcular, sin depender del turno del dispatcher.
             NuevaGestion_MainGrid.UpdateLayout();
@@ -380,8 +416,6 @@ namespace ContadorAsesoria.Views
 
 
                         //columna.Width = new GridLength(0,GridUnitType.Auto);
-
-                        columnasGestionesRecientes.Add(columna);
 
                         grid.ColumnDefinitions.Add(columna);
                     }
@@ -873,17 +907,17 @@ namespace ContadorAsesoria.Views
                 gestion.Cobrar = CobrarCB.IsChecked.Value;
 
                 _gestionEnCursoWindow = new GestionEnCurso(gestion, Screen.FromPoint(new System.Drawing.Point((int)Global.mainWindow.Left, (int)Global.mainWindow.Top + (int)Global.mainWindow.Height)));
+
+                // Asignación, no "+=": una suscripción repetida guardaría la gestión dos veces.
+                FinEvent = FinGestion;
+                _gestionEnCursoWindow.Show();
+                Global.mainWindow.Visibility = Visibility.Hidden;
             }
             catch (Exception ex)
             {
                 Logger.Error("IniciarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
-
-            FinEvent += FinGestion;
-            _gestionEnCursoWindow.Show();
-
-            Global.mainWindow.Visibility = Visibility.Hidden;
         }
 
 

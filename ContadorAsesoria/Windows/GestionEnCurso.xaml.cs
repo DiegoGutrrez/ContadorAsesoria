@@ -3,6 +3,7 @@ using ContadorAsesoria.Views;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -39,6 +40,9 @@ namespace ContadorAsesoria
 
         private Stopwatch _stopwatch;
 
+        /// <summary>La gestión ya se ha guardado o descartado: la ventana puede cerrarse.</summary>
+        private bool _terminada;
+
 
         private const int GWL_STYLE = -16;
         private const int WS_SYSMENU = 0x80000;
@@ -69,6 +73,7 @@ namespace ContadorAsesoria
 
             _timerTask = UpdateTimer();
 
+            System.Windows.Application.Current.SessionEnding += Aplicacion_SessionEnding;
         }
 
         public void CalculatePosition()
@@ -90,7 +95,9 @@ namespace ContadorAsesoria
                 {
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
-                        timerText.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+                        // Los controles se crean en Window_Loaded; en un equipo lento puede llegar antes el primer tic.
+                        if (timerText != null)
+                            timerText.Text = Gestion.FormatearTiempo(_stopwatch.Elapsed);
                     });
 
                     /*long milisegundos = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond;
@@ -120,34 +127,76 @@ namespace ContadorAsesoria
             //_cancellationTokenSource.Dispose();
         }
 
-        private async void StopButton_Click(object sender, RoutedEventArgs e)
+        private void StopButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_timerTask is null)
-            {
-                return;
-            }
+            Finalizar();
+            MainView.FinEvent?.Invoke(_gestionActual);
+            Close();
+        }
 
-            if(_pausaActual.FechaInicio != DateTime.MinValue)
+        /// <summary>Para el cronómetro y completa los datos de la gestión.</summary>
+        private void Finalizar()
+        {
+            _terminada = true;
+            _stopwatch.Stop();
+            _cancellationTokenSource.Cancel();
+
+            if (_pausaActual.FechaInicio != DateTime.MinValue)
             {
                 _pausaActual.FechaFin = DateTime.Now;
-
                 _gestionActual.Pausas.Add(_pausaActual);
+                _pausaActual = new Pausa();
             }
 
-            if(!_cancellationTokenSource.IsCancellationRequested)
-                _cancellationTokenSource.Cancel();
-            _cancellationTokenSource.Dispose();
-
-            var timespan = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
-
-            Debug.WriteLine(timespan);
-
             _gestionActual.FechaFin = DateTime.Now;
-            _gestionActual.TiempoTotal = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
+            _gestionActual.TiempoTotal = Gestion.FormatearTiempo(_stopwatch.Elapsed);
+        }
 
-            MainView.FinEvent.Invoke(_gestionActual);
+        /// <summary>
+        /// Cerrar con la X o Alt+F4 perdía la gestión y dejaba el programa abierto sin ninguna ventana.
+        /// </summary>
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (_terminada)
+                return;
 
-            this.Close();
+            var respuesta = System.Windows.MessageBox.Show(
+                this, "Hay una gestión en curso. ¿Quiere guardarla antes de cerrar?\n\n" +
+                "Sí: finaliza y guarda.\nNo: descarta la gestión.", "Gestión en curso",
+                MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+
+            if (respuesta == MessageBoxResult.Yes)
+            {
+                Finalizar();
+                MainView.FinEvent?.Invoke(_gestionActual);
+            }
+            else if (respuesta == MessageBoxResult.No)
+            {
+                _terminada = true;
+                _cancellationTokenSource.Cancel();
+                MainView.FinEvent?.Invoke(null);
+            }
+            else
+            {
+                e.Cancel = true;
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            System.Windows.Application.Current.SessionEnding -= Aplicacion_SessionEnding;
+            base.OnClosed(e);
+        }
+
+        /// <summary>Al apagar o cerrar sesión no se puede preguntar: se guarda directamente.</summary>
+        private void Aplicacion_SessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            if (_terminada)
+                return;
+
+            Finalizar();
+            MainView.GuardarGestion(_gestionActual, preguntar: false);
         }
 
         private void ResumeButton_Click(object sender, RoutedEventArgs e)

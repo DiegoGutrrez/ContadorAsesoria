@@ -35,7 +35,6 @@ namespace ContadorAsesoria.Views.Gestiones
     /// </summary>
     public partial class Gestiones : UserControl
     {
-        List<ColumnDefinition> columnas = new List<ColumnDefinition>();
         List<Gestion> gestiones = new List<Gestion>();
         private int gestionesPorPagina = 100;
         private int paginaActual;
@@ -47,8 +46,6 @@ namespace ContadorAsesoria.Views.Gestiones
         private bool inicializandoTamañoPagina;
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-
-        Grid grid;
 
         public class Empresa1
         {
@@ -65,14 +62,10 @@ namespace ContadorAsesoria.Views.Gestiones
         public List<Empresa1> Empresas = new List<Empresa1>();
 
 
-        public delegate void GestionModificadaHandler(Gestion g,int num);
-        public static GestionModificadaHandler GestionModificadaEvent;
-
         public Gestiones()
         {
             InitializeComponent();
 
-            GestionModificadaEvent += GestionModificada;
             CargarTamañoPaginaConfigurado();
 /*            Empresas = new List<Empresa1>
         {
@@ -137,19 +130,6 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
 
-        private void GestionModificada(Gestion g, int num)
-        {
-            gestiones[num] = g;  
-            gestiones.Reverse();
-            Gestion.GuardarEnArchivo(gestiones,Global.GlobalConfiguration.ruta_archivo_resultados);
-
-            gestiones = new List<Gestion>();
-            ObtenerGestiones();
-            GestionesStackPanel.Children.Clear();
-            LlenarStackPanel(gestiones);
-        }
-
-
         public event PropertyChangedEventHandler PropertyChanged;
 
         protected virtual void OnPropertyChanged(string propertyName)
@@ -157,61 +137,6 @@ namespace ContadorAsesoria.Views.Gestiones
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-
-        public void ObtenerGestiones()
-        {
-            gestiones = new List<Gestion>();
-            var lines = File.ReadAllLines(Global.GlobalConfiguration.ruta_archivo_resultados, Encoding.UTF8);
-
-            bool primera = true;
-            foreach(var line in lines)
-            {
-                if (primera)
-                {
-                    primera = false;
-                    continue;
-                }
-                    
-                
-                var atributos = line.Split('\t');
-
-                Gestion gestion = new Gestion();
-                gestion.Usuario = atributos[0];
-                gestion.Empresa = new Empresa();
-                gestion.Empresa.Nombre = atributos[2];
-                gestion.Empresa.NIF = atributos[3];
-                gestion.Tipo = new Tipo();
-                gestion.Tipo.Nombre = atributos[4];
-                if(atributos[5] == "SI")
-                    gestion.Cobrar = true;
-                else
-                    gestion.Cobrar = false;
-
-                DateTime fechaInicio, fechaFin;
-                if (!DateTime.TryParseExact(atributos[6], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaInicio))
-                {
-                    Logger.Warn("Error al cargar la fecha de inicio: "+line);
-                    MessageBox.Show("Error al cargar la fecha de inicio: " + atributos[6] + "\n\n ID:" + atributos[1], "Error", MessageBoxButton.OK);
-                    continue;
-                }
-                if (!DateTime.TryParseExact(atributos[7], "dd-MM-yyyy HH:mm:ss", null, System.Globalization.DateTimeStyles.None, out fechaFin))
-                {
-                    MessageBox.Show("Error al cargar la fecha de fin: " + atributos[7] + "\n\n ID:" + atributos[1], "Error", MessageBoxButton.OK);
-                    continue;
-                }
-
-                gestion.FechaInicio = fechaInicio;
-                gestion.FechaFin = fechaFin;
-                gestion.TiempoTotal = atributos[8];
-                gestion.Comentario = atributos[9];
-
-                gestiones.Add(gestion);
-
-                
-            }
-
-            gestiones.Reverse();
-        }
 
         public void LlenarStackPanel(List<Gestion> gestiones)
         {
@@ -224,7 +149,6 @@ namespace ContadorAsesoria.Views.Gestiones
             {
                 //Gestion gestion = gestiones[num];
                 Grid grid = new Grid();
-                this.grid = grid;
                 //grid.Margin = new Thickness(0, 2, 0, 2);
                 grid.Background = Brushes.Transparent;
                 grid.Height = 40;
@@ -282,14 +206,8 @@ namespace ContadorAsesoria.Views.Gestiones
 
                     //columna.Width = new GridLength(0,GridUnitType.Auto);
 
-                    columnas.Add(columna);
-
                     grid.ColumnDefinitions.Add(columna);
                 }
-
-                // Realizar la medición y disposición del Grid
-                grid.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                grid.Arrange(new Rect(0, 0, grid.DesiredSize.Width, grid.DesiredSize.Height));
 
                 
 
@@ -425,7 +343,7 @@ namespace ContadorAsesoria.Views.Gestiones
                 }
 
                 int indiceGlobal = paginaActual * gestionesPorPagina + i;
-                Global.mainWindow.MostrarModificarGestion(gestiones[indiceGlobal], indiceGlobal);
+                Global.mainWindow.MostrarModificarGestion(gestiones[indiceGlobal]);
             }
         }
 
@@ -543,7 +461,16 @@ namespace ContadorAsesoria.Views.Gestiones
                 ordenAscendente = false;
             }
 
-            IEnumerable<Gestion> ordenadas = columna switch
+            AplicarOrden();
+            paginaActual = 0;
+            ActualizarPagina();
+            ActualizarIndicadoresOrden();
+        }
+
+        /// <summary>Ordena la lista según la columna y el sentido que indica la cabecera.</summary>
+        private void AplicarOrden()
+        {
+            IEnumerable<Gestion> ordenadas = columnaOrdenada switch
             {
                 0 => ordenAscendente
                     ? gestiones.OrderBy(g => g.Empresa?.Nombre)
@@ -561,16 +488,11 @@ namespace ContadorAsesoria.Views.Gestiones
             };
 
             gestiones = ordenadas.ToList();
-            paginaActual = 0;
-            ActualizarPagina();
-            ActualizarIndicadoresOrden();
         }
 
         private static TimeSpan ParseTiempo(string? tiempo)
         {
-            return TimeSpan.TryParse(tiempo, out TimeSpan resultado)
-                ? resultado
-                : TimeSpan.Zero;
+            return Gestion.ParsearTiempo(tiempo) ?? TimeSpan.Zero;
         }
 
         private void ActualizarIndicadoresOrden()
@@ -601,14 +523,18 @@ namespace ContadorAsesoria.Views.Gestiones
             }
         }
 
-        public async Task RecargarGestiones()
-        {
-            await CargarGestionesAsync(force: true);
-        }
-
+        // Salta cada vez que se muestra la vista; solo relee si el archivo ha cambiado.
         private async void GridGestionesLoaded(object sender, RoutedEventArgs e)
         {
-            await CargarGestionesAsync();
+            try
+            {
+                await CargarGestionesAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "No se pudieron cargar las gestiones.");
+                MessageBox.Show("Error al obtener las gestiones del archivo.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         // La cabecera no tiene barra propia: replica el desplazamiento horizontal de las
@@ -622,29 +548,39 @@ namespace ContadorAsesoria.Views.Gestiones
             CabeceraScrollViewer.ScrollToHorizontalOffset(FilasScrollViewer.HorizontalOffset);
         }
 
-        private async Task CargarGestionesAsync(bool force = false)
+        private async Task CargarGestionesAsync()
         {
             string ruta = Global.GlobalConfiguration.ruta_archivo_resultados;
             DateTime fechaModificacion = File.Exists(ruta)
                 ? File.GetLastWriteTimeUtc(ruta)
                 : DateTime.MinValue;
 
-            if (!force
-                && String.Equals(ruta, rutaCargada, StringComparison.OrdinalIgnoreCase)
+            bool mismoArchivo = String.Equals(ruta, rutaCargada, StringComparison.OrdinalIgnoreCase);
+            if (mismoArchivo
                 && fechaModificacion == fechaModificacionCargadaUtc)
             {
                 return;
             }
 
-            await Task.Run(ObtenerGestiones);
-            gestiones = ordenAscendente
-                ? gestiones.OrderBy(g => g.FechaInicio).ToList()
-                : gestiones.OrderByDescending(g => g.FechaInicio).ToList();
-            paginaActual = 0;
-            ActualizarPagina();
-            ActualizarIndicadoresOrden();
+            List<string> ilegibles = new List<string>();
+            gestiones = await Task.Run(() => Gestion.Leer(ruta, out ilegibles));
             rutaCargada = ruta;
             fechaModificacionCargadaUtc = fechaModificacion;
+
+            // Tras modificar o eliminar se conservan el orden y la página en la que estaba el usuario.
+            AplicarOrden();
+            int ultimaPagina = Math.Max(0, (gestiones.Count - 1) / gestionesPorPagina);
+            paginaActual = mismoArchivo ? Math.Min(paginaActual, ultimaPagina) : 0;
+            ActualizarPagina();
+            ActualizarIndicadoresOrden();
+
+            if (ilegibles.Count > 0)
+            {
+                MessageBox.Show(
+                    $"Hay {ilegibles.Count} líneas del archivo de resultados que no se pueden leer y no se muestran " +
+                    "(siguen en el archivo). La primera es:\n\n" + ilegibles[0],
+                    "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private void ActualizarPagina()
@@ -780,7 +716,7 @@ namespace ContadorAsesoria.Views.Gestiones
             try
             {
                 File.WriteAllText(
-                    "appsettings.json",
+                    Archivos.RutaConfiguracion,
                     JsonConvert.SerializeObject(Global.GlobalConfiguration, Formatting.Indented),
                     Encoding.UTF8);
             }

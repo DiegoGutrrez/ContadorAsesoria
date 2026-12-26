@@ -127,24 +127,8 @@ namespace ContadorAsesoria.Model
         {
             try
             {
-                DataStore.EnsureFileExists(rutaArchivo);
-                int identificador = 1;
-                Stopwatch stp = new Stopwatch();
-                stp.Start();
-                File.WriteAllText(rutaArchivo, string.Empty);
-                using (StreamWriter writer = new StreamWriter(rutaArchivo, true))
-                {
-                    foreach (var e in empresas)
-                    {
-                        
-                    
-                        writer.WriteLine($"{e.Abreviatura}\t{e.Nombre}\t{e.NIF}");
-                    
-                        
-                        identificador++;
-                    }
-                    Debug.WriteLine("\t\t" + stp.ElapsedMilliseconds);
-                }
+                Archivos.EscribirLineas(rutaArchivo, empresas.Select(e =>
+                    $"{Archivos.LimpiarCampo(e.Abreviatura)}\t{Archivos.LimpiarCampo(e.Nombre)}\t{Archivos.LimpiarCampo(e.NIF)}"));
             }
             catch (Exception ex)
             {

@@ -110,21 +110,8 @@ namespace ContadorAsesoria.Model
         {
             try
             {
-                DataStore.EnsureFileExists(rutaArchivo);
-                int identificador = 1;
-                Stopwatch stp = new Stopwatch();
-                stp.Start();
-                File.WriteAllText(rutaArchivo, string.Empty);
-                using (StreamWriter writer = new StreamWriter(rutaArchivo, true))
-                {
-                    foreach (var t in tipos)
-                    {
-                        writer.WriteLine($"{t.Abreviatura}\t{t.Nombre}");
-
-                        identificador++;
-                    }
-                    Debug.WriteLine("\t\t" + stp.ElapsedMilliseconds);
-                }
+                Archivos.EscribirLineas(rutaArchivo, tipos.Select(t =>
+                    $"{Archivos.LimpiarCampo(t.Abreviatura)}\t{Archivos.LimpiarCampo(t.Nombre)}"));
             }
             catch (Exception ex)
             {
@@ -177,7 +164,7 @@ namespace ContadorAsesoria.Model
                 var lineasComprobadas = ComprobarLineasVacias(lineas, rutaArchivo);
 
                 int i = 1;
-                foreach (var linea in lineas)
+                foreach (var linea in lineasComprobadas)
                 {
                     string[] atributos = linea.Split('\t');
 

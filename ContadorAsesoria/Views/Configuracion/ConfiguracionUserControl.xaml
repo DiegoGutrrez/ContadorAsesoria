@@ -424,6 +424,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
                         <Grid.ColumnDefinitions>
@@ -459,9 +460,13 @@
                                 Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,14" Click="examinarTiposBtn_Click"/>
 
                         <TextBlock Grid.Row="4" Text="N.º GESTIONES RECIENTES" Style="{StaticResource SectionLabelStyle}"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" Margin="0,0,0,14"/>
                         <TextBox Grid.Row="4" Grid.Column="1" x:Name="gestionesRecientesTB" Style="{StaticResource FilterTextBoxStyle}"
-                                 HorizontalAlignment="Left" Width="90" Margin="0,0,10,0" TextChanged="Campo_TextChanged"/>
+                                 HorizontalAlignment="Left" Width="90" Margin="0,0,10,14" TextChanged="Campo_TextChanged"/>
+
+                        <TextBlock Grid.Row="5" Text="VERSIÓN" Style="{StaticResource SectionLabelStyle}"
+                                   VerticalAlignment="Center" Margin="0"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" x:Name="versionTB" FontSize="14" VerticalAlignment="Center"/>
                     </Grid>
                 </TabItem>
 

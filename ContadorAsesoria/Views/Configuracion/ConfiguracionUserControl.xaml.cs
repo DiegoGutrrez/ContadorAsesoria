@@ -42,11 +42,9 @@ namespace ContadorAsesoria.Views.Configuracion
         {
             InitializeComponent();
 
-            
-
+            versionTB.Text = typeof(App).Assembly.GetName().Version?.ToString(3);
             CargarConfiguración();
         }
-
 
         private void CargarConfiguración()
         {
@@ -123,7 +121,7 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private void examinarResultadosBtn_Click(object sender, RoutedEventArgs e)
         {
-            var res = AbrirFileDialog();
+            var res = AbrirFileDialog(resultadosTB.Text);
             if (res != string.Empty)
             {
                 resultadosTB.Text = res;
@@ -132,7 +130,7 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private void examinarEmpresasBtn_Click(object sender, RoutedEventArgs e)
         {
-            var res = AbrirFileDialog();
+            var res = AbrirFileDialog(empresasTB.Text);
             if (res != string.Empty)
             {
                 empresasTB.Text = res;
@@ -141,7 +139,7 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private void examinarTiposBtn_Click(object sender, RoutedEventArgs e)
         {
-            var res = AbrirFileDialog();
+            var res = AbrirFileDialog(tiposTB.Text);
             if (res != string.Empty)
             {
                 tiposTB.Text = res;
@@ -149,11 +147,15 @@ namespace ContadorAsesoria.Views.Configuracion
         }
 
 
-        private string AbrirFileDialog()
+        private string AbrirFileDialog(string rutaActual)
         {
             System.Windows.Forms.OpenFileDialog ofd = new System.Windows.Forms.OpenFileDialog();
 
-            ofd.InitialDirectory = Directory.GetCurrentDirectory() + "\\" + resultadosTB.Text;
+            ofd.InitialDirectory = string.IsNullOrWhiteSpace(rutaActual)
+                ? Archivos.CarpetaAplicacion
+                : System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(rutaActual));
+            // Sin esto el diálogo cambia la carpeta de trabajo y las rutas relativas dejan de valer.
+            ofd.RestoreDirectory = true;
             ofd.Filter = "txt files (*.txt)|*.txt|All files (*.*)|*.*";
             ofd.FilterIndex = 2;
 
@@ -221,9 +223,7 @@ namespace ContadorAsesoria.Views.Configuracion
 
                 string json = JsonConvert.SerializeObject(Global.GlobalConfiguration);
 
-                string rutaArchivo = Directory.GetCurrentDirectory() + "\\appsettings.json";
-
-                File.WriteAllText(rutaArchivo, json);
+                File.WriteAllText(Archivos.RutaConfiguracion, json);
 
                 DataStore.Instance.Refresh(force: true);
                 MainView.UpdateUIEvent?.Invoke();

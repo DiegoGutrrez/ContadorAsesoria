@@ -1,15 +1,11 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Data;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
+﻿using ContadorAsesoria.Model;
 using NLog;
+using NLog.Config;
+using NLog.Targets;
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace ContadorAsesoria
 {
@@ -18,9 +14,52 @@ namespace ContadorAsesoria
     /// </summary>
     public partial class App : Application
     {
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
-        private void Application_Exit(object sender, ExitEventArgs e)
+        protected override void OnStartup(StartupEventArgs e)
         {
+            base.OnStartup(e);
+            ConfigurarRegistro();
+
+            DispatcherUnhandledException += App_DispatcherUnhandledException;
+
+            // Las rutas relativas de la configuración ("datos/...") parten siempre de la carpeta del
+            // programa, se abra desde donde se abra.
+            Directory.SetCurrentDirectory(Archivos.CarpetaAplicacion);
+
+            var ventana = new MainWindow();
+            if (ventana.ArranqueCancelado)
+                Shutdown();
+            else
+                ventana.Show();
+        }
+
+        private static void ConfigurarRegistro()
+        {
+            var archivo = new FileTarget("archivo")
+            {
+                FileName = Path.Combine(Archivos.CarpetaLocal, "registro.txt"),
+                ArchiveAboveSize = 1_000_000,
+                MaxArchiveFiles = 3,
+                Layout = "${longdate} | ${level:uppercase=true:padding=-5} | ${logger:shortName=true} | ${message}${onexception:${newline}${exception:format=tostring}}"
+            };
+
+            var configuracion = new LoggingConfiguration();
+            configuracion.AddRule(LogLevel.Info, LogLevel.Fatal, archivo);
+            LogManager.Configuration = configuracion;
+        }
+
+        /// <summary>Un fallo imprevisto en un botón no debe cerrar el programa sin explicación.</summary>
+        private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            Logger.Error(e.Exception, "Error no controlado.");
+            MessageBox.Show("Se ha producido un error inesperado.\n" + e.Exception.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            e.Handled = true;
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            base.OnExit(e);
             LogManager.Shutdown();
         }
     }

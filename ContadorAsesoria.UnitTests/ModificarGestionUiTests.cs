@@ -1,0 +1,219 @@
+using ContadorAsesoria.Model;
+using ContadorAsesoria.Views.Gestiones;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace ContadorAsesoria.UnitTests
+{
+    /// <summary>
+    /// Recorre el flujo "Gestiones → Modificar → Guardar" con la ventana real (fuera de la pantalla) y
+    /// un volumen de datos grande. Con la variable CAPTURAS guarda además imágenes de cada pantalla.
+    /// </summary>
+    public sealed class ModificarGestionUiTests
+    {
+        private const int Empresas = 400;
+        private const int Gestiones = 5000;
+
+        private readonly ITestOutputHelper _salida;
+        public ModificarGestionUiTests(ITestOutputHelper salida) => _salida = salida;
+
+        [Fact]
+        public void Modificar_y_guardar_con_muchos_datos()
+        {
+            string carpeta = Directory.CreateTempSubdirectory("contador").FullName;
+            try
+            {
+                EnHiloDeInterfaz(() => Recorrer(carpeta));
+            }
+            finally
+            {
+                File.Delete(Archivos.RutaConfiguracion);
+                Directory.Delete(carpeta, recursive: true);
+            }
+        }
+
+        private void Recorrer(string carpeta)
+        {
+            string resultados = Path.Combine(carpeta, "resultados.txt");
+            CrearDatos(carpeta, resultados);
+            string[] antes = File.ReadAllLines(resultados);
+
+            var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.InitializeComponent();
+            var ventana = new MainWindow { Left = -20000, Top = 0, ShowInTaskbar = false, ShowActivated = false };
+            Assert.False(ventana.ArranqueCancelado);
+            ventana.Show();
+            ventana.Width = 1280;
+            ventana.Height = 800;
+            Esperar(() => ventana.IsLoaded);
+            Capturar(ventana, "1_inicio");
+
+            ventana.VolverAGestiones();
+            var lista = Campo<Views.Gestiones.Gestiones>(ventana, "gestionUserControl");
+            var filas = (StackPanel)lista.FindName("GestionesStackPanel");
+            Esperar(() => filas.Children.Count == 100);
+            Capturar(ventana, "2_gestiones");
+
+            // Se ordena por empresa y se pasa a la página 2: antes esto desordenaba el archivo al guardar.
+            var cabecera = ((Grid)lista.FindName("cabeceraGrid")).Children.OfType<Label>().First();
+            Invocar(lista, "OrdenarColumna_MouseDown", cabecera, null);
+            Invocar(lista, "PaginaSiguiente_Click", null, null);
+            var pagina = (TextBlock)lista.FindName("PaginaTextBlock");
+            Assert.StartsWith("Página 2 ", pagina.Text);
+
+            var gestion = Campo<List<Gestion>>(lista, "gestiones")[105];
+            var vista = Medir("abrir modificar", 500, () =>
+            {
+                ventana.MostrarModificarGestion(gestion);
+                Vaciar();
+                return Campo<ModificarGestionView>(ventana, "_vistaActual");
+            });
+            Capturar(ventana, "3_modificar");
+
+            var guardar = (Button)vista.FindName("GuardarBtn");
+            var empresa = (TextBox)vista.FindName("empresaTB");
+            var empresas = (ListBox)vista.FindName("EmpresasListBox");
+            Assert.True(guardar.IsEnabled);
+            Assert.Single(empresas.Items);
+
+            Medir("vaciar filtro de empresa", 300, () => { empresa.Text = ""; Vaciar(); return 0; });
+            Assert.Equal(Empresas, empresas.Items.Count);
+            Assert.False(guardar.IsEnabled);
+            empresas.SelectedIndex = 2;
+            Assert.True(guardar.IsEnabled);
+            Capturar(ventana, "4_modificar_lista");
+
+            ((TextBox)vista.FindName("comentarioTB")).Text = "EDITADA";
+            Medir("guardar y volver a la lista", 1500, () =>
+            {
+                Invocar(vista, "GuardarBtn_Click", null, null);
+                Esperar(() => Campo<List<Gestion>>(lista, "gestiones").Any(g => g.Comentario == "EDITADA"));
+                Vaciar();
+                return 0;
+            });
+
+            string[] despues = File.ReadAllLines(resultados);
+            var distintas = Enumerable.Range(0, antes.Length).Where(i => antes[i] != despues[i]).ToList();
+            Assert.Equal(antes.Length, despues.Length);
+            Assert.Equal(gestion.Id, despues[Assert.Single(distintas)].Split('\t')[1]);
+            Assert.StartsWith("Página 2 ", pagina.Text);
+            Assert.EndsWith("▼", (string)cabecera.Content);
+
+            Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
+            Capturar(ventana, "5_configuracion");
+
+            ventana.Close();
+        }
+
+        private static void CrearDatos(string carpeta, string resultados)
+        {
+            string empresas = Path.Combine(carpeta, "empresas.txt");
+            string tipos = Path.Combine(carpeta, "tipos.txt");
+            File.WriteAllLines(empresas, Enumerable.Range(1, Empresas).Select(i => $"E{i:000}\tEmpresa Ejemplo {i:000} SL\tB{i:00000000}"));
+            File.WriteAllLines(tipos, Enumerable.Range(1, 25).Select(i => $"T{i:00}\tTipo {i:00}"));
+
+            var origen = new DateTime(2024, 1, 8, 9, 0, 0);
+            const string f = "dd-MM-yyyy HH:mm:ss";
+            File.WriteAllLines(resultados, new[] { Gestion.Cabecera }.Concat(Enumerable.Range(1, Gestiones).Select(i =>
+            {
+                DateTime t = origen.AddHours(i);
+                int e = i * 7 % Empresas + 1;
+                bool pausa = i % 4 == 0;
+                return $"prueba\t{i}\tEmpresa Ejemplo {e:000} SL\tB{e:00000000}\tTipo {i % 25 + 1:00}\t{(i % 3 == 0 ? "SI" : "NO")}" +
+                       $"\t{t.ToString(f)}\t{t.AddMinutes(40).ToString(f)}\t{(pausa ? "00:30:00" : "00:40:00")}\tcomentario {i}" +
+                       (pausa ? $"\t{t.AddMinutes(10).ToString(f)} - {t.AddMinutes(20).ToString(f)}" : "");
+            })), new UTF8Encoding(true));
+
+            File.WriteAllText(Archivos.RutaConfiguracion, Newtonsoft.Json.JsonConvert.SerializeObject(new Configuration.Configuration
+            {
+                usuario = "prueba",
+                ruta_archivo_resultados = resultados,
+                ruta_archivo_empresas = empresas,
+                ruta_archivo_tipos = tipos
+            }));
+        }
+
+        // ------------------------------------------------------------
+
+        private T Medir<T>(string nombre, int maximoMs, Func<T> accion)
+        {
+            var reloj = Stopwatch.StartNew();
+            T resultado = accion();
+            _salida.WriteLine($"{nombre}: {reloj.ElapsedMilliseconds} ms");
+            Assert.True(reloj.ElapsedMilliseconds < maximoMs, $"{nombre}: {reloj.ElapsedMilliseconds} ms (máximo {maximoMs})");
+            return resultado;
+        }
+
+        private static T Campo<T>(object objeto, string nombre) where T : class =>
+            Assert.IsAssignableFrom<T>(objeto.GetType().GetField(nombre, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(objeto));
+
+        private static void Invocar(object objeto, string metodo, params object?[] args) =>
+            objeto.GetType().GetMethod(metodo, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(objeto, args);
+
+        /// <summary>Procesa todo lo pendiente en el hilo de interfaz (enlaces, medida, dibujo).</summary>
+        private static void Vaciar() =>
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+        private static void Esperar(Func<bool> condicion)
+        {
+            var reloj = Stopwatch.StartNew();
+            while (!condicion())
+            {
+                Assert.True(reloj.ElapsedMilliseconds < 15_000, "La interfaz no ha llegado al estado esperado.");
+                Vaciar();
+                Thread.Sleep(1);
+            }
+        }
+
+        private static void Capturar(Window ventana, string nombre)
+        {
+            string? carpeta = Environment.GetEnvironmentVariable("CAPTURAS");
+            if (string.IsNullOrEmpty(carpeta))
+                return;
+
+            Vaciar();
+            var contenido = (FrameworkElement)ventana.Content;
+            var imagen = new RenderTargetBitmap((int)contenido.ActualWidth, (int)contenido.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            imagen.Render(contenido);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(imagen));
+            Directory.CreateDirectory(carpeta);
+            using var archivo = File.Create(Path.Combine(carpeta, nombre + ".png"));
+            png.Save(archivo);
+        }
+
+        private static void EnHiloDeInterfaz(Action accion)
+        {
+            Exception? error = null;
+            var hilo = new Thread(() =>
+            {
+                try
+                {
+                    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+                    accion();
+                }
+                catch (Exception ex) { error = ex; }
+                finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            });
+            hilo.SetApartmentState(ApartmentState.STA);
+            hilo.Start();
+            hilo.Join();
+            if (error != null)
+                ExceptionDispatchInfo.Capture(error).Throw();
+        }
+    }
+}

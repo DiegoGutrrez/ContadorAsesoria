@@ -364,3 +364,8 @@ FodyWeavers.xsd
 ContadorAsesoria/tmpbuild
 Bocetos
 design
+
+# Configuración local y datos de clientes: nunca en el repositorio
+ContadorAsesoria/appsettings.json
+ContadorAsesoria/Datos/
+*.txt.bak

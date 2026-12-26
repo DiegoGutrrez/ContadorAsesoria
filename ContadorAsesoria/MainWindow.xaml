@@ -180,7 +180,6 @@
         </Grid.RowDefinitions>
         
         <Components:Header Grid.Row="0"/>
-        
-        
+
     </Grid>
 </Window>
