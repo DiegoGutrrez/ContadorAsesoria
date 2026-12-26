@@ -4,6 +4,8 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Fiabilidad
 
+- [ ] Si Windows cancela un apagado con una gestión en curso, esta ya se ha guardado pero su ventana sigue abierta:
+      al pulsar Finalizar se guardaría dos veces.
 - [ ] Avisar de olvidos: cronómetro en marcha con el equipo inactivo o suspendido.
 - [ ] Validar los archivos al cambiar sus rutas en Configuración, no solo al arrancar.
 
