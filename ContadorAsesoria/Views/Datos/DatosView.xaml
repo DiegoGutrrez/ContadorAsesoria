@@ -134,7 +134,7 @@
                             <WrapPanel Orientation="Horizontal" Margin="0,22,0,0">
                                 <Button x:Name="tipoGuardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}"
                                         Width="120" MinWidth="0" Margin="0,0,12,8" Click="TipoGuardarBtn_Click"/>
-                                <Button x:Name="tipoAnadirBtn" Content="Añadir" Style="{StaticResource SecondaryButtonStyle}"
+                                <Button x:Name="tipoAnadirBtn" Content="Añadir" Style="{StaticResource PrimaryButtonStyle}"
                                         Width="120" MinWidth="0" Margin="0,0,12,8" Click="TipoAnadirBtn_Click"/>
                                 <Button x:Name="tipoEliminarBtn" Content="Eliminar" Style="{StaticResource DangerButtonStyle}"
                                         Width="120" MinWidth="0" Margin="0,0,0,8" Click="TipoEliminarBtn_Click"/>

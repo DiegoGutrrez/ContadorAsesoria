@@ -128,12 +128,58 @@ namespace ContadorAsesoria.UnitTests
             Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
             Capturar(ventana, "5_configuracion");
 
+            BotonesDeDatos(ventana);
+
             RecuperarYContinuar(ventana, resultados);
             RecuperarYGuardar(ventana, resultados);
             Assert.Equal(antes.Length + 2, File.ReadAllLines(resultados).Length);
             Assert.Empty(Directory.GetFileSystemEntries(GestionPendiente.Carpeta));
 
             ventana.Close();
+        }
+
+        /// <summary>Empresas y Tipos tienen los mismos botones, con el mismo aspecto y la misma lógica.</summary>
+        private static void BotonesDeDatos(MainWindow ventana)
+        {
+            Invocar(ventana, "DatosMenuItem_Click", null, null);
+            Vaciar();
+            var datos = Campo<Views.Datos.DatosView>(ventana, "_vistaActual");
+            T Control<T>(string nombre) where T : class => Assert.IsAssignableFrom<T>(datos.FindName(nombre));
+            var pestañas = ((Grid)((Grid)datos.Content).Children[0]).Children.OfType<TabControl>().Single();
+
+            foreach (var boton in new[] { "GuardarBtn", "AnadirBtn", "EliminarBtn" })
+            {
+                var (empresa, tipo) = (Control<Button>("empresa" + boton), Control<Button>("tipo" + boton));
+                Assert.Same(empresa.Style, tipo.Style);
+                Assert.Equal((empresa.Content, empresa.Width, empresa.Margin), (tipo.Content, tipo.Width, tipo.Margin));
+            }
+
+            var casos = new[] { (Prefijo: "empresa", Lista: "EmpresasStackPanel", Clic: "EmpresaItem_MouseDown"), (Prefijo: "tipo", Lista: "TiposStackPanel", Clic: "TipoItem_MouseDown") };
+            for (int i = 0; i < casos.Length; i++)
+            {
+                var caso = casos[i];
+                pestañas.SelectedIndex = i;
+                Vaciar();
+
+                (bool Guardar, bool Añadir, bool Eliminar) Activos() => (Control<Button>(caso.Prefijo + "GuardarBtn").IsEnabled,
+                    Control<Button>(caso.Prefijo + "AnadirBtn").IsEnabled, Control<Button>(caso.Prefijo + "EliminarBtn").IsEnabled);
+                var nombre = Control<TextBox>(caso.Prefijo + "NombreTB");
+                var item = Control<StackPanel>(caso.Lista).Children[0];
+
+                Assert.Equal((false, false, false), Activos());
+                Capturar(ventana, $"10_datos_{caso.Prefijo}");
+                Control<TextBox>(caso.Prefijo + "AbrevTB").Text = "NUEVA";
+                nombre.Text = "Nombre nuevo";
+                if (i == 0)
+                    Control<TextBox>("empresaNifTB").Text = "B99999999";
+                Assert.Equal((false, true, false), Activos());
+                Invocar(datos, caso.Clic, item, null);
+                Assert.Equal((false, false, true), Activos());
+                nombre.Text += " cambiado";
+                Assert.Equal((true, false, true), Activos());
+                Invocar(datos, caso.Clic, item, null);
+                Assert.Equal((false, false, false), Activos());
+            }
         }
 
         private void Filtrar(MainWindow ventana, Views.Gestiones.Gestiones lista)
