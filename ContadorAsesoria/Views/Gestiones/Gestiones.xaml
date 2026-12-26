@@ -270,11 +270,65 @@
 
         <Grid x:Name="mainGrid" Margin="20" Focusable="True" KeyboardNavigation.IsTabStop="False">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition/>
                 <RowDefinition Height="65"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,12">
+            <!-- Filtros, todos en una fila -->
+            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MinWidth="90"/>
+                        <ColumnDefinition Width="1.4*" MinWidth="80"/>
+                        <ColumnDefinition Width="135"/>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="132"/>
+                        <ColumnDefinition Width="95"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Empresa" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <TextBox x:Name="FiltroEmpresaTB" Style="{StaticResource FilterTextBoxStyle}" Padding="6,0" ToolTip="Nombre o NIF" TextChanged="FiltroEmpresa_TextChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <TextBlock Text="Tipo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="FiltroTipoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="Filtro_SelectionChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <TextBlock Text="Periodo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="FiltroPeriodoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="FiltroPeriodo_SelectionChanged">
+                            <ComboBoxItem Content="Todo"/>
+                            <ComboBoxItem Content="Este mes"/>
+                            <ComboBoxItem Content="Mes pasado"/>
+                            <ComboBoxItem Content="Este año"/>
+                            <!-- Solo se muestra cuando las fechas se eligen a mano. -->
+                            <ComboBoxItem Content="Otras fechas" Visibility="Collapsed"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                        <TextBlock Text="Desde" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <DatePicker x:Name="FiltroDesdeDP" Style="{StaticResource FilterDatePickerStyle}" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                        <TextBlock Text="Hasta" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <DatePicker x:Name="FiltroHastaDP" Style="{StaticResource FilterDatePickerStyle}" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="5" Margin="0,0,10,0">
+                        <TextBlock Text="Cobrable" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
+                        <ComboBox x:Name="FiltroCobrarCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="Filtro_SelectionChanged">
+                            <ComboBoxItem Content="Todas"/>
+                            <ComboBoxItem Content="Sí"/>
+                            <ComboBoxItem Content="No"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <Button x:Name="LimpiarFiltrosBtn" Grid.Column="6" Content="Limpiar filtros" VerticalAlignment="Bottom" IsEnabled="False"
+                            Height="38" MinWidth="0" FontSize="14" Padding="14,0" Style="{StaticResource SecondaryButtonStyle}"
+                            Click="LimpiarFiltros_Click"/>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16,12">
 
                 <!--<DataGrid x:Name="dataGrid"
 
@@ -411,11 +465,13 @@
                         </StackPanel>
                     </ScrollViewer>
                     <!--</ScrollViewer>-->
+                    <TextBlock x:Name="SinResultadosText" Grid.Row="2" Text="No hay gestiones con estos filtros." Visibility="Collapsed"
+                               FontSize="14" Foreground="{StaticResource MutedBrush}" Margin="24,20,0,0"/>
                 </Grid>
 
             </Border>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,0,0">
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,0,0">
                 <Button Content="Anterior" Click="PaginaAnterior_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>
                 <TextBlock x:Name="PaginaTextBlock" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource MutedBrush}"/>
                 <Button Content="Siguiente" Click="PaginaSiguiente_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>

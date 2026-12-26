@@ -27,6 +27,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace ContadorAsesoria.Views.Gestiones
 {
@@ -35,7 +36,19 @@ namespace ContadorAsesoria.Views.Gestiones
     /// </summary>
     public partial class Gestiones : UserControl
     {
+        /// <summary>Todo lo que hay en el archivo.</summary>
+        private List<Gestion> todas = new List<Gestion>();
+
+        /// <summary>Lo que se muestra: <see cref="todas"/> con los filtros y el orden aplicados.</summary>
         List<Gestion> gestiones = new List<Gestion>();
+
+        private const int PeriodoTodo = 0, PeriodoEsteMes = 1, PeriodoMesPasado = 2, PeriodoEsteAño = 3, PeriodoOtrasFechas = 4;
+
+        /// <summary>Los filtros se están cambiando desde el código: se aplican una sola vez al final.</summary>
+        private bool cambiandoFiltros = true;
+
+        /// <summary>Espera a que se deje de escribir para no rehacer la tabla con cada tecla.</summary>
+        private readonly DispatcherTimer esperaEscritura = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         private int gestionesPorPagina = 100;
         private int paginaActual;
         private string? rutaCargada;
@@ -65,6 +78,9 @@ namespace ContadorAsesoria.Views.Gestiones
         public Gestiones()
         {
             InitializeComponent();
+            RellenarTipos();
+            esperaEscritura.Tick += (_, _) => FiltrosCambiados();
+            cambiandoFiltros = false;
 
             CargarTamañoPaginaConfigurado();
 /*            Empresas = new List<Empresa1>
@@ -467,6 +483,115 @@ namespace ContadorAsesoria.Views.Gestiones
             ActualizarIndicadoresOrden();
         }
 
+        // ------------------------------------------------------------
+        //  Filtros
+        // ------------------------------------------------------------
+
+        private FiltroGestiones LeerFiltro() => new FiltroGestiones
+        {
+            Empresa = FiltroEmpresaTB.Text.Trim(),
+            Tipo = FiltroTipoCB.SelectedIndex > 0 ? (string)FiltroTipoCB.SelectedItem : null,
+            Desde = FiltroDesdeDP.SelectedDate?.Date,
+            Hasta = FiltroHastaDP.SelectedDate?.Date,
+            Cobrar = FiltroCobrarCB.SelectedIndex switch { 1 => true, 2 => false, _ => null }
+        };
+
+        private void AplicarFiltro()
+        {
+            FiltroGestiones filtro = LeerFiltro();
+            LimpiarFiltrosBtn.IsEnabled = !filtro.EstaVacio;
+            gestiones = todas.Where(filtro.Cumple).ToList();
+            AplicarOrden();
+        }
+
+        private void FiltrosCambiados()
+        {
+            esperaEscritura.Stop();
+            AplicarFiltro();
+            paginaActual = 0;
+            ActualizarPagina();
+            FilasScrollViewer.ScrollToTop();
+        }
+
+        /// <summary>Tipos que aparecen en las gestiones, aunque ya no estén en Datos. Conserva el elegido.</summary>
+        private void RellenarTipos()
+        {
+            string? elegido = FiltroTipoCB.SelectedIndex > 0 ? (string)FiltroTipoCB.SelectedItem : null;
+            var tipos = new List<string> { "Todos" };
+            tipos.AddRange(todas.Select(g => g.Tipo.Nombre).Where(t => !String.IsNullOrEmpty(t)).Distinct()
+                .OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase));
+
+            bool anterior = cambiandoFiltros;
+            cambiandoFiltros = true;
+            FiltroTipoCB.ItemsSource = tipos;
+            FiltroTipoCB.SelectedIndex = elegido == null ? 0 : Math.Max(0, tipos.IndexOf(elegido, 1));
+            cambiandoFiltros = anterior;
+        }
+
+        private static (DateTime? Desde, DateTime? Hasta) FechasDe(int periodo)
+        {
+            DateTime mes = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            return periodo switch
+            {
+                PeriodoEsteMes => (mes, mes.AddMonths(1).AddDays(-1)),
+                PeriodoMesPasado => (mes.AddMonths(-1), mes.AddDays(-1)),
+                PeriodoEsteAño => (new DateTime(mes.Year, 1, 1), new DateTime(mes.Year, 12, 31)),
+                _ => (null, null)
+            };
+        }
+
+        private void FiltroEmpresa_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (cambiandoFiltros)
+                return;
+
+            esperaEscritura.Stop();
+            esperaEscritura.Start();
+        }
+
+        private void Filtro_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!cambiandoFiltros)
+                FiltrosCambiados();
+        }
+
+        private void FiltroPeriodo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cambiandoFiltros || FiltroPeriodoCB.SelectedIndex == PeriodoOtrasFechas)
+                return;
+
+            cambiandoFiltros = true;
+            (FiltroDesdeDP.SelectedDate, FiltroHastaDP.SelectedDate) = FechasDe(FiltroPeriodoCB.SelectedIndex);
+            cambiandoFiltros = false;
+            FiltrosCambiados();
+        }
+
+        private void FiltroFecha_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (cambiandoFiltros)
+                return;
+
+            var fechas = (FiltroDesdeDP.SelectedDate, FiltroHastaDP.SelectedDate);
+            cambiandoFiltros = true;
+            FiltroPeriodoCB.SelectedIndex = Enumerable.Range(PeriodoTodo, PeriodoOtrasFechas)
+                .Where(p => FechasDe(p) == fechas).DefaultIfEmpty(PeriodoOtrasFechas).First();
+            cambiandoFiltros = false;
+            FiltrosCambiados();
+        }
+
+        private void LimpiarFiltros_Click(object sender, RoutedEventArgs e)
+        {
+            cambiandoFiltros = true;
+            FiltroEmpresaTB.Text = String.Empty;
+            FiltroTipoCB.SelectedIndex = 0;
+            FiltroPeriodoCB.SelectedIndex = PeriodoTodo;
+            FiltroDesdeDP.SelectedDate = null;
+            FiltroHastaDP.SelectedDate = null;
+            FiltroCobrarCB.SelectedIndex = 0;
+            cambiandoFiltros = false;
+            FiltrosCambiados();
+        }
+
         /// <summary>Ordena la lista según la columna y el sentido que indica la cabecera.</summary>
         private void AplicarOrden()
         {
@@ -563,12 +688,13 @@ namespace ContadorAsesoria.Views.Gestiones
             }
 
             List<string> ilegibles = new List<string>();
-            gestiones = await Task.Run(() => Gestion.Leer(ruta, out ilegibles));
+            todas = await Task.Run(() => Gestion.Leer(ruta, out ilegibles));
             rutaCargada = ruta;
             fechaModificacionCargadaUtc = fechaModificacion;
 
-            // Tras modificar o eliminar se conservan el orden y la página en la que estaba el usuario.
-            AplicarOrden();
+            // Tras modificar o eliminar se conservan los filtros, el orden y la página en la que estaba el usuario.
+            RellenarTipos();
+            AplicarFiltro();
             int ultimaPagina = Math.Max(0, (gestiones.Count - 1) / gestionesPorPagina);
             paginaActual = mismoArchivo ? Math.Min(paginaActual, ultimaPagina) : 0;
             ActualizarPagina();
@@ -587,6 +713,7 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             GestionesStackPanel.Children.Clear();
             LlenarStackPanel(gestiones);
+            SinResultadosText.Visibility = gestiones.Count == 0 && todas.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             int totalPaginas = Math.Max(1,
                 (int)Math.Ceiling(gestiones.Count / (double)gestionesPorPagina));
@@ -652,6 +779,13 @@ namespace ContadorAsesoria.Views.Gestiones
         //    movemos el foco a un contenedor enfocable (mainGrid) para que sí se dispare.
         private void Gestiones_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            // Lo mismo con una fecha escrita a mano: se aplica al perder el foco.
+            foreach (var fecha in new[] { FiltroDesdeDP, FiltroHastaDP })
+            {
+                if (fecha.IsKeyboardFocusWithin && !fecha.IsDropDownOpen && !IsInside(fecha, e.OriginalSource as DependencyObject))
+                    mainGrid.Focus();
+            }
+
             if (TamañoPaginaComboBox == null
                 || !TamañoPaginaComboBox.IsKeyboardFocusWithin
                 || TamañoPaginaComboBox.IsDropDownOpen)

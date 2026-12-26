@@ -11,8 +11,6 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Funciones
 
-- [ ] Filtros en Gestiones por empresa, fechas, tipo y cobrable, con el total de horas.
-- [ ] Exportar a Excel lo que se ve en la tabla.
 - [ ] Añadir una gestión a mano.
 - [ ] Ver y modificar las pausas de una gestión.
 - [ ] Pasar los datos a SQLite si crece el volumen o se van a compartir entre equipos.
@@ -37,5 +35,7 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Descartado
 
+- Exportar a Excel: `resultados.txt` ya se abre con Excel.
+- Mostrar el total de horas de lo filtrado en Gestiones.
 - Instalador, firma del ejecutable y Microsoft Store: es una aplicación interna y se distribuye copiando
   la carpeta compilada (diciembre de 2026).

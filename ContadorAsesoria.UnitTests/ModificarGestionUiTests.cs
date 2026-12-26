@@ -123,6 +123,8 @@ namespace ContadorAsesoria.UnitTests
             Assert.StartsWith("Página 2 ", pagina.Text);
             Assert.EndsWith("▼", (string)cabecera.Content);
 
+            Filtrar(ventana, lista);
+
             Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
             Capturar(ventana, "5_configuracion");
 
@@ -132,6 +134,61 @@ namespace ContadorAsesoria.UnitTests
             Assert.Empty(Directory.GetFileSystemEntries(GestionPendiente.Carpeta));
 
             ventana.Close();
+        }
+
+        private void Filtrar(MainWindow ventana, Views.Gestiones.Gestiones lista)
+        {
+            List<Gestion> Visibles() => Campo<List<Gestion>>(lista, "gestiones");
+            T Control<T>(string nombre) where T : class => Assert.IsAssignableFrom<T>(lista.FindName(nombre));
+            var empresa = Control<TextBox>("FiltroEmpresaTB");
+            var tipo = Control<ComboBox>("FiltroTipoCB");
+            var periodo = Control<ComboBox>("FiltroPeriodoCB");
+            var desde = Control<DatePicker>("FiltroDesdeDP");
+            var hasta = Control<DatePicker>("FiltroHastaDP");
+            var cobrar = Control<ComboBox>("FiltroCobrarCB");
+            var limpiar = Control<Button>("LimpiarFiltrosBtn");
+            var pagina = Control<TextBlock>("PaginaTextBlock");
+            var vacio = Control<TextBlock>("SinResultadosText");
+            var filas = Control<StackPanel>("GestionesStackPanel");
+            var todas = Visibles().ToList();
+            Assert.Equal(Gestiones, todas.Count);
+            Assert.False(limpiar.IsEnabled);
+            Assert.Equal(26, tipo.Items.Count);
+
+            empresa.Text = "EMPRESA ejemplo 10";
+            Esperar(() => Visibles().Count < Gestiones);
+            Assert.Equal(todas.Count(g => g.Empresa.Nombre.Contains("Ejemplo 10")), Visibles().Count);
+            Assert.StartsWith("Página 1 ", pagina.Text);
+            Assert.True(limpiar.IsEnabled);
+
+            tipo.SelectedItem = "Tipo 05";
+            cobrar.SelectedIndex = 1;
+            desde.SelectedDate = new DateTime(2024, 1, 10);
+            hasta.SelectedDate = new DateTime(2024, 6, 30);
+            Assert.Equal(4, periodo.SelectedIndex);
+            var esperadas = todas.Where(g => g.Empresa.Nombre.Contains("Ejemplo 10") && g.Tipo.Nombre == "Tipo 05" && g.Cobrar
+                && g.FechaInicio >= new DateTime(2024, 1, 10) && g.FechaInicio < new DateTime(2024, 7, 1)).Select(g => g.Id);
+            Assert.NotEmpty(Visibles());
+            Assert.Equal(esperadas.OrderBy(id => id), Visibles().Select(g => g.Id).OrderBy(id => id));
+            Assert.Equal(Visibles().Count, filas.Children.Count);
+            Capturar(ventana, "8_filtros");
+
+            // Los datos de prueba son de 2024: este mes no hay nada.
+            periodo.SelectedIndex = 1;
+            Assert.Equal(1, desde.SelectedDate!.Value.Day);
+            Assert.Equal(1, hasta.SelectedDate!.Value.AddDays(1).Day);
+            Assert.Equal(1, periodo.SelectedIndex);
+            Assert.Empty(Visibles());
+            Assert.Equal(Visibility.Visible, vacio.Visibility);
+            Capturar(ventana, "9_filtros_sin_resultados");
+
+            Medir("limpiar filtros", 1000, () => { Invocar(lista, "LimpiarFiltros_Click", null, null); Vaciar(); return 0; });
+            Assert.Equal(Gestiones, Visibles().Count);
+            Assert.Equal((0, 0, 0, ""), (tipo.SelectedIndex, periodo.SelectedIndex, cobrar.SelectedIndex, empresa.Text));
+            Assert.Null(desde.SelectedDate);
+            Assert.Null(hasta.SelectedDate);
+            Assert.False(limpiar.IsEnabled);
+            Assert.Equal(Visibility.Collapsed, vacio.Visibility);
         }
 
         private static void RecuperarYContinuar(MainWindow ventana, string resultados)

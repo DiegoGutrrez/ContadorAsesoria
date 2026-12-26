@@ -10,7 +10,7 @@
     <ApplicationIcon>Images\icon4.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64</Platforms>
     <!-- Se muestra en Configuración, para saber qué versión tiene cada equipo. -->
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
 
   <!-- La carpeta de Release incluye .NET: se copia a cualquier equipo sin instalar nada. -->
