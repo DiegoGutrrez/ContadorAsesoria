@@ -150,6 +150,8 @@ namespace ContadorAsesoria.UnitTests
             var pagina = Control<TextBlock>("PaginaTextBlock");
             var vacio = Control<TextBlock>("SinResultadosText");
             var filas = Control<StackPanel>("GestionesStackPanel");
+            void ElegirPeriodo(string nombre) =>
+                periodo.SelectedItem = periodo.Items.OfType<ComboBoxItem>().Single(i => (string)i.Content == nombre);
             var todas = Visibles().ToList();
             Assert.Equal(Gestiones, todas.Count);
             Assert.False(limpiar.IsEnabled);
@@ -165,7 +167,7 @@ namespace ContadorAsesoria.UnitTests
             cobrar.SelectedIndex = 1;
             desde.SelectedDate = new DateTime(2024, 1, 10);
             hasta.SelectedDate = new DateTime(2024, 6, 30);
-            Assert.Equal(4, periodo.SelectedIndex);
+            Assert.Equal("Otras fechas", ((ComboBoxItem)periodo.SelectedItem).Content);
             var esperadas = todas.Where(g => g.Empresa.Nombre.Contains("Ejemplo 10") && g.Tipo.Nombre == "Tipo 05" && g.Cobrar
                 && g.FechaInicio >= new DateTime(2024, 1, 10) && g.FechaInicio < new DateTime(2024, 7, 1)).Select(g => g.Id);
             Assert.NotEmpty(Visibles());
@@ -174,10 +176,16 @@ namespace ContadorAsesoria.UnitTests
             Capturar(ventana, "8_filtros");
 
             // Los datos de prueba son de 2024: este mes no hay nada.
-            periodo.SelectedIndex = 1;
+            ElegirPeriodo("Hoy");
+            Assert.Equal((DateTime.Today, DateTime.Today), (desde.SelectedDate, hasta.SelectedDate));
+            ElegirPeriodo("Esta semana");
+            Assert.Equal(DayOfWeek.Monday, desde.SelectedDate!.Value.DayOfWeek);
+            Assert.Equal(desde.SelectedDate.Value.AddDays(6), hasta.SelectedDate);
+            Assert.InRange(DateTime.Today, desde.SelectedDate.Value, hasta.SelectedDate!.Value);
+            ElegirPeriodo("Este mes");
             Assert.Equal(1, desde.SelectedDate!.Value.Day);
             Assert.Equal(1, hasta.SelectedDate!.Value.AddDays(1).Day);
-            Assert.Equal(1, periodo.SelectedIndex);
+            Assert.Equal("Este mes", ((ComboBoxItem)periodo.SelectedItem).Content);
             Assert.Empty(Visibles());
             Assert.Equal(Visibility.Visible, vacio.Visibility);
             Capturar(ventana, "9_filtros_sin_resultados");

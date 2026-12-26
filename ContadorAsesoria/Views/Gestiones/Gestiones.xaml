@@ -299,6 +299,8 @@
                         <TextBlock Text="Periodo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
                         <ComboBox x:Name="FiltroPeriodoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="FiltroPeriodo_SelectionChanged">
                             <ComboBoxItem Content="Todo"/>
+                            <ComboBoxItem Content="Hoy"/>
+                            <ComboBoxItem Content="Esta semana"/>
                             <ComboBoxItem Content="Este mes"/>
                             <ComboBoxItem Content="Mes pasado"/>
                             <ComboBoxItem Content="Este año"/>

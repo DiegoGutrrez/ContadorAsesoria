@@ -42,7 +42,8 @@ namespace ContadorAsesoria.Views.Gestiones
         /// <summary>Lo que se muestra: <see cref="todas"/> con los filtros y el orden aplicados.</summary>
         List<Gestion> gestiones = new List<Gestion>();
 
-        private const int PeriodoTodo = 0, PeriodoEsteMes = 1, PeriodoMesPasado = 2, PeriodoEsteAño = 3, PeriodoOtrasFechas = 4;
+        private const int PeriodoTodo = 0, PeriodoHoy = 1, PeriodoEstaSemana = 2, PeriodoEsteMes = 3,
+            PeriodoMesPasado = 4, PeriodoEsteAño = 5, PeriodoOtrasFechas = 6;
 
         /// <summary>Los filtros se están cambiando desde el código: se aplican una sola vez al final.</summary>
         private bool cambiandoFiltros = true;
@@ -530,9 +531,13 @@ namespace ContadorAsesoria.Views.Gestiones
 
         private static (DateTime? Desde, DateTime? Hasta) FechasDe(int periodo)
         {
+            // De lunes a domingo. DayOfWeek empieza en domingo.
+            DateTime lunes = DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
             DateTime mes = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             return periodo switch
             {
+                PeriodoHoy => (DateTime.Today, DateTime.Today),
+                PeriodoEstaSemana => (lunes, lunes.AddDays(6)),
                 PeriodoEsteMes => (mes, mes.AddMonths(1).AddDays(-1)),
                 PeriodoMesPasado => (mes.AddMonths(-1), mes.AddDays(-1)),
                 PeriodoEsteAño => (new DateTime(mes.Year, 1, 1), new DateTime(mes.Year, 12, 31)),
