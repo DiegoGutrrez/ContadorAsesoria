@@ -15,11 +15,5 @@ namespace ContadorAsesoria.Model
         
         public static List<Empresa> EmpresasGlobal { get; set; } = new List<Empresa>();
         public static List<Tipo> TiposGlobal { get; set; } = new List<Tipo>();
-
-
-
-        public delegate void EmptyHandler();
-
-        public delegate void MessageBoxResultHandler(MessageBoxResult result);
     }
 }

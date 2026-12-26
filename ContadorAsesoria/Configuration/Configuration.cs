@@ -24,6 +24,9 @@ namespace ContadorAsesoria.Configuration
         public int tamaño_gestion_en_curso { get; set; } = 0;
         public int posicion_gestion_en_curso { get; set; } = 0;
 
+        /// <summary>Minutos sin usar el equipo para avisar al volver. Con 0 no se avisa.</summary>
+        public int minutos_inactividad { get; set; } = 15;
+
         public int encoding { get; set; } = 1252;
     }
 }

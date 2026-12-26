@@ -123,16 +123,25 @@ namespace ContadorAsesoria.UnitTests
             Assert.StartsWith("Página 2 ", pagina.Text);
             Assert.EndsWith("▼", (string)cabecera.Content);
 
+            ModificarPausas(ventana, lista, resultados);
+            AñadirAMano(ventana, lista, resultados);
+            File.WriteAllLines(resultados, despues, new UTF8Encoding(true));
+            Esperar(() => Recargada(ventana, lista).Count == Gestiones);
+
             Filtrar(ventana, lista);
 
             Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
             Capturar(ventana, "5_configuracion");
+            RutaNoValida(ventana, carpeta);
+            MinutosDeInactividad(ventana);
 
             BotonesDeDatos(ventana);
 
             RecuperarYContinuar(ventana, resultados);
             RecuperarYGuardar(ventana, resultados);
-            Assert.Equal(antes.Length + 2, File.ReadAllLines(resultados).Length);
+            ApagarYGuardar(ventana, resultados);
+            VolverDeUnaAusencia(ventana, resultados);
+            Assert.Equal(antes.Length + 4, File.ReadAllLines(resultados).Length);
             Assert.Empty(Directory.GetFileSystemEntries(GestionPendiente.Carpeta));
 
             ventana.Close();
@@ -180,6 +189,109 @@ namespace ContadorAsesoria.UnitTests
                 Invocar(datos, caso.Clic, item, null);
                 Assert.Equal((false, false, false), Activos());
             }
+        }
+
+        private static List<Gestion> Recargada(MainWindow ventana, Views.Gestiones.Gestiones lista)
+        {
+            ventana.VolverAGestiones();
+            Invocar(lista, "GridGestionesLoaded", null, null);
+            Vaciar();
+            return Campo<List<Gestion>>(lista, "todas");
+        }
+
+        private static void PonerHoras(FilaPausa fila, string inicio, string fin)
+        {
+            ((TextBox)fila.InicioFH.FindName("HoraTB")).Text = inicio;
+            ((TextBox)fila.FinFH.FindName("HoraTB")).Text = fin;
+        }
+
+        /// <summary>Una gestión de 40 minutos con una pausa de 10: se cambia, se añade otra y se quita la primera.</summary>
+        private void ModificarPausas(MainWindow ventana, Views.Gestiones.Gestiones lista, string resultados)
+        {
+            var gestion = Campo<List<Gestion>>(lista, "todas").First(g => g.Pausas.Count == 1);
+            ventana.MostrarModificarGestion(gestion);
+            Vaciar();
+            var vista = Campo<ModificarGestionView>(ventana, "_vistaActual");
+            var tiempo = (TextBlock)vista.FindName("TiempoText");
+            var panel = (StackPanel)vista.FindName("PausasPanel");
+            Assert.Equal("00:30:00", tiempo.Text);
+
+            var primera = Assert.Single(panel.Children.OfType<FilaPausa>());
+            Assert.Equal(gestion.Pausas[0].FechaInicio, primera.InicioFH.Valor);
+            primera.FinFH.Valor = primera.InicioFH.Valor!.Value.AddMinutes(5);
+            Assert.Equal("00:35:00", tiempo.Text);
+
+            Invocar(vista, "AñadirPausa_Click", null, null);
+            Assert.Equal("–", tiempo.Text);
+            var segunda = (FilaPausa)panel.Children[1];
+            Assert.Equal(gestion.FechaInicio.Date, segunda.InicioFH.Fecha);
+            string hora = gestion.FechaInicio.ToString("HH");
+            PonerHoras(segunda, hora + ":30", hora + ":50");  // termina después que la gestión
+            Assert.Equal("–", tiempo.Text);
+            string[] antes = File.ReadAllLines(resultados);
+            _mensajeEsperado = $"La pausa de {hora}:30:00 a {hora}:50:00 queda fuera";
+            Invocar(vista, "GuardarBtn_Click", null, null);
+            Assert.Equal(antes, File.ReadAllLines(resultados));
+
+            PonerHoras(segunda, hora + ":30", hora + ":32:30");
+            Assert.Equal("00:32:30", tiempo.Text);
+            Capturar(ventana, "13_pausas");
+            Invocar(primera, "QuitarBtn_Click", null, null);
+            Assert.Equal("00:37:30", tiempo.Text);
+
+            Invocar(vista, "GuardarBtn_Click", null, null);
+            var guardada = Recargada(ventana, lista).Single(g => g.Id == gestion.Id);
+            Assert.Equal("00:37:30", guardada.TiempoTotal);
+            Assert.Equal(gestion.FechaInicio.AddMinutes(30), Assert.Single(guardada.Pausas).FechaInicio);
+            Assert.Equal(antes.Length, File.ReadAllLines(resultados).Length);
+        }
+
+        private void AñadirAMano(MainWindow ventana, Views.Gestiones.Gestiones lista, string resultados)
+        {
+            Invocar(lista, "Añadir_Click", null, null);
+            Vaciar();
+            var vista = Campo<ModificarGestionView>(ventana, "_vistaActual");
+            T Control<T>(string nombre) where T : class => Assert.IsAssignableFrom<T>(vista.FindName(nombre));
+            var (inicio, fin) = (Control<FechaHora>("InicioFH"), Control<FechaHora>("FinFH"));
+            Assert.Equal("Añadir gestión", Control<TextBlock>("TituloText").Text);
+            Assert.False(Control<Button>("EliminarBtn").IsVisible);
+            Assert.False(Control<Button>("GuardarBtn").IsEnabled);
+            Assert.Equal((DateTime.Today, DateTime.Today), (inicio.Fecha, fin.Fecha));
+            Capturar(ventana, "14_añadir");
+
+            // En una ventana pequeña no se corta: sale la barra.
+            (ventana.Width, ventana.Height) = (900, 600);
+            Vaciar();
+            Assert.True(Control<ScrollViewer>("PageScrollViewer").ScrollableHeight > 0);
+            Capturar(ventana, "15_añadir_ventana_pequeña");
+            (ventana.Width, ventana.Height) = (1280, 800);
+            Vaciar();
+            Assert.Equal(0, Control<ScrollViewer>("PageScrollViewer").ScrollableHeight);
+
+            Control<ListBox>("EmpresasListBox").SelectedIndex = 4;
+            Control<ListBox>("TiposListBox").SelectedIndex = 2;
+            Control<TextBox>("comentarioTB").Text = "a mano";
+            Assert.True(Control<Button>("GuardarBtn").IsEnabled);
+            string[] antes = File.ReadAllLines(resultados);
+            _mensajeEsperado = "Falta la fecha o la hora de inicio";
+            Invocar(vista, "GuardarBtn_Click", null, null);
+            Assert.Equal(antes, File.ReadAllLines(resultados));
+
+            // La fecha de fin acompaña a la de inicio hasta que se cambia por su cuenta.
+            var ayer = DateTime.Today.AddDays(-1);
+            inicio.Fecha = ayer;
+            Assert.Equal(ayer, fin.Fecha);
+            ((TextBox)inicio.FindName("HoraTB")).Text = "9:05";
+            ((TextBox)fin.FindName("HoraTB")).Text = "10:35:10";
+            Assert.Equal("01:30:10", Control<TextBlock>("TiempoText").Text);
+            Invocar(vista, "GuardarBtn_Click", null, null);
+
+            Assert.True(Gestion.TryParse(File.ReadAllLines(resultados).Last(), out var guardada));
+            Assert.Equal(antes, File.ReadAllLines(resultados).SkipLast(1));
+            Assert.Equal(((Gestiones + 1).ToString(), "prueba", "Empresa Ejemplo 005 SL", "B00000005", "Tipo 03", "a mano", "01:30:10", false),
+                (guardada.Id, guardada.Usuario, guardada.Empresa.Nombre, guardada.Empresa.NIF, guardada.Tipo.Nombre, guardada.Comentario, guardada.TiempoTotal, guardada.Cobrar));
+            Assert.Equal((ayer.AddHours(9).AddMinutes(5), 0), (guardada.FechaInicio, guardada.Pausas.Count));
+            Assert.Equal(Gestiones + 1, Recargada(ventana, lista).Count);
         }
 
         private void Filtrar(MainWindow ventana, Views.Gestiones.Gestiones lista)
@@ -283,6 +395,125 @@ namespace ContadorAsesoria.UnitTests
             Assert.Empty(guardada.Pausas);
         }
 
+        /// <summary>Al apagar no se guarda en resultados: queda a medias, y se guarda una sola vez al volver.</summary>
+        private static void ApagarYGuardar(MainWindow ventana, string resultados)
+        {
+            int antes = File.ReadAllLines(resultados).Length;
+            DejarAMedias("apagada");
+            Responder(ventana, "Continuar_Click", null);
+            var enCurso = Assert.Single(Application.Current.Windows.OfType<GestionEnCurso>());
+            Esperar(() => enCurso.IsLoaded);
+
+            Invocar(enCurso, "Aplicacion_SessionEnding", null, null);
+            enCurso.Close();
+            Assert.Empty(Application.Current.Windows.OfType<GestionEnCurso>());
+            Assert.Equal(antes, File.ReadAllLines(resultados).Length);
+
+            ventana.Visibility = Visibility.Visible;
+            Responder(ventana, "Guardar_Click", null);
+            Assert.Equal(antes + 1, File.ReadAllLines(resultados).Length);
+            Assert.True(Gestion.TryParse(File.ReadAllLines(resultados).Last(), out var guardada));
+            Assert.Equal("apagada", guardada.Comentario);
+            Assert.StartsWith("00:30:", guardada.TiempoTotal);
+        }
+
+        /// <summary>Las tres respuestas al volver tras una hora sin usar el equipo, con 30 minutos contados.</summary>
+        private static void VolverDeUnaAusencia(MainWindow ventana, string resultados)
+        {
+            var contadorAnterior = Inactividad.Contador;
+            uint contador = 1_000_000;
+            Inactividad.Contador = () => (contador, contador);
+            try
+            {
+                DejarAMedias("ausencias");
+                Responder(ventana, "Continuar_Click", null);
+                var enCurso = Assert.Single(Application.Current.Windows.OfType<GestionEnCurso>());
+                Esperar(() => enCurso.IsLoaded);
+                TextBlock Marcador() => Campo<TextBlock>(enCurso, "timerText");
+                void Volver(string boton, string? captura, string metodo = "PreguntarAusencia", params object?[] args)
+                {
+                    contador += 3_600_000;
+                    Responder<AvisoAusencia>(() => Invocar(enCurso, metodo, args), boton, captura);
+                }
+
+                Volver("Contar_Click", "11_ausencia");
+                Esperar(() => Marcador().Text.StartsWith("01:30:"));
+
+                // En la prueba el cronómetro no ha corrido durante la ausencia: descontarla no lo cambia.
+                Volver("Descontar_Click", null);
+                Assert.Equal(2, Campo<Gestion>(enCurso, "_gestionActual").Pausas.Count);
+                Assert.StartsWith("01:30:", Marcador().Text);
+
+                // En pausa no se pregunta.
+                Invocar(enCurso, "PauseButton_Click", null, null);
+                contador += 3_600_000;
+                Invocar(enCurso, "PreguntarAusencia");
+                Invocar(enCurso, "ResumeButton_Click", null, null);
+                Invocar(enCurso, "PreguntarAusencia");
+
+                DateTime ida = DateTime.Now;
+                Volver("Finalizar_Click", null, "StopButton_Click", null, null);
+                Assert.Empty(Application.Current.Windows.OfType<GestionEnCurso>());
+                Assert.True(ventana.IsVisible);
+
+                Assert.True(Gestion.TryParse(File.ReadAllLines(resultados).Last(), out var guardada));
+                Assert.Equal("ausencias", guardada.Comentario);
+                Assert.StartsWith("01:30:", guardada.TiempoTotal);
+                Assert.Equal(3, guardada.Pausas.Count);
+                Assert.Equal(ida, guardada.FechaFin, TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                Inactividad.Contador = contadorAnterior;
+            }
+        }
+
+        private void MinutosDeInactividad(MainWindow ventana)
+        {
+            var vista = Campo<Views.Configuracion.ConfiguracionUserControl>(ventana, "_vistaActual");
+            var minutos = (TextBox)vista.FindName("inactividadTB");
+            var guardar = (Button)vista.FindName("guardarBtn");
+            Assert.Equal("15", minutos.Text);
+            Assert.False(guardar.IsEnabled);
+
+            minutos.Text = "-1";
+            _mensajeEsperado = "Los minutos del aviso de inactividad";
+            Invocar(vista, "SaveConfiguration");
+            Assert.Equal(15, Global.GlobalConfiguration.minutos_inactividad);
+
+            minutos.Text = "20";
+            Assert.True(guardar.IsEnabled);
+            Invocar(vista, "SaveConfiguration");
+            Assert.False(guardar.IsEnabled);
+            Assert.Equal(20, Global.GlobalConfiguration.minutos_inactividad);
+            Assert.Contains("\"minutos_inactividad\":20", File.ReadAllText(Archivos.RutaConfiguracion));
+
+            var pestañas = ((Grid)((Grid)vista.Content).Children[0]).Children.OfType<TabControl>().Single();
+            pestañas.SelectedIndex = 1;
+            Capturar(ventana, "12_configuracion_gestion");
+        }
+
+        /// <summary>Un archivo de empresas no vale como archivo de tipos: se avisa y no se guarda nada.</summary>
+        private void RutaNoValida(MainWindow ventana, string carpeta)
+        {
+            var vista = Campo<Views.Configuracion.ConfiguracionUserControl>(ventana, "_vistaActual");
+            var tipos = (TextBox)vista.FindName("tiposTB");
+            string rutaAnterior = tipos.Text;
+            string copia = Path.Combine(carpeta, "copia_empresas.txt");
+            File.Copy(Path.Combine(carpeta, "empresas.txt"), copia);
+            string configuracion = File.ReadAllText(Archivos.RutaConfiguracion);
+
+            tipos.Text = copia;
+            _mensajeEsperado = "La línea 1 del archivo de tipos";
+            Invocar(vista, "SaveConfiguration");
+            Assert.Equal(copia, tipos.Text);
+            Assert.Equal(rutaAnterior, Global.GlobalConfiguration.ruta_archivo_tipos);
+            Assert.Equal(configuracion, File.ReadAllText(Archivos.RutaConfiguracion));
+
+            Invocar(vista, "restablecerBtn_Click", null, null);
+            Assert.Equal(rutaAnterior, tipos.Text);
+        }
+
         /// <summary>Lo que queda en disco si el programa se corta con 30 minutos contados.</summary>
         private static DateTime DejarAMedias(string comentario)
         {
@@ -300,12 +531,16 @@ namespace ContadorAsesoria.UnitTests
         }
 
         /// <summary>Abre la pregunta de recuperación y pulsa un botón cuando ya está en pantalla.</summary>
-        private static void Responder(MainWindow ventana, string boton, string? captura)
+        private static void Responder(MainWindow ventana, string boton, string? captura) =>
+            Responder<RecuperarGestion>(ventana.RecuperarGestiones, boton, captura);
+
+        /// <summary>Hace algo que abre una pregunta y pulsa un botón cuando ya está en pantalla.</summary>
+        private static void Responder<T>(Action abrir, string boton, string? captura) where T : Window
         {
             Exception? error = null;
             Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
-                var pregunta = Application.Current.Windows.OfType<RecuperarGestion>().Single();
+                var pregunta = Application.Current.Windows.OfType<T>().Single();
                 try
                 {
                     if (captura != null)
@@ -318,7 +553,7 @@ namespace ContadorAsesoria.UnitTests
                     pregunta.Close();
                 }
             }));
-            ventana.RecuperarGestiones();
+            abrir();
             Assert.Null(error);
         }
 
@@ -427,7 +662,10 @@ namespace ContadorAsesoria.UnitTests
         [DllImport("user32.dll")]
         private static extern bool PostMessage(IntPtr ventana, int mensaje, IntPtr w, IntPtr l);
 
-        private static void EnHiloDeInterfaz(Action accion)
+        /// <summary>Comienzo del único mensaje que la prueba espera. Se borra al aparecer.</summary>
+        private volatile string? _mensajeEsperado;
+
+        private void EnHiloDeInterfaz(Action accion)
         {
             Exception? error = null;
             var hilo = new Thread(() =>
@@ -447,9 +685,15 @@ namespace ContadorAsesoria.UnitTests
             var mensajes = new List<string>();
             while (!hilo.Join(200))
             {
-                if (CerrarMensaje() is string texto)
+                if (CerrarMensaje() is not string texto)
+                    continue;
+
+                if (_mensajeEsperado is string esperado && texto.StartsWith(esperado))
+                    _mensajeEsperado = null;
+                else
                     mensajes.Add(texto);
             }
+            Assert.True(_mensajeEsperado == null || error != null, "No ha aparecido el mensaje: " + _mensajeEsperado);
 
             Assert.True(mensajes.Count == 0, "La aplicación ha mostrado: " + string.Join(" | ", mensajes) + "\n" + error);
             if (error != null)

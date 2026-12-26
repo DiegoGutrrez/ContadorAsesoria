@@ -155,7 +155,8 @@ namespace ContadorAsesoria
             }
         }
 
-        public void MostrarModificarGestion(Gestion gestion)
+        /// <summary>Con null, la pantalla sirve para añadir una gestión nueva.</summary>
+        public void MostrarModificarGestion(Gestion? gestion)
         {
             try
             {
@@ -310,7 +311,6 @@ namespace ContadorAsesoria
             DataStore.EnsureFileExists(defaultConfig.ruta_archivo_tipos);
         }
 
-        //TODO: Comprobar que el archivo tiene el formato bien y se pueden leer los datos
         public void ComprobarYCargarArchivos()
         {
             try
@@ -333,37 +333,11 @@ namespace ContadorAsesoria
                 }
                 else
                 {
-                    var empresasLeidas = File.ReadAllLines(Global.GlobalConfiguration.ruta_archivo_empresas);
-                    
-                    int numLinea = 1;
-                    foreach(var empresa in empresasLeidas)
+                    if (ValidadorArchivos.ErrorEmpresas(Global.GlobalConfiguration.ruta_archivo_empresas) is string error)
                     {
-                        if (empresa.Length == 0)
-                        {
-                            numLinea++;
-                            continue;
-                        }
-
-                        var dividido = empresa.Split("\t");
-                        
-                        if(dividido.Length != 3)
-                        {
-                            MessageBox.Show($"La línea {numLinea} del archivo de empresas no tiene 3 campos separados por tabuladores.");
-                            ArranqueCancelado = true;
-                            return;
-                        }
-
-                        foreach(var campo in dividido)
-                        {
-                            if (String.IsNullOrWhiteSpace(campo))
-                            {
-                                MessageBox.Show($"En la línea {numLinea} del archivo de empresas hay un campo vacío.");
-                                ArranqueCancelado = true;
-                                return;
-                            }
-                        }
-
-                        numLinea++;
+                        MessageBox.Show(error);
+                        ArranqueCancelado = true;
+                        return;
                     }
 
                     DataStore.Instance.Refresh(force: true);
@@ -375,37 +349,11 @@ namespace ContadorAsesoria
                 }
                 else
                 {
-                    var tiposLeidos = File.ReadAllLines(Global.GlobalConfiguration.ruta_archivo_tipos);
-
-                    int numLinea = 1;
-                    foreach (var tipo in tiposLeidos)
+                    if (ValidadorArchivos.ErrorTipos(Global.GlobalConfiguration.ruta_archivo_tipos) is string error)
                     {
-                        if (tipo.Length == 0)
-                        {
-                            numLinea++;
-                            continue;
-                        }
-
-                        var dividido = tipo.Split("\t");
-
-                        if (dividido.Length != 2)
-                        {
-                            MessageBox.Show($"La línea {numLinea} del archivo de tipos no tiene 2 campos separados por tabuladores.");
-                            ArranqueCancelado = true;
-                            return;
-                        }
-
-                        foreach (var campo in dividido)
-                        {
-                            if (String.IsNullOrWhiteSpace(campo))
-                            {
-                                MessageBox.Show($"En la línea {numLinea} del archivo de tipos hay un campo vacío.");
-                                ArranqueCancelado = true;
-                                return;
-                            }
-                        }
-
-                        numLinea++;
+                        MessageBox.Show(error);
+                        ArranqueCancelado = true;
+                        return;
                     }
 
                     DataStore.Instance.Refresh(force: true);

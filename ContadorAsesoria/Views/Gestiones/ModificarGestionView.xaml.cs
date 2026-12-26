@@ -3,7 +3,6 @@ using ContadorAsesoria.Windows.Utils;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,37 +11,56 @@ using System.Windows.Input;
 namespace ContadorAsesoria.Views.Gestiones
 {
     /// <summary>
-    /// Interaction logic for ModificarGestionView.xaml
+    /// Modifica una gestión guardada o añade una a mano.
     /// </summary>
     public partial class ModificarGestionView : UserControl
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>La gestión tal y como está guardada, o una vacía si se está añadiendo.</summary>
         private readonly Gestion _gestion;
+        private readonly bool _nueva;
+
+        /// <summary>Al añadir, la fecha de fin acompaña a la de inicio mientras sean la misma.</summary>
+        private DateTime? _fechaInicioAnterior;
 
         /// <summary>Evita reaccionar a eventos mientras se crean los controles.</summary>
         private readonly bool _listo;
 
-        public ModificarGestionView(Gestion gestion)
+        public ModificarGestionView(Gestion? gestion)
         {
-            _gestion = gestion;
+            _nueva = gestion == null;
+            _gestion = gestion ?? new Gestion { Usuario = Global.GlobalConfiguration.usuario };
 
             InitializeComponent();
             _listo = true;
 
             // Al asignar el texto se filtran las listas (TextChanged).
-            empresaTB.Text = gestion.Empresa.Nombre;
-            tipoTB.Text = gestion.Tipo.Nombre;
+            empresaTB.Text = _gestion.Empresa.Nombre;
+            tipoTB.Text = _gestion.Tipo.Nombre;
             FiltrarEmpresas();
             FiltrarTipos();
 
-            FechaInicioTB.Text = gestion.FechaInicio.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-            HoraInicioTB.Text = gestion.FechaInicio.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-            FechaFinTB.Text = gestion.FechaFin.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-            HoraFinTB.Text = gestion.FechaFin.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            CobrarCB.IsChecked = _gestion.Cobrar;
+            comentarioTB.Text = _gestion.Comentario;
 
-            CobrarCB.IsChecked = gestion.Cobrar;
-            comentarioTB.Text = gestion.Comentario;
+            if (_nueva)
+            {
+                TituloText.Text = "Añadir gestión";
+                EliminarBtn.Visibility = Visibility.Collapsed;
+                InicioFH.Fecha = FinFH.Fecha = _fechaInicioAnterior = DateTime.Today;
+            }
+            else
+            {
+                InicioFH.Valor = _gestion.FechaInicio;
+                FinFH.Valor = _gestion.FechaFin;
+                foreach (var pausa in _gestion.Pausas)
+                    AñadirFilaPausa(pausa.FechaInicio, pausa.FechaFin);
+            }
+
+            InicioFH.Cambiado += InicioFH_Cambiado;
+            FinFH.Cambiado += (_, _) => ActualizarTiempos();
+            ActualizarTiempos();
         }
 
         // ------------------------------------------------------------
@@ -170,6 +188,91 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
         // ------------------------------------------------------------
+        //  Fechas y pausas
+        // ------------------------------------------------------------
+
+        private void InicioFH_Cambiado(object? sender, EventArgs e)
+        {
+            if (_nueva && InicioFH.Fecha != _fechaInicioAnterior)
+            {
+                if (FinFH.Fecha == _fechaInicioAnterior)
+                    FinFH.Fecha = InicioFH.Fecha;
+                _fechaInicioAnterior = InicioFH.Fecha;
+            }
+
+            ActualizarTiempos();
+        }
+
+        private FilaPausa AñadirFilaPausa(DateTime? inicio, DateTime? fin)
+        {
+            var fila = new FilaPausa();
+            fila.InicioFH.Valor = inicio;
+            fila.FinFH.Valor = fin;
+            fila.Cambiado += (_, _) => ActualizarTiempos();
+            fila.Quitar += (_, _) =>
+            {
+                PausasPanel.Children.Remove(fila);
+                ActualizarTiempos();
+            };
+            PausasPanel.Children.Add(fila);
+            return fila;
+        }
+
+        private void AñadirPausa_Click(object sender, RoutedEventArgs e)
+        {
+            var fila = AñadirFilaPausa(null, null);
+            fila.InicioFH.Fecha = fila.FinFH.Fecha = InicioFH.Fecha;
+            ActualizarTiempos();
+
+            PausasScrollViewer.UpdateLayout();
+            PausasScrollViewer.ScrollToEnd();
+            fila.InicioFH.EscribirHora();
+        }
+
+        /// <summary>Lee las fechas y las pausas. Si no se pueden guardar, explica por qué.</summary>
+        private string? LeerTiempos(out DateTime inicio, out DateTime fin, out List<Pausa> pausas)
+        {
+            const string formato = "La hora se escribe hh:mm o hh:mm:ss.";
+            inicio = InicioFH.Valor ?? default;
+            fin = FinFH.Valor ?? default;
+            pausas = new List<Pausa>();
+
+            if (InicioFH.Valor == null)
+                return "Falta la fecha o la hora de inicio, o no es correcta. " + formato;
+            if (FinFH.Valor == null)
+                return "Falta la fecha o la hora de fin, o no es correcta. " + formato;
+
+            foreach (FilaPausa fila in PausasPanel.Children)
+            {
+                if (fila.InicioFH.Valor is not DateTime inicioPausa || fila.FinFH.Valor is not DateTime finPausa)
+                    return $"La pausa {PausasPanel.Children.IndexOf(fila) + 1} no está completa o tiene una hora incorrecta. {formato}";
+                pausas.Add(new Pausa { FechaInicio = inicioPausa, FechaFin = finPausa });
+            }
+
+            // Una gestión antigua con tiempos incoherentes se puede modificar si no se tocan.
+            if (_gestion.TieneEstosTiempos(inicio, fin, pausas))
+                return null;
+
+            pausas = pausas.OrderBy(p => p.FechaInicio).ToList();
+            return Gestion.ErrorDeTiempos(inicio, fin, pausas);
+        }
+
+        private void ActualizarTiempos()
+        {
+            SinPausasText.Visibility = PausasPanel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            if (LeerTiempos(out DateTime inicio, out DateTime fin, out var pausas) != null)
+            {
+                TiempoText.Text = "–";
+                return;
+            }
+
+            Gestion prueba = _gestion.CopiarParaEditar();
+            prueba.CambiarTiempos(inicio, fin, pausas);
+            TiempoText.Text = prueba.TiempoTotal;
+        }
+
+        // ------------------------------------------------------------
         //  Acciones
         // ------------------------------------------------------------
 
@@ -180,16 +283,9 @@ namespace ContadorAsesoria.Views.Gestiones
             if (empresa == null || tipo == null)
                 return;
 
-            if (!TryLeerFecha(FechaInicioTB, HoraInicioTB, out DateTime inicio)
-                || !TryLeerFecha(FechaFinTB, HoraFinTB, out DateTime fin))
+            if (LeerTiempos(out DateTime inicio, out DateTime fin, out var pausas) is string error)
             {
-                MessageBox.Show("Fecha incorrecta. Use el formato dd/mm/aaaa y hh:mm:ss.");
-                return;
-            }
-
-            if (fin < inicio)
-            {
-                MessageBox.Show("La fecha de fin no puede ser anterior a la de inicio.");
+                MessageBox.Show(error, "No se puede guardar", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -198,17 +294,11 @@ namespace ContadorAsesoria.Views.Gestiones
             modificada.Tipo = tipo;
             modificada.Cobrar = CobrarCB.IsChecked == true;
             modificada.Comentario = comentarioTB.Text.Trim();
-            modificada.CambiarFechas(inicio, fin);
+            modificada.CambiarTiempos(inicio, fin, pausas);
 
-            if (EjecutarEnArchivo("guardar", modificada.GuardarCambios))
+            if (EjecutarEnArchivo("guardar", _nueva ? modificada.Agregar : modificada.GuardarCambios))
                 Global.mainWindow.VolverAGestiones();
         }
-
-        private static bool TryLeerFecha(TextBox fecha, TextBox hora, out DateTime resultado) =>
-            DateTime.TryParseExact(
-                fecha.Text.Trim() + " " + hora.Text.Trim(),
-                new[] { "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm" },
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out resultado);
 
         private void EliminarBtn_Click(object sender, RoutedEventArgs e)
         {

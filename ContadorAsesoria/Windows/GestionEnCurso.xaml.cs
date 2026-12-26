@@ -1,5 +1,6 @@
 ﻿using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
+using ContadorAsesoria.Windows;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,12 +41,19 @@ namespace ContadorAsesoria
 
         private Stopwatch _stopwatch;
 
-        /// <summary>Tiempo contado antes de abrir esta ventana, si la gestión se ha recuperado.</summary>
-        private readonly TimeSpan _contadoAntes;
+        /// <summary>
+        /// Tiempo contado aparte del cronómetro: el de antes de abrir esta ventana, si la gestión se ha
+        /// recuperado, y lo que se descuenta por ausencias.
+        /// </summary>
+        private TimeSpan _contadoAntes;
 
         /// <summary>Copia en disco, para recuperar la gestión tras un cuelgue o un apagón.</summary>
         private readonly GestionPendiente _pendiente;
         private readonly DispatcherTimer _registroTimer;
+
+        private readonly Inactividad _inactividad;
+        private readonly DispatcherTimer _inactividadTimer;
+        private bool _preguntando;
 
         private TimeSpan Contado => _contadoAntes + _stopwatch.Elapsed;
 
@@ -53,6 +61,9 @@ namespace ContadorAsesoria
 
         /// <summary>La gestión ya se ha guardado o descartado: la ventana puede cerrarse.</summary>
         private bool _terminada;
+
+        /// <summary>Windows se apaga: la ventana se cierra sin preguntar y la gestión queda a medias en disco.</summary>
+        private bool _apagando;
 
 
         private const int GWL_STYLE = -16;
@@ -96,11 +107,72 @@ namespace ContadorAsesoria
             _registroTimer.Tick += (_, _) => Registrar();
             _registroTimer.Start();
 
+            _inactividad = new Inactividad(
+                TimeSpan.FromMinutes(Global.GlobalConfiguration.minutos_inactividad), Contado, DateTime.Now);
+            _inactividadTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _inactividadTimer.Tick += (_, _) => PreguntarAusencia();
+            _inactividadTimer.Start();
+
             System.Windows.Application.Current.SessionEnding += Aplicacion_SessionEnding;
         }
 
-        private void Registrar() =>
-            _pendiente.Registrar(Contado, EnPausa ? _pausaActual.FechaInicio : null, DateTime.Now);
+        private void Registrar()
+        {
+            // Si se apaga el equipo mientras no hay nadie, se recupera como estaba al dejar de usarlo.
+            if (!EnPausa && _inactividad.SinUsar)
+                _pendiente.Registrar(_inactividad.Contado, null, _inactividad.UltimoUso);
+            else
+                _pendiente.Registrar(Contado, EnPausa ? _pausaActual.FechaInicio : null, DateTime.Now);
+        }
+
+        /// <summary>
+        /// Si se acaba de volver de una ausencia, pregunta qué hacer con ese tiempo.
+        /// Devuelve false si la gestión ya no sigue en curso.
+        /// </summary>
+        private bool PreguntarAusencia()
+        {
+            if (_terminada || _apagando)
+                return false;
+
+            if (_preguntando || EnPausa || _inactividad.Comprobar(Contado, DateTime.Now) is not Ausencia ausencia)
+                return true;
+
+            _preguntando = true;
+            try
+            {
+                // Minimizada, escondería también la pregunta.
+                if (WindowState == WindowState.Minimized)
+                    WindowState = WindowState.Normal;
+
+                var aviso = new AvisoAusencia(_gestionActual, ausencia) { Owner = this };
+                aviso.ShowDialog();
+                if (_apagando)
+                    return false;
+
+                switch (aviso.Decision)
+                {
+                    case AvisoAusencia.Opcion.Finalizar:
+                        FinalizarYCerrar(ausencia.Desde, ausencia.Contado);
+                        return false;
+                    case AvisoAusencia.Opcion.Descontar:
+                        _gestionActual.Pausas.Add(new Pausa { FechaInicio = ausencia.Desde, FechaFin = ausencia.Hasta });
+                        _contadoAntes += ausencia.Contado - ausencia.ContadoAlVolver;
+                        break;
+                    default:
+                        // Cuenta la ausencia entera aunque el cronómetro se parase con el equipo suspendido.
+                        _contadoAntes += ausencia.Contado + ausencia.Duracion - ausencia.ContadoAlVolver;
+                        break;
+                }
+
+                _inactividad.Reiniciar(Contado, DateTime.Now);
+                Registrar();
+                return true;
+            }
+            finally
+            {
+                _preguntando = false;
+            }
+        }
 
         public void CalculatePosition()
         {
@@ -135,6 +207,10 @@ namespace ContadorAsesoria
 
         private async void PauseButton_Click(object sender, RoutedEventArgs e)
         {
+            // Al volver se puede pulsar un botón antes de que salte el aviso.
+            if (!PreguntarAusencia())
+                return;
+
             pauseButton.Visibility = Visibility.Collapsed;
             resumeButton.Visibility = Visibility.Visible;
 
@@ -156,32 +232,39 @@ namespace ContadorAsesoria
 
         private void StopButton_Click(object sender, RoutedEventArgs e)
         {
-            Finalizar();
+            if (PreguntarAusencia())
+                FinalizarYCerrar(DateTime.Now, Contado);
+        }
+
+        private void FinalizarYCerrar(DateTime fin, TimeSpan contado)
+        {
+            Finalizar(fin, contado);
             MainView.FinEvent?.Invoke(_gestionActual);
             _pendiente.Borrar();
             Close();
         }
 
         /// <summary>Para el cronómetro y completa los datos de la gestión.</summary>
-        private void Finalizar()
+        private void Finalizar(DateTime fin, TimeSpan contado)
         {
             _terminada = true;
             _registroTimer.Stop();
+            _inactividadTimer.Stop();
             _stopwatch.Stop();
             _cancellationTokenSource.Cancel();
 
             if (EnPausa)
             {
-                _pausaActual.FechaFin = DateTime.Now;
+                _pausaActual.FechaFin = fin;
                 _gestionActual.Pausas.Add(_pausaActual);
                 _pausaActual = new Pausa();
             }
 
-            _gestionActual.FechaFin = DateTime.Now;
-            _gestionActual.TiempoTotal = Gestion.FormatearTiempo(Contado);
+            _gestionActual.FechaFin = fin;
+            _gestionActual.TiempoTotal = Gestion.FormatearTiempo(contado);
 
             // Si se va la luz mientras se intenta guardar, se recupera ya terminada.
-            _pendiente.Registrar(Contado, null, _gestionActual.FechaFin);
+            _pendiente.Registrar(contado, null, fin);
         }
 
         /// <summary>
@@ -190,17 +273,40 @@ namespace ContadorAsesoria
         protected override void OnClosing(CancelEventArgs e)
         {
             base.OnClosing(e);
-            if (_terminada)
+            if (_terminada || _apagando)
                 return;
 
+            if (_preguntando)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (!EnPausa && _inactividad.Comprobar(Contado, DateTime.Now) != null)
+            {
+                // Con la ventana a medio cerrar no se puede preguntar: se deja abierta y se vuelve a cerrar después.
+                e.Cancel = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (PreguntarAusencia())
+                        Close();
+                }));
+                return;
+            }
+
+            _preguntando = true;
             var respuesta = System.Windows.MessageBox.Show(
                 this, "Hay una gestión en curso. ¿Quiere guardarla antes de cerrar?\n\n" +
                 "Sí: finaliza y guarda.\nNo: descarta la gestión.", "Gestión en curso",
                 MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            _preguntando = false;
+
+            if (_apagando)
+                return;
 
             if (respuesta == MessageBoxResult.Yes)
             {
-                Finalizar();
+                Finalizar(DateTime.Now, Contado);
                 MainView.FinEvent?.Invoke(_gestionActual);
                 _pendiente.Borrar();
             }
@@ -221,19 +327,22 @@ namespace ContadorAsesoria
         {
             System.Windows.Application.Current.SessionEnding -= Aplicacion_SessionEnding;
             _registroTimer.Stop();
+            _inactividadTimer.Stop();
             _pendiente.Dispose();
             base.OnClosed(e);
         }
 
-        /// <summary>Al apagar o cerrar sesión no se puede preguntar: se guarda directamente.</summary>
+        /// <summary>
+        /// Al apagar o cerrar sesión no se puede preguntar: queda a medias y se ofrece recuperarla en el
+        /// próximo arranque. WPF cierra el programa a continuación, aunque Windows cancele el apagado.
+        /// </summary>
         private void Aplicacion_SessionEnding(object sender, SessionEndingCancelEventArgs e)
         {
             if (_terminada)
                 return;
 
-            Finalizar();
-            MainView.GuardarGestion(_gestionActual, preguntar: false);
-            _pendiente.Borrar();
+            Registrar();
+            _apagando = true;
         }
 
         private void ResumeButton_Click(object sender, RoutedEventArgs e)
@@ -250,6 +359,7 @@ namespace ContadorAsesoria
             _gestionActual.Pausas.Add(_pausaActual);
 
             _pausaActual = new Pausa();
+            _inactividad.Reiniciar(Contado, DateTime.Now);
             Registrar();
         }
 

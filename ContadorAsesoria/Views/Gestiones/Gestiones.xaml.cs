@@ -1,32 +1,17 @@
 ﻿using ContadorAsesoria.Model;
-using ContadorAsesoria.Windows;
 using Newtonsoft.Json;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Data;
-using System.Data.Common;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
-using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace ContadorAsesoria.Views.Gestiones
@@ -61,21 +46,6 @@ namespace ContadorAsesoria.Views.Gestiones
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
-        public class Empresa1
-        {
-            public string Nombre { get; set; }
-            public string NIF { get; set; }
-            public string Tipo { get; set; }
-            public decimal Cobrar { get; set; }
-            public DateTime FechaInicio { get; set; }
-            public DateTime FechaFin { get; set; }
-            public int TiempoTotal { get; set; }
-            public string Comentario { get; set; }
-        }
-
-        public List<Empresa1> Empresas = new List<Empresa1>();
-
-
         public Gestiones()
         {
             InitializeComponent();
@@ -84,38 +54,6 @@ namespace ContadorAsesoria.Views.Gestiones
             cambiandoFiltros = false;
 
             CargarTamañoPaginaConfigurado();
-/*            Empresas = new List<Empresa1>
-        {
-            new Empresa1
-            {
-                Nombre = "Empresa1",
-                NIF = "123456789",
-                Tipo = "Tipo1",
-                Cobrar = 1000.50m,
-                FechaInicio = DateTime.Now.AddDays(-7),
-                FechaFin = DateTime.Now,
-                TiempoTotal = 30,
-                Comentario = "Comentario 1"
-            },
-            new Empresa1
-            {
-                Nombre = "Empresa2",
-                NIF = "987654321",
-                Tipo = "Tipo2",
-                Cobrar = 800.75m,
-                FechaInicio = DateTime.Now.AddDays(-15),
-                FechaFin = DateTime.Now.AddDays(-5),
-                TiempoTotal = 20,
-                Comentario = "Comentario 2"
-            }
-
-            
-        };
-            dataGrid.ItemsSource = Empresas;
-*/
-            
-
-
         }
 
         private void CargarTamañoPaginaConfigurado()
@@ -147,201 +85,98 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        private static readonly double[] AnchosColumnas = { 300, 100, 150, 125, 125, 100, 100 };
 
-        protected virtual void OnPropertyChanged(string propertyName)
+        private void LlenarStackPanel(List<Gestion> gestiones)
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-
-
-        public void LlenarStackPanel(List<Gestion> gestiones)
-        {
-            //GestionesStackPanel.Children.Clear();
-
-            //for(int num = gestiones.Count - 1; num >= 0 ; num--)
             foreach (var gestion in gestiones
                 .Skip(paginaActual * gestionesPorPagina)
                 .Take(gestionesPorPagina))
             {
-                //Gestion gestion = gestiones[num];
-                Grid grid = new Grid();
-                //grid.Margin = new Thickness(0, 2, 0, 2);
-                grid.Background = Brushes.Transparent;
-                grid.Height = 40;
-                //grid.MouseDown += Empresa_MouseDown;
-
+                Grid grid = new Grid { Background = Brushes.Transparent, Height = 40 };
                 RenderOptions.SetEdgeMode(grid, EdgeMode.Aliased);
 
-                ColumnDefinition columna;
-                for (int i = 0; i < 8; i++)
+                foreach (double ancho in AnchosColumnas)
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ancho) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 120 });
+
+                AñadirTexto(grid, 0, gestion.Empresa.Nombre);
+                AñadirTexto(grid, 1, gestion.Empresa.NIF);
+                AñadirTexto(grid, 2, gestion.Tipo.Nombre);
+                AñadirTexto(grid, 3, FormatearFecha(gestion.FechaInicio));
+                AñadirTexto(grid, 4, FormatearFecha(gestion.FechaFin));
+                AñadirTexto(grid, 5, gestion.TiempoTotal);
+                if (gestion.Cobrar)
+                    AñadirEtiquetaCobrar(grid, 6);
+                AñadirTexto(grid, 7, gestion.Comentario);
+
+                // Sin padding horizontal: el margen de 14 del texto ya alinea con la cabecera
+                // y así el ancho de la fila coincide con el de la cuadrícula de la cabecera.
+                Border border = new Border
                 {
-                    columna = new ColumnDefinition();
-                    if(i == 0)
-                    {
-                        //columna.MinWidth = 250;
-                        columna.Width = new GridLength(300, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 1)
-                    {
-                        //columna.MinWidth = 100;
-                        columna.Width = new GridLength(100, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 2)
-                    {
-                        //columna.MinWidth = 150;
-                        columna.Width = new GridLength(150, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 3)
-                    {
-                        columna.Width = new GridLength(125, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 4)
-                    {
-                        columna.Width = new GridLength(125, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 5)
-                    {
-                        columna.Width = new GridLength(100, GridUnitType.Pixel);
-                    }
-
-                    if (i == 6)
-                    {
-                        columna.Width = new GridLength(100, GridUnitType.Pixel);
-                    }
-                        
-                    if (i == 7)
-                    {
-                        columna.MinWidth = 120;
-                    }
-                        
-
-                    //columna.Width = new GridLength(0,GridUnitType.Auto);
-
-                    grid.ColumnDefinitions.Add(columna);
-                }
-
-                
-
-                TextBlock textBlock;
-
-                for (int j = 0; j < 8; j++)
-                {
-                    if (j == 6)
-                    {
-                        if (gestion.Cobrar)
-                        {
-                            Border pill = new Border();
-                            pill.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EAF6EC"));
-                            pill.CornerRadius = new CornerRadius(10);
-                            pill.Padding = new Thickness(10, 2, 10, 2);
-                            pill.HorizontalAlignment = HorizontalAlignment.Center;
-                            pill.VerticalAlignment = VerticalAlignment.Center;
-                            TextBlock pillText = new TextBlock();
-                            pillText.Text = "Cobrar";
-                            pillText.FontSize = 12;
-                            pillText.FontWeight = FontWeights.SemiBold;
-                            pillText.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#177245"));
-                            pill.Child = pillText;
-                            Grid.SetColumn(pill, j);
-                            grid.Children.Add(pill);
-                        }
-                        continue;
-                    }
-
-                    textBlock = new TextBlock();
-
-                    if (j == 0)
-                        textBlock.Text = gestion.Empresa.Nombre;
-                    if (j == 1)
-                        textBlock.Text = gestion.Empresa.NIF;
-                    if (j == 2)
-                        textBlock.Text = gestion.Tipo.Nombre;
-                    if (j == 3)
-                        textBlock.Text = gestion.FechaInicio.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
-                    if (j == 4)
-                        textBlock.Text = gestion.FechaFin.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
-                    if (j == 5)
-                        textBlock.Text = gestion.TiempoTotal;
-                    if (j == 7)
-                        textBlock.Text = gestion.Comentario;
-
-                    textBlock.FontSize = 14;
-                    // 14 = 10 (Padding del ScrollViewer de filas) + 4, igual que la cabecera.
-                    if (j == 0 || j == 7)
-                        textBlock.Margin = new Thickness(14,0,0,0); // Establecer el margen arriba y abajo
-                    else
-                        textBlock.Margin = new Thickness(0); // Establecer el margen arriba y abajo
-
-                    textBlock.Padding = new Thickness(0);
-                    textBlock.VerticalAlignment = VerticalAlignment.Center;
-                    if (j != 0 && j != 7)
-                        textBlock.HorizontalAlignment = HorizontalAlignment.Center;
-                    textBlock.TextTrimming = TextTrimming.CharacterEllipsis;
-                    Grid.SetColumn(textBlock, j); // Establecer la posición del TextBlock en la segunda columna
-
-                    /*Grid hola = new Grid();
-                    hola.Background = Brushes.Black;
-                    hola.Width = 1;
-                    hola.HorizontalAlignment = HorizontalAlignment.Right;
-                    Grid.SetColumn(hola, j);
-                    grid.Children.Add(hola);*/
-
-                    // Agregar los TextBlocks al Grid
-                    grid.Children.Add(textBlock);
-
-
-                    
-
-                }
-
-                Border border = new Border();
-                border.Child = grid;
-                border.Background = Brushes.Transparent;
+                    Child = grid,
+                    Background = Brushes.Transparent,
+                    Cursor = Cursors.Hand, // la fila se abre con doble clic
+                    CornerRadius = new CornerRadius(8)
+                };
                 border.MouseEnter += Border_MouseEnter;
                 border.MouseLeave += Border_MouseLeave;
                 border.MouseDown += Border_MouseDown;
-
-                // Cursor de mano (la fila se abre con doble clic)
-                border.Cursor = Cursors.Hand;
-                border.CornerRadius = new CornerRadius(8);
-                // Sin padding horizontal: el margen de 14 del texto ya alinea con la cabecera
-                // y así el ancho de la fila coincide con el de la cuadrícula de la cabecera.
-                border.Padding = new Thickness(0);
-
-                // Agregar el Border redondeado a tu contenedor principal (por ejemplo, un StackPanel o un Window)
                 GestionesStackPanel.Children.Add(border);
-
-                /*GestionesStackPanel.UpdateLayout();
-
-                Grid header = (Grid) GestionesStackPanel.Children[0];
-
-                Label h = (Label)header.Children[0];
-
-                for (int i = 0; i < 8; i++)
-                {
-                    grid.ColumnDefinitions[i].MinWidth = ((Grid)GestionesStackPanel.Children[0]).ColumnDefinitions[i].ActualWidth;
-                    Debug.WriteLine(i + " - " + grid.ColumnDefinitions[i].MinWidth);
-                }*/
             }
+        }
+
+        private static string FormatearFecha(DateTime fecha) =>
+            fecha.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
+
+        private static void AñadirTexto(Grid fila, int columna, string? texto)
+        {
+            // La primera y la última van a la izquierda. 14 = 10 (Padding del ScrollViewer de filas) + 4,
+            // igual que la cabecera.
+            bool aLaIzquierda = columna is 0 or 7;
+            var textBlock = new TextBlock
+            {
+                Text = texto,
+                FontSize = 14,
+                Margin = new Thickness(aLaIzquierda ? 14 : 0, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = aLaIzquierda ? HorizontalAlignment.Stretch : HorizontalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(textBlock, columna);
+            fila.Children.Add(textBlock);
+        }
+
+        private static void AñadirEtiquetaCobrar(Grid fila, int columna)
+        {
+            var etiqueta = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0xEA, 0xF6, 0xEC)),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 2, 10, 2),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "Cobrar",
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x17, 0x72, 0x45))
+                }
+            };
+            Grid.SetColumn(etiqueta, columna);
+            fila.Children.Add(etiqueta);
         }
 
         private void Border_MouseEnter(object sender, MouseEventArgs e)
         {
             Border border = sender as Border;
-            // Código que se ejecutará cuando el mouse entre en el Border
             border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5FB"));
         }
 
         private void Border_MouseLeave(object sender, MouseEventArgs e)
         {
             Border border = sender as Border;
-            // Código que se ejecutará cuando el mouse entre en el Border
             border.Background = Brushes.Transparent;
         }
 
@@ -364,94 +199,7 @@ namespace ContadorAsesoria.Views.Gestiones
             }
         }
 
-        /*private void GestionesGridSplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
-        {
-            // Si se mueve el splitter hacia la izquierda o hacia la derecha
-            if (e.HorizontalChange != 0)
-            {
-                // Muestra el mensaje con el cambio horizontal del splitter
-                Debug.WriteLine("Se movió el splitter " + e.HorizontalChange + " unidades");
-            }
-        }*/
-
-        private void GestionesGridSplitter_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            
-
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[0].Width = new GridLength(grid.ColumnDefinitions[0].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter2_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[1].Width = new GridLength(grid.ColumnDefinitions[1].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter3_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[2].Width = new GridLength(grid.ColumnDefinitions[2].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter4_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[3].Width = new GridLength(grid.ColumnDefinitions[3].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter5_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[4].Width = new GridLength(grid.ColumnDefinitions[4].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter6_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[5].Width = new GridLength(grid.ColumnDefinitions[5].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
-
-        private void GestionesGridSplitter7_DragDelta(object sender, DragDeltaEventArgs e)
-        {
-            var header = sender as Thumb;
-
-
-            foreach (Grid grid in GestionesStackPanel.Children)
-            {
-                grid.ColumnDefinitions[6].Width = new GridLength(grid.ColumnDefinitions[6].ActualWidth + e.HorizontalChange, GridUnitType.Pixel);
-            }
-        }
+        private void Añadir_Click(object sender, RoutedEventArgs e) => Global.mainWindow.MostrarModificarGestion(null);
 
         private void OrdenarColumna_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -863,23 +611,6 @@ namespace ContadorAsesoria.Views.Gestiones
             {
                 Logger.Warn(ex, "No se pudo guardar el tamaño de paginación en appsettings.json.");
             }
-        }
-
-
-        private void OnTimedEvent(object source, ElapsedEventArgs e)
-        {
-            
-            Dispatcher.Invoke(new Action(() => {
-                Console.WriteLine("¡Temporizador activado en {0}!", e.SignalTime);
-                for (int i = 0; i < 8; i++)
-                {
-                    Debug.WriteLine(((Grid)GestionesStackPanel.Children[0]).ColumnDefinitions[i].ActualWidth);
-                }
-
-                LlenarStackPanel(gestiones);
-
-            }));
-            
         }
     }
 }

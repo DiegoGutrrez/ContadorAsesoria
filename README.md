@@ -11,7 +11,7 @@ son la configuración y los datos del usuario.
 
 - La versión instalada se ve en Configuración. Se cambia en `<Version>` de `ContadorAsesoria.csproj`.
 - Registro de errores: `%LocalAppData%\ContadorAsesoria\registro.txt`.
-- Gestión en curso, para recuperarla tras un cuelgue o un apagón: `%LocalAppData%\ContadorAsesoria\en_curso`.
+- Gestión en curso, para recuperarla tras apagar el equipo, un cuelgue o un apagón: `%LocalAppData%\ContadorAsesoria\en_curso`.
 - Copia de la versión anterior de cada archivo de datos: mismo nombre terminado en `.bak`.
 
 ## Desarrollo

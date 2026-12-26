@@ -34,6 +34,9 @@ namespace ContadorAsesoria.Views.Configuracion
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>Un día.</summary>
+        private const int MaximoMinutosInactividad = 1440;
+
         /// <summary>Evita marcar cambios mientras se cargan los valores en los controles.</summary>
         private bool _cargando = false;
 
@@ -56,6 +59,7 @@ namespace ContadorAsesoria.Views.Configuracion
                 empresasTB.Text = Global.GlobalConfiguration.ruta_archivo_empresas;
                 tiposTB.Text = Global.GlobalConfiguration.ruta_archivo_tipos;
                 gestionesRecientesTB.Text = Global.GlobalConfiguration.gestiones_recientes.ToString();
+                inactividadTB.Text = Global.GlobalConfiguration.minutos_inactividad.ToString();
 
                 if (Global.GlobalConfiguration.ventana_flotante)
                 {
@@ -101,6 +105,9 @@ namespace ContadorAsesoria.Views.Configuracion
 
             if (!int.TryParse(gestionesRecientesTB.Text, out int recientes)
                 || recientes != Global.GlobalConfiguration.gestiones_recientes) return true;
+
+            if (!int.TryParse(inactividadTB.Text, out int inactividad)
+                || inactividad != Global.GlobalConfiguration.minutos_inactividad) return true;
 
             if ((VentanaFlotanteCB.IsChecked == true) != Global.GlobalConfiguration.ventana_flotante) return true;
 
@@ -183,6 +190,57 @@ namespace ContadorAsesoria.Views.Configuracion
             SaveConfiguration();
         }
 
+        /// <summary>
+        /// Comprueba las rutas que han cambiado antes de guardarlas. Con un archivo que no vale, el
+        /// programa no volvería a abrirse. Si falla, lo escrito se queda para poder corregirlo.
+        /// </summary>
+        private bool ComprobarRutas()
+        {
+            var config = Global.GlobalConfiguration;
+            var rutas = new[]
+            {
+                (Nombre: "resultados", Nueva: resultadosTB.Text, Actual: config.ruta_archivo_resultados, Error: (Func<string, string?>)ValidadorArchivos.ErrorResultados),
+                (Nombre: "empresas", Nueva: empresasTB.Text, Actual: config.ruta_archivo_empresas, Error: ValidadorArchivos.ErrorEmpresas),
+                (Nombre: "tipos", Nueva: tiposTB.Text, Actual: config.ruta_archivo_tipos, Error: ValidadorArchivos.ErrorTipos)
+            };
+
+            foreach (var ruta in rutas.Where(r => r.Nueva != (r.Actual ?? "")))
+            {
+                string? error;
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(ruta.Nueva))
+                        error = $"Falta la ruta del archivo de {ruta.Nombre}.";
+                    else if (rutas.Any(r => r.Nombre != ruta.Nombre && !string.IsNullOrWhiteSpace(r.Nueva)
+                                            && ValidadorArchivos.MismoArchivo(r.Nueva, ruta.Nueva)))
+                        error = $"El archivo de {ruta.Nombre} no puede ser el mismo que otro de los archivos de datos.";
+                    else if (File.Exists(ruta.Nueva))
+                        error = ruta.Error(ruta.Nueva);
+                    else if (MessageBox.Show($"No existe el archivo de {ruta.Nombre}:\n{ruta.Nueva}\n\n¿Crear uno nuevo, vacío?",
+                                 "Archivo no encontrado", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+                    {
+                        Archivos.EscribirLineas(ruta.Nueva, ruta.Nombre == "resultados" ? new[] { Gestion.Cabecera } : Array.Empty<string>());
+                        error = null;
+                    }
+                    else
+                        return false;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "ComprobarRutas");
+                    error = $"No se puede usar el archivo de {ruta.Nombre}.\n{ex.Message}";
+                }
+
+                if (error != null)
+                {
+                    MessageBox.Show(error + "\n\nNo se ha guardado la configuración.", "Archivo no válido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private void SaveConfiguration()
         {
             if (int.TryParse(gestionesRecientesTB.Text, out int number))
@@ -201,11 +259,21 @@ namespace ContadorAsesoria.Views.Configuracion
                 return;
             }
 
+            if (!int.TryParse(inactividadTB.Text, out int minutosInactividad) || minutosInactividad < 0 || minutosInactividad > MaximoMinutosInactividad)
+            {
+                MessageBox.Show($"Los minutos del aviso de inactividad tienen que ser un número entre 0 y {MaximoMinutosInactividad}. Con 0 no se avisa.");
+                return;
+            }
+
+            if (!ComprobarRutas())
+                return;
+
             Global.GlobalConfiguration.usuario = usuarioTB.Text;
             Global.GlobalConfiguration.ruta_archivo_resultados = resultadosTB.Text;
             Global.GlobalConfiguration.ruta_archivo_empresas = empresasTB.Text;
             Global.GlobalConfiguration.ruta_archivo_tipos = tiposTB.Text;
             Global.GlobalConfiguration.gestiones_recientes = number;
+            Global.GlobalConfiguration.minutos_inactividad = minutosInactividad;
 
             Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked.Value;
 

@@ -20,16 +20,16 @@ namespace ContadorAsesoria.Model
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ContadorAsesoria");
 
         /// <summary>
-        /// Lee las líneas no vacías. Admite que otro programa tenga el archivo abierto.
+        /// Lee las líneas, sin las vacías salvo que se pidan. Admite que otro programa tenga el archivo abierto.
         /// </summary>
-        public static List<string> LeerLineas(string ruta)
+        public static List<string> LeerLineas(string ruta, bool conVacias = false)
         {
             var lineas = new List<string>();
             using var stream = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var lector = new StreamReader(stream, Encoding.UTF8);
             while (lector.ReadLine() is string linea)
             {
-                if (linea.Length > 0)
+                if (conVacias || linea.Length > 0)
                     lineas.Add(linea);
             }
 

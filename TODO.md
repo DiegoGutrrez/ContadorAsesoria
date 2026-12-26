@@ -2,31 +2,9 @@
 
 Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
-## Fiabilidad
-
-- [ ] Si Windows cancela un apagado con una gestión en curso, esta ya se ha guardado pero su ventana sigue abierta:
-      al pulsar Finalizar se guardaría dos veces.
-- [ ] Avisar de olvidos: cronómetro en marcha con el equipo inactivo o suspendido.
-- [ ] Validar los archivos al cambiar sus rutas en Configuración, no solo al arrancar.
-
 ## Funciones
 
-- [ ] Añadir una gestión a mano.
-- [ ] Ver y modificar las pausas de una gestión.
 - [ ] Pasar los datos a SQLite si crece el volumen o se van a compartir entre equipos.
-
-## Interfaz
-
-- [ ] Selector de fecha en Modificar gestión en lugar de texto.
-- [ ] Atajos de teclado: iniciar, pausar, finalizar y guardar.
-- [ ] Que Inicio no cambie el alto de la ventana cada vez que se entra; fijar un alto mínimo según el contenido.
-- [ ] Usar también en Inicio y Datos las listas rápidas (virtualizadas) de Modificar gestión.
-
-## Limpieza
-
-- [ ] Borrar las ventanas sin uso de `Windows/Opciones` y `Tests/Test.cs`.
-- [ ] Quitar el código comentado y los controladores sin uso de `Gestiones`.
-- [ ] Unificar los estilos repetidos de las vistas en `Themes/Theme.xaml`.
 
 ## En otra rama
 
@@ -35,6 +13,8 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Descartado
 
+- Atajos de teclado, que Inicio no cambie el alto de la ventana y listas virtualizadas en Inicio y Datos
+  (diciembre de 2026).
 - Exportar a Excel: `resultados.txt` ya se abre con Excel.
 - Mostrar el total de horas de lo filtrado en Gestiones.
 - Instalador, firma del ejecutable y Microsoft Store: es una aplicación interna y se distribuye copiando

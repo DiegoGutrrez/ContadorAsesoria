@@ -249,19 +249,48 @@ namespace ContadorAsesoria.Model
             return copia;
         }
 
-        /// <summary>
-        /// Cambia las fechas y recalcula el tiempo descontando las pausas. Si las fechas no
-        /// cambian, se respeta el tiempo que midió el cronómetro.
-        /// </summary>
-        public void CambiarFechas(DateTime inicio, DateTime fin)
+        /// <summary>Si las fechas y las pausas son las que ya tiene la gestión.</summary>
+        public bool TieneEstosTiempos(DateTime inicio, DateTime fin, IReadOnlyList<Pausa> pausas) =>
+            inicio == FechaInicio && fin == FechaFin && TieneEstasPausas(pausas);
+
+        private bool TieneEstasPausas(IReadOnlyList<Pausa> pausas) =>
+            pausas.Select(p => (p.FechaInicio, p.FechaFin)).SequenceEqual(Pausas.Select(p => (p.FechaInicio, p.FechaFin)));
+
+        /// <summary>Explica qué tienen de incoherente las fechas y las pausas. Null si están bien.</summary>
+        public static string? ErrorDeTiempos(DateTime inicio, DateTime fin, IReadOnlyList<Pausa> pausas)
         {
-            if (inicio == FechaInicio && fin == FechaFin)
+            if (fin < inicio)
+                return "La fecha de fin no puede ser anterior a la de inicio.";
+
+            Pausa? anterior = null;
+            foreach (var pausa in pausas.OrderBy(p => p.FechaInicio).ThenBy(p => p.FechaFin))
+            {
+                string texto = $"La pausa de {pausa.FechaInicio:HH:mm:ss} a {pausa.FechaFin:HH:mm:ss}";
+                if (pausa.FechaFin < pausa.FechaInicio)
+                    return texto + " termina antes de empezar.";
+                if (pausa.FechaInicio < inicio || pausa.FechaFin > fin)
+                    return texto + " queda fuera de la gestión.";
+                if (anterior != null && pausa.FechaInicio < anterior.FechaFin)
+                    return texto + " se solapa con otra.";
+                anterior = pausa;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Cambia las fechas y las pausas y recalcula el tiempo. Si no cambia nada, se respeta el
+        /// tiempo que midió el cronómetro.
+        /// </summary>
+        public void CambiarTiempos(DateTime inicio, DateTime fin, IReadOnlyList<Pausa> pausas)
+        {
+            if (TieneEstosTiempos(inicio, fin, pausas))
                 return;
 
             TimeSpan descuento = TimeSpan.Zero;
-            if (Pausas.Count > 0)
+            if (pausas.Count > 0)
             {
-                foreach (var pausa in Pausas)
+                foreach (var pausa in pausas)
                 {
                     DateTime desde = pausa.FechaInicio > inicio ? pausa.FechaInicio : inicio;
                     DateTime hasta = pausa.FechaFin < fin ? pausa.FechaFin : fin;
@@ -269,7 +298,7 @@ namespace ContadorAsesoria.Model
                         descuento += hasta - desde;
                 }
             }
-            else if (ParsearTiempo(TiempoTotal) is TimeSpan contado)
+            else if (Pausas.Count == 0 && ParsearTiempo(TiempoTotal) is TimeSpan contado)
             {
                 // Gestiones cuyas pausas borró una versión anterior: la diferencia entre
                 // la duración y el tiempo contado es el tiempo que estuvo en pausa.
@@ -281,6 +310,7 @@ namespace ContadorAsesoria.Model
             TimeSpan total = (fin - inicio) - descuento;
             FechaInicio = inicio;
             FechaFin = fin;
+            Pausas = pausas.ToList();
             TiempoTotal = FormatearTiempo(total > TimeSpan.Zero ? total : TimeSpan.Zero);
         }
 

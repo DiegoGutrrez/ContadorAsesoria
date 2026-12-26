@@ -143,7 +143,7 @@ namespace ContadorAsesoria.UnitTests
         public void Cambiar_fechas_descuenta_las_pausas(string linea, string inicio, string fin, string esperado)
         {
             Assert.True(Gestion.TryParse(linea, out var g));
-            g.CambiarFechas(g.FechaInicio.Date + TimeSpan.Parse(inicio), g.FechaFin.Date + TimeSpan.Parse(fin));
+            g.CambiarTiempos(g.FechaInicio.Date + TimeSpan.Parse(inicio), g.FechaFin.Date + TimeSpan.Parse(fin), g.Pausas);
             Assert.Equal(esperado, g.TiempoTotal);
         }
 
@@ -152,8 +152,59 @@ namespace ContadorAsesoria.UnitTests
         {
             string sinColumnaDePausa = string.Join('\t', ConPausa.Split('\t').Take(10));
             Assert.True(Gestion.TryParse(sinColumnaDePausa, out var g));
-            g.CambiarFechas(g.FechaInicio, g.FechaFin.AddHours(1));
+            g.CambiarTiempos(g.FechaInicio, g.FechaFin.AddHours(1), g.Pausas);
             Assert.Equal("01:50:00", g.TiempoTotal);
+        }
+
+        private static readonly DateTime Dia = new DateTime(2025, 2, 1);
+
+        /// <summary>"09:10-09:20 09:30-09:40"</summary>
+        private static List<Pausa> Pausas(string texto) => texto.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.Split('-'))
+            .Select(p => new Pausa { FechaInicio = Dia + TimeSpan.Parse(p[0]), FechaFin = Dia + TimeSpan.Parse(p[1]) })
+            .ToList();
+
+        [Theory]
+        [InlineData("", "01:00:00")]                         // se quita
+        [InlineData("09:10-09:15", "00:55:00")]              // se acorta
+        [InlineData("09:10-09:20 09:30-09:45", "00:35:00")]  // se añade otra
+        public void Cambiar_las_pausas_recalcula_el_tiempo_y_se_guarda(string pausas, string esperado)
+        {
+            Escribir(ConPausa, SinPausa);
+            var g = Leer()[0].CopiarParaEditar();
+            g.CambiarTiempos(g.FechaInicio, g.FechaFin, Pausas(pausas));
+            g.GuardarCambios(Ruta);
+
+            var guardada = Leer()[0];
+            Assert.Equal(esperado, guardada.TiempoTotal);
+            Assert.True(guardada.TieneEstosTiempos(Dia.AddHours(9), Dia.AddHours(10), Pausas(pausas)));
+            Assert.Equal(SinPausa, Contenido()[2]);
+        }
+
+        [Fact]
+        public void Una_gestion_nueva_calcula_su_tiempo()
+        {
+            var g = new Gestion { Usuario = "ana", Empresa = new Empresa { Nombre = "Uno SL", NIF = "B1" }, Tipo = new Tipo { Nombre = "Fiscal" } };
+            g.CambiarTiempos(Dia.AddHours(9), Dia.AddHours(11), Pausas("09:30-10:00"));
+            g.Agregar(Ruta);
+            Assert.Equal("ana\t1\tUno SL\tB1\tFiscal\tNO\t01-02-2025 09:00:00\t01-02-2025 11:00:00\t01:30:00\t\t01-02-2025 09:30:00 - 01-02-2025 10:00:00", Contenido()[1]);
+        }
+
+        [Theory]
+        [InlineData("09:00", "10:00", "09:00-09:20 09:20-10:00", null)]
+        [InlineData("09:00", "09:00", "", null)]
+        [InlineData("10:00", "09:00", "", "anterior")]
+        [InlineData("09:00", "10:00", "09:20-09:10", "termina antes")]
+        [InlineData("09:00", "10:00", "08:50-09:10", "fuera")]
+        [InlineData("09:00", "10:00", "09:50-10:10", "fuera")]
+        [InlineData("09:00", "10:00", "09:30-09:40 09:10-09:31", "se solapa")]
+        public void Detecta_tiempos_incoherentes(string inicio, string fin, string pausas, string? error)
+        {
+            string? resultado = Gestion.ErrorDeTiempos(Dia + TimeSpan.Parse(inicio), Dia + TimeSpan.Parse(fin), Pausas(pausas));
+            if (error == null)
+                Assert.Null(resultado);
+            else
+                Assert.Contains(error, resultado);
         }
 
         [Fact]

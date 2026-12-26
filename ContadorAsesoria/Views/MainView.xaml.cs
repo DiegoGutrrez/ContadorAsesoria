@@ -1,5 +1,4 @@
 ﻿using ContadorAsesoria.Model;
-using ContadorAsesoria.Tests;
 using ContadorAsesoria.Windows;
 using NLog;
 using System;
@@ -84,7 +83,7 @@ namespace ContadorAsesoria.Views
         {
             FinEvent = null;
             if (g != null)
-                GuardarGestion(g, preguntar: true);
+                GuardarGestion(g);
 
             // Al hacerse visible, la vista vuelve a leer las gestiones recientes.
             Global.mainWindow.Visibility = Visibility.Visible;
@@ -94,7 +93,7 @@ namespace ContadorAsesoria.Views
         /// Guarda una gestión terminada. Si el archivo no se puede escribir (por ejemplo, porque está
         /// abierto en Excel) permite reintentar y, en último caso, la deja en un archivo de rescate.
         /// </summary>
-        public static void GuardarGestion(Gestion g, bool preguntar)
+        public static void GuardarGestion(Gestion g)
         {
             while (true)
             {
@@ -106,7 +105,7 @@ namespace ContadorAsesoria.Views
                 catch (Exception ex)
                 {
                     Logger.Error(ex, "No se pudo guardar la gestión.");
-                    if (!preguntar || MessageBox.Show(
+                    if (MessageBox.Show(
                             "No se ha podido guardar la gestión.\n" + ex.Message +
                             "\n\nSi tiene abierto el archivo de resultados, ciérrelo. ¿Volver a intentarlo?",
                             "Error", MessageBoxButton.YesNo, MessageBoxImage.Error) != MessageBoxResult.Yes)
@@ -119,8 +118,7 @@ namespace ContadorAsesoria.Views
             string rescate = System.IO.Path.Combine(Archivos.CarpetaLocal, "gestiones_sin_guardar.txt");
             System.IO.Directory.CreateDirectory(Archivos.CarpetaLocal);
             System.IO.File.AppendAllText(rescate, g.ALinea() + Environment.NewLine);
-            if (preguntar)
-                MessageBox.Show("La gestión se ha dejado en:\n" + rescate, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("La gestión se ha dejado en:\n" + rescate, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
 
@@ -769,18 +767,6 @@ namespace ContadorAsesoria.Views
 
         }
 
-        private void UserControl_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            /*if (e.NewSize.Width < 1100)
-            {
-                foreach (var col in columnas)
-                {
-                    col.Width = new GridLength( (e.NewSize.Width * 90) / 1280, GridUnitType.Pixel);
-                }
-            }*/
-            
-        }
-
         /// <summary>
         /// Habilita "Iniciar gestión" solo cuando hay una empresa y un tipo resueltos
         /// (seleccionados en la lista, o escritos y coincidentes con uno existente).
@@ -936,7 +922,7 @@ namespace ContadorAsesoria.Views
         /// <summary>Guarda una gestión que se quedó a medias, terminada en su último registro.</summary>
         public void GuardarRecuperada(GestionPendiente pendiente)
         {
-            GuardarGestion(pendiente.Terminar(), preguntar: true);
+            GuardarGestion(pendiente.Terminar());
             pendiente.Borrar();
             RefrescarRecientesYAjustar();
         }
@@ -965,17 +951,5 @@ namespace ContadorAsesoria.Views
 
             return null;
         }
-
-        private void GroupBox_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            //Grid gp = sender as Grid;
-
-            /*if(gp.ActualHeight + 20 < Global.mainWindow.ActualHeight)
-                Global.mainWindow.Height = gp.ActualHeight + 20;*/
-            //Debug.WriteLine(gp.ActualWidth + " - " + gp.ActualHeight);
-            //Debug.WriteLine(gp.ActualHeight);
-        }
-
-        
     }
 }
