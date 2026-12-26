@@ -1,119 +1,136 @@
 ﻿<UserControl x:Class="ContadorAsesoria.Views.Gestiones.Gestiones"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:ContadorAsesoria.Views.Gestiones"
-             mc:Ignorable="d"
-             d:DesignHeight="680" d:DesignWidth="1280" Background="{StaticResource AppBgBrush}"
+             xmlns:c="clr-namespace:ContadorAsesoria.Components"
              PreviewMouseDown="Gestiones_PreviewMouseDown">
 
     <UserControl.Resources>
-        <ControlTemplate x:Key="ComboToggleButton"
-                         TargetType="{x:Type ToggleButton}">
-            <Border Background="Transparent">
-                <Path HorizontalAlignment="Center"
-                      VerticalAlignment="Center"
-                      Data="M 0 0 L 4 4 L 8 0"
-                      Stroke="#555"
-                      StrokeThickness="1.5"/>
-            </Border>
-        </ControlTemplate>
+        <Style x:Key="FiltroEtiquetaStyle" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource EtiquetaStyle}">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
 
-        <Style x:Key="RoundedComboBox"
-               TargetType="{x:Type ComboBox}">
-            <Setter Property="Template">
+        <Style x:Key="EnlaceStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource PlanoButtonStyle}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="6,0"/>
+        </Style>
+
+        <Style x:Key="CabeceraStyle" TargetType="{x:Type Label}">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <!-- Sin relleno a la derecha: el indicador de orden tiene que caber con el ancho mínimo. -->
+            <Setter Property="Padding" Value="12,0,0,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="FocoFilaStyle">
+            <Setter Property="Control.Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ComboBox}">
-                        <Grid>
-                            <Border x:Name="Bd"
-                                    CornerRadius="7"
-                                    BorderBrush="Gray"
-                                    BorderThickness="1"
-                                    Background="White"/>
-
-                            <Grid Margin="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="22"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBox x:Name="PART_EditableTextBox"
-                                         Grid.Column="0"
-                                         Margin="6,0,0,0"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         VerticalContentAlignment="Center"
-                                         IsReadOnly="{Binding IsReadOnly,
-                                             RelativeSource={RelativeSource TemplatedParent}}"/>
-
-                                <ToggleButton Grid.Column="1"
-                                              Template="{StaticResource ComboToggleButton}"
-                                              Focusable="False"
-                                              ClickMode="Press"
-                                              IsChecked="{Binding IsDropDownOpen,
-                                                  Mode=TwoWay,
-                                                  RelativeSource={RelativeSource TemplatedParent}}"/>
-                            </Grid>
-
-                            <Popup x:Name="PART_Popup"
-                                   Placement="Bottom"
-                                   IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Border MinWidth="{Binding ActualWidth,
-                                                           ElementName=Bd}"
-                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
-                                        Margin="0,2,0,0"
-                                        Background="White"
-                                        BorderBrush="Gray"
-                                        BorderThickness="1"
-                                        CornerRadius="7">
-                                    <ScrollViewer>
-                                        <ItemsPresenter/>
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
+                    <ControlTemplate>
+                        <Rectangle Margin="1" RadiusX="4" RadiusY="4" Stroke="{StaticResource FocoBrush}" StrokeThickness="3"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Cada gestión de la tabla: se abre con un clic o con el teclado. -->
+        <Style x:Key="FilaStyle" TargetType="{x:Type Button}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoFilaStyle}"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource LineaSuaveBrush}" BorderThickness="0,0,0,1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PaginaButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
     </UserControl.Resources>
 
-    <Grid>
-
-        <Grid x:Name="mainGrid" Margin="20" Focusable="True" KeyboardNavigation.IsTabStop="False">
+    <!-- La tabla ocupa el alto que sobra. En ventanas bajas no baja del mínimo y sale la barra de la página. -->
+    <ScrollViewer x:Name="PaginaScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
+                  VerticalScrollBarVisibility="Auto" SizeChanged="Pagina_SizeChanged">
+        <Grid x:Name="mainGrid" Margin="32,24" Focusable="True" FocusVisualStyle="{x:Null}" KeyboardNavigation.IsTabStop="False">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition/>
-                <RowDefinition Height="65"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Filtros, todos en una fila -->
-            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,12" Margin="0,0,0,14">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" MinWidth="90"/>
-                        <ColumnDefinition Width="1.4*" MinWidth="80"/>
-                        <ColumnDefinition Width="135"/>
-                        <ColumnDefinition Width="132"/>
-                        <ColumnDefinition Width="132"/>
-                        <ColumnDefinition Width="95"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="Empresa" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <TextBox x:Name="FiltroEmpresaTB" Style="{StaticResource FilterTextBoxStyle}" Padding="6,0" ToolTip="Nombre o NIF" TextChanged="FiltroEmpresa_TextChanged"/>
+            <StackPanel x:Name="ArribaPanel" SizeChanged="Pagina_SizeChanged">
+                <DockPanel>
+                    <Button x:Name="AñadirBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Margin="24,0,0,0" Click="Añadir_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icono Datos="{StaticResource IconoMas}" Trazo="True" Width="18" Height="18"/>
+                            <TextBlock Text="Añadir gestión" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="Gestiones" Style="{StaticResource TituloStyle}"/>
+                </DockPanel>
+
+                <Border x:Name="IlegiblesPanel" Background="#FFF1CC" CornerRadius="10" Padding="16,8,8,8" Margin="0,14,0,0" Visibility="Collapsed">
+                    <StackPanel>
+                        <DockPanel>
+                            <Grid Width="26" Height="26" Margin="0,0,12,0">
+                                <Ellipse Fill="{StaticResource PausaBrush}"/>
+                                <c:Icono Datos="{StaticResource IconoAviso}" Trazo="True" Width="26" Height="26"/>
+                            </Grid>
+                            <Button x:Name="CerrarIlegiblesBtn" DockPanel.Dock="Right" Style="{StaticResource ClearTextButtonStyle}" Focusable="True" Width="44" Height="44"
+                                    Foreground="{StaticResource TextBrush}" ToolTip="Cerrar" AutomationProperties.Name="Cerrar aviso" Click="CerrarIlegiblesBtn_Click">
+                                <c:Icono Datos="{StaticResource IconoQuitar}" Trazo="True" Width="18" Height="18"/>
+                            </Button>
+                            <Button x:Name="VerIlegiblesBtn" DockPanel.Dock="Right" Style="{StaticResource EnlaceStyle}" Click="VerIlegiblesBtn_Click"/>
+                            <TextBlock x:Name="IlegiblesText" FontSize="16" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ItemsControl x:Name="IlegiblesLista" Focusable="False" Margin="38,2,8,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Mode=OneTime}" ToolTip="{Binding Mode=OneTime}" FontSize="15" Margin="0,2" TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="Tipo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="FiltroTipoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="Filtro_SelectionChanged"/>
+                </Border>
+            </StackPanel>
+
+            <Border x:Name="FiltrosPanel" Grid.Row="1" Style="{StaticResource PanelStyle}" Padding="16" Margin="0,14,0,26"
+                    SizeChanged="Pagina_SizeChanged">
+                <c:PanelFlexible EspacioHorizontal="12" EspacioVertical="12">
+                    <StackPanel c:PanelFlexible.Base="200" c:PanelFlexible.Crece="2">
+                        <TextBlock Text="Empresa" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <c:CampoTexto x:Name="FiltroEmpresaTB" Pista="Nombre o NIF" FontSize="16" Height="44"
+                                      AutomationProperties.Name="Empresa" TextChanged="FiltroEmpresa_TextChanged"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="Periodo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="FiltroPeriodoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="FiltroPeriodo_SelectionChanged">
+                    <StackPanel c:PanelFlexible.Base="140" c:PanelFlexible.Crece="1.3">
+                        <TextBlock Text="Tipo" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <ComboBox x:Name="FiltroTipoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0"
+                                  AutomationProperties.Name="Tipo" SelectionChanged="Filtro_SelectionChanged"/>
+                    </StackPanel>
+                    <StackPanel c:PanelFlexible.Base="140" c:PanelFlexible.Crece="1.2">
+                        <TextBlock Text="Periodo" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <ComboBox x:Name="FiltroPeriodoCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0"
+                                  AutomationProperties.Name="Periodo" SelectionChanged="FiltroPeriodo_SelectionChanged">
                             <ComboBoxItem Content="Todo"/>
                             <ComboBoxItem Content="Hoy"/>
                             <ComboBoxItem Content="Esta semana"/>
@@ -124,122 +141,87 @@
                             <ComboBoxItem Content="Otras fechas" Visibility="Collapsed"/>
                         </ComboBox>
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                        <TextBlock Text="Desde" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <DatePicker x:Name="FiltroDesdeDP" Style="{StaticResource FilterDatePickerStyle}" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
+                    <StackPanel c:PanelFlexible.Base="130" c:PanelFlexible.Crece="1">
+                        <TextBlock Text="Desde" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <DatePicker x:Name="FiltroDesdeDP" Style="{StaticResource FilterDatePickerStyle}"
+                                    AutomationProperties.Name="Desde" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                        <TextBlock Text="Hasta" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <DatePicker x:Name="FiltroHastaDP" Style="{StaticResource FilterDatePickerStyle}" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
+                    <StackPanel c:PanelFlexible.Base="130" c:PanelFlexible.Crece="1">
+                        <TextBlock Text="Hasta" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <DatePicker x:Name="FiltroHastaDP" Style="{StaticResource FilterDatePickerStyle}"
+                                    AutomationProperties.Name="Hasta" SelectedDateChanged="FiltroFecha_SelectedDateChanged"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="5" Margin="0,0,10,0">
-                        <TextBlock Text="Cobrable" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="FiltroCobrarCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0" SelectionChanged="Filtro_SelectionChanged">
+                    <StackPanel c:PanelFlexible.Base="100" c:PanelFlexible.Crece="0.8">
+                        <TextBlock Text="Cobrable" Style="{StaticResource FiltroEtiquetaStyle}"/>
+                        <ComboBox x:Name="FiltroCobrarCB" Style="{StaticResource FilterComboBoxStyle}" SelectedIndex="0"
+                                  AutomationProperties.Name="Cobrable" SelectionChanged="Filtro_SelectionChanged">
                             <ComboBoxItem Content="Todas"/>
                             <ComboBoxItem Content="Sí"/>
                             <ComboBoxItem Content="No"/>
                         </ComboBox>
                     </StackPanel>
-                    <Button x:Name="LimpiarFiltrosBtn" Grid.Column="6" Content="Limpiar filtros" VerticalAlignment="Bottom" IsEnabled="False"
-                            Height="38" MinWidth="0" FontSize="14" Padding="14,0" Style="{StaticResource SecondaryButtonStyle}"
-                            Click="LimpiarFiltros_Click"/>
-                </Grid>
+                    <Button x:Name="LimpiarFiltrosBtn" Content="Limpiar filtros" Style="{StaticResource EnlaceStyle}"
+                            VerticalAlignment="Bottom" IsEnabled="False" Click="LimpiarFiltros_Click"/>
+                </c:PanelFlexible>
             </Border>
 
-            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16,12">
+            <Grid x:Name="gestionesGrid" Grid.Row="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
 
-                <Grid x:Name="gestionesGrid" Margin="5">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto"/>
-                        <RowDefinition Height="3"/>
-                        <RowDefinition/>
-                    </Grid.RowDefinitions>
-
-                    <!-- Cabecera fija: no participa en el scroll vertical. Solo se
-                         desplaza en horizontal, sincronizada con las filas desde
-                         FilasScrollViewer_ScrollChanged.
-                         El margen derecho (17 = ancho real de la barra vertical) hace que el
-                         viewport de la cabecera coincida con el de las filas. -->
-                    <ScrollViewer x:Name="CabeceraScrollViewer"
-                                  Margin="0,0,17,0"
-                                  Padding="10"
-                                  HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Disabled"
-                                  Focusable="False"
-                                  Style="{StaticResource ThinScrollViewerStyle}">
-                            <Grid x:Name="cabeceraGrid" Height="40" Loaded="GridGestionesLoaded" MinWidth="{Binding ActualWidth, ElementName=GestionesStackPanel}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="300"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="125"/>
-                                <ColumnDefinition Width="125"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition MinWidth="120"/>
-                            </Grid.ColumnDefinitions>
-
-                            <Label Grid.Column="0" Tag="0" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Nombre empresa</Label>
-
-                            <Label Grid.Column="1" Tag="1" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">NIF</Label>
-
-                            <Label Grid.Column="2" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Tipo</Label>
-
-                            <Label Grid.Column="3" Tag="3" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Fecha inicio</Label>
-
-                            <Label Grid.Column="4" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Fecha fin</Label>
-
-                            <Label Grid.Column="5" Tag="5" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Tiempo total</Label>
-
-                            <Label Grid.Column="6" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Cobrable</Label>
-
-                            <Label Grid.Column="7" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}">Comentario</Label>
-
+                <!-- Cabecera fija: no participa en el desplazamiento vertical. El horizontal lo copia de las
+                     filas en FilasScrollViewer_ScrollChanged. -->
+                <ScrollViewer x:Name="CabeceraScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <Border BorderBrush="{StaticResource TextBrush}" BorderThickness="0,0,0,2" HorizontalAlignment="Left">
+                        <Grid x:Name="cabeceraGrid" Height="38" Loaded="GridGestionesLoaded">
+                            <Label Grid.Column="0" Tag="0" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Style="{StaticResource CabeceraStyle}" Content="Nombre empresa"/>
+                            <Label Grid.Column="1" Tag="1" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Style="{StaticResource CabeceraStyle}" Content="NIF"/>
+                            <Label Grid.Column="2" Style="{StaticResource CabeceraStyle}" Content="Tipo"/>
+                            <Label Grid.Column="3" Tag="3" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Style="{StaticResource CabeceraStyle}" Content="Fecha inicio"/>
+                            <Label Grid.Column="4" Style="{StaticResource CabeceraStyle}" Content="Fecha fin"/>
+                            <!-- Con el indicador de orden no cabe en su columna: usa el hueco que deja "Fecha fin". -->
+                            <Label Grid.Column="5" Tag="5" MouseDown="OrdenarColumna_MouseDown" Cursor="Hand" Style="{StaticResource CabeceraStyle}" Content="Tiempo total"
+                                   Margin="-12,0,0,0" Padding="0,0,12,0" HorizontalContentAlignment="Right"/>
+                            <Label Grid.Column="6" Style="{StaticResource CabeceraStyle}" Content="Cobrable" Padding="0" HorizontalContentAlignment="Center"/>
+                            <Label Grid.Column="7" Style="{StaticResource CabeceraStyle}" Content="Comentario"/>
                         </Grid>
-                    </ScrollViewer>
+                    </Border>
+                </ScrollViewer>
 
-                    <Rectangle Grid.Row="1" Fill="{StaticResource CardBorderBrush}" />
-                    <!-- Barra vertical siempre Visible: es "chrome" del ScrollViewer, así que
-                         queda pegada al borde derecho de la tarjeta (no al final del contenido).
-                         El desplazamiento horizontal se replica en la cabecera desde
-                         FilasScrollViewer_ScrollChanged. -->
-                    <ScrollViewer Grid.Row="2" x:Name="FilasScrollViewer" Padding="10" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Auto" Visibility="Visible" Style="{StaticResource ThinScrollViewerStyle}" ScrollChanged="FilasScrollViewer_ScrollChanged">
+                <ScrollViewer x:Name="FilasScrollViewer" Grid.Row="1" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                              ScrollChanged="FilasScrollViewer_ScrollChanged">
+                    <StackPanel x:Name="GestionesStackPanel" HorizontalAlignment="Left" Typography.NumeralAlignment="Tabular"/>
+                </ScrollViewer>
 
-                        <StackPanel Grid.Row="2" x:Name="GestionesStackPanel" Margin="0"/>
-                    </ScrollViewer>
+                <TextBlock x:Name="SinResultadosText" Grid.Row="1" Text="No hay gestiones con estos filtros." Visibility="Collapsed"
+                           FontSize="16" Margin="12,14" TextWrapping="Wrap" VerticalAlignment="Top"/>
+            </Grid>
 
-                    <TextBlock x:Name="SinResultadosText" Grid.Row="2" Text="No hay gestiones con estos filtros." Visibility="Collapsed"
-                               FontSize="14" Foreground="{StaticResource MutedBrush}" Margin="24,20,0,0"/>
-                </Grid>
-
-            </Border>
-
-            <DockPanel Grid.Row="2" Margin="0,12,0,0">
-                <Button x:Name="AñadirBtn" DockPanel.Dock="Right" Content="Añadir gestión" VerticalAlignment="Center" Margin="12,0,0,0"
-                        Style="{StaticResource PrimaryButtonStyle}" Click="Añadir_Click"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Button Content="Anterior" Click="PaginaAnterior_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>
-                    <TextBlock x:Name="PaginaTextBlock" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource MutedBrush}"/>
-                    <Button Content="Siguiente" Click="PaginaSiguiente_Click" Margin="4,0" Style="{StaticResource PagerButtonStyle}"/>
-                    <TextBlock Text="Elementos por página:" VerticalAlignment="Center" Margin="18,0,6,0" Foreground="{StaticResource MutedBrush}"/>
-                    <ComboBox x:Name="TamañoPaginaComboBox"
-                              Width="75"
-                              Height="28"
-                  Style="{StaticResource RoundedComboBox}"
-                  IsEditable="True"
-                  IsTextSearchEnabled="False"
-                  Background="Transparent"
-                  VerticalContentAlignment="Center"
-                  SelectionChanged="TamañoPaginaComboBox_SelectionChanged"
-                  LostFocus="TamañoPaginaComboBox_LostFocus"
-                  PreviewKeyDown="TamañoPaginaComboBox_PreviewKeyDown">
-                            <ComboBoxItem Content="25" Tag="25"/>
-                            <ComboBoxItem Content="50" Tag="50"/>
-                            <ComboBoxItem Content="100" Tag="100"/>
-                            <ComboBoxItem Content="250" Tag="250"/>
+            <!-- Al no caber en una línea, el tamaño de página baja a la siguiente. -->
+            <WrapPanel x:Name="Paginador" Grid.Row="3" HorizontalAlignment="Center" Margin="0,16,0,-12" SizeChanged="Pagina_SizeChanged">
+                <StackPanel Orientation="Horizontal" Margin="16,0,16,12">
+                    <Button Content="Anterior" Style="{StaticResource PaginaButtonStyle}" Click="PaginaAnterior_Click"/>
+                    <TextBlock x:Name="PaginaTextBlock" FontSize="16" VerticalAlignment="Center" Margin="12,0"/>
+                    <Button Content="Siguiente" Style="{StaticResource PaginaButtonStyle}" Click="PaginaSiguiente_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="16,0,16,12">
+                    <TextBlock Text="Elementos por página" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <ComboBox x:Name="TamañoPaginaComboBox" Style="{StaticResource FilterComboBoxStyle}" MinWidth="68"
+                              IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="Elementos por página"
+                              SelectionChanged="TamañoPaginaComboBox_SelectionChanged"
+                              LostFocus="TamañoPaginaComboBox_LostFocus"
+                              PreviewKeyDown="TamañoPaginaComboBox_PreviewKeyDown">
+                        <ComboBoxItem Content="25" Tag="25"/>
+                        <ComboBoxItem Content="50" Tag="50"/>
+                        <ComboBoxItem Content="100" Tag="100"/>
+                        <ComboBoxItem Content="250" Tag="250"/>
                     </ComboBox>
                 </StackPanel>
-            </DockPanel>
+            </WrapPanel>
         </Grid>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

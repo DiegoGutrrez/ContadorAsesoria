@@ -1,0 +1,71 @@
+<UserControl x:Class="ContadorAsesoria.Components.ReglaTiempos"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ContadorAsesoria.Components"
+             Focusable="False">
+    <UserControl.Resources>
+        <!-- Punto que se arrastra. La zona sensible es más ancha que lo que se ve. -->
+        <Style x:Key="AsaStyle" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="IsTabStop" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoStyle}"/>
+            <Setter Property="Height" Value="60"/>
+            <Setter Property="Cursor" Value="SizeWE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <!-- El relleno compensa una zona sensible que no esté centrada. -->
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <Canvas Width="0" HorizontalAlignment="Left">
+                                <Border x:Name="Barra" Canvas.Left="-4" Width="8" Height="60" CornerRadius="4" Background="{StaticResource TextBrush}"/>
+                            </Canvas>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Barra" Property="Width" Value="12"/>
+                                <Setter TargetName="Barra" Property="Canvas.Left" Value="-6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <DockPanel x:Name="CabeceraPanel" Margin="0,0,0,12" Visibility="Collapsed">
+            <TextBlock DockPanel.Dock="Right" FontSize="17" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular">
+                <Run Text="Tiempo total"/>
+                <Run x:Name="TotalRun" FontSize="24" FontWeight="ExtraBold"/>
+            </TextBlock>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Horario" Style="{StaticResource EtiquetaStyle}" VerticalAlignment="Center" Margin="0,0,24,0"/>
+                <TextBlock Text="Día" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <DatePicker x:Name="DiaDP" Style="{StaticResource FilterDatePickerStyle}" FontSize="17" FontWeight="Bold" Width="146"
+                            AutomationProperties.Name="Día" SelectedDateChanged="DiaDP_SelectedDateChanged"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid x:Name="Lienzo" Height="88" Margin="16,14,16,0" SizeChanged="Lienzo_SizeChanged">
+            <Canvas x:Name="MarcasCanvas" IsHitTestVisible="False"/>
+            <Canvas x:Name="TramosCanvas" IsHitTestVisible="False"/>
+            <Canvas x:Name="AsasCanvas"/>
+            <Canvas IsHitTestVisible="False">
+                <Border x:Name="Globo" Canvas.Top="-39" Background="{StaticResource TextBrush}" CornerRadius="6" Padding="10,4" Visibility="Collapsed">
+                    <TextBlock x:Name="GloboText" Foreground="White" FontSize="18" FontWeight="Bold" Typography.NumeralAlignment="Tabular"/>
+                </Border>
+            </Canvas>
+            <TextBlock x:Name="AvisoText" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,20,0,0"
+                       IsHitTestVisible="False" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed"/>
+        </Grid>
+
+        <c:PanelFlexible Separar="True" EspacioHorizontal="12" EspacioVertical="12" Margin="0,12,0,0">
+            <c:PanelFlexible x:Name="CamposPanel" EspacioHorizontal="24" EspacioVertical="10"/>
+            <ContentPresenter x:Name="PiePresenter"/>
+        </c:PanelFlexible>
+
+        <TextBlock x:Name="ErrorText" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource DangerDarkBrush}" Margin="0,10,0,0"
+                   TextWrapping="Wrap" Visibility="Collapsed"/>
+    </StackPanel>
+</UserControl>

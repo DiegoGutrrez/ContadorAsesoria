@@ -1,9 +1,12 @@
-﻿using ContadorAsesoria.Model;
+﻿using ContadorAsesoria.Components;
+using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
 using ContadorAsesoria.Views.Configuracion;
 using ContadorAsesoria.Views.Datos;
 using ContadorAsesoria.Views.Gestiones;
+using ContadorAsesoria.Views.Seguimiento;
 using ContadorAsesoria.Windows;
+using ContadorAsesoria.Windows.Utils;
 using Newtonsoft.Json;
 using NLog;
 using System;
@@ -44,6 +47,7 @@ namespace ContadorAsesoria
         private Gestiones? gestionUserControl;
         private ConfiguracionUserControl? configuracionUserControl;
         private DatosView? datosView;
+        private SeguimientoView? seguimientoView;
         private UIElement? _vistaActual;
 
         /// <summary>La configuración o los datos no son válidos y no se debe abrir la ventana.</summary>
@@ -62,6 +66,9 @@ namespace ContadorAsesoria
         public delegate void DatosHandler(object sender, RoutedEventArgs e);
         public static DatosHandler? DatosEvent;
 
+        public delegate void SeguimientoHandler(object sender, RoutedEventArgs e);
+        public static SeguimientoHandler? SeguimientoEvent;
+
 
         public MainWindow()
         {
@@ -79,10 +86,13 @@ namespace ContadorAsesoria
                 if (ArranqueCancelado)
                     return;
 
-                GestionesEvent += GestionesMenuItem_Click;
-                InicioEvent += Inicio_Click;
-                ConfiguracionEvent += ConfiguracionMenuItem_Click;
-                DatosEvent += DatosMenuItem_Click;
+                // Asignación, no "+=": son estáticos y solo atiende la última ventana.
+                GestionesEvent = GestionesMenuItem_Click;
+                InicioEvent = Inicio_Click;
+                ConfiguracionEvent = ConfiguracionMenuItem_Click;
+                DatosEvent = DatosMenuItem_Click;
+                SeguimientoEvent = SeguimientoMenuItem_Click;
+                Zoom.Cambiado = Zoom_Cambiado;
 
                 InitializeComponent();
 
@@ -93,7 +103,7 @@ namespace ContadorAsesoria
             {
                 Logger.Error("MainWindow contructor: " + ex.Message + "\n" + ex.StackTrace);
                 ArranqueCancelado = true;
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("El programa no se puede abrir", ex, boton: "Cerrar");
             }
             
         }
@@ -114,7 +124,7 @@ namespace ContadorAsesoria
                     }
 
                     var ventana = new RecuperarGestion(pendiente) { Owner = this };
-                    ventana.ShowDialog();
+                    Mensaje.MostrarConVelo(ventana);
                     switch (ventana.Decision)
                     {
                         case RecuperarGestion.Opcion.Continuar:
@@ -136,7 +146,7 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error(ex, "RecuperarGestiones");
-                MessageBox.Show("No se ha podido recuperar la gestión en curso.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido recuperar la gestión en curso", ex);
             }
         }
 
@@ -151,7 +161,22 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("DatosMenuItem_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
+            }
+        }
+
+        private void SeguimientoMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                seguimientoView ??= new SeguimientoView();
+                MostrarVista(seguimientoView);
+                this.MinWidth = 0;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("SeguimientoMenuItem_Click: " + ex.Message + "\n" + ex.StackTrace);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
         }
 
@@ -166,7 +191,7 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("MostrarModificarGestion: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
         }
 
@@ -181,7 +206,7 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("VolverAGestiones: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
         }
 
@@ -192,12 +217,12 @@ namespace ContadorAsesoria
                 configuracionUserControl ??= new ConfiguracionUserControl();
                 MostrarVista(configuracionUserControl);
 
-                this.MinWidth = 650;
+                AjustarAnchoMinimo();
             }
             catch (Exception ex)
             {
                 Logger.Error("ConfiguracionMenuItem_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
             
         }
@@ -213,7 +238,7 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("GestionesMenuItem_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
             
         }
@@ -229,13 +254,32 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("Inicio_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido abrir la pantalla", ex);
             }
             
         }
 
+        /// <summary>Configuración no se puede estrechar más de lo que necesitan sus campos.</summary>
+        private void AjustarAnchoMinimo() => MinWidth = Math.Min(650 * Zoom.Escala, SystemParameters.WorkArea.Width);
+
+        private void Zoom_Cambiado()
+        {
+            configuracionUserControl?.MostrarZoom();
+            if (_vistaActual == configuracionUserControl)
+                AjustarAnchoMinimo();
+
+            if (_vistaActual == mainView && mainView != null)
+            {
+                UpdateLayout();
+                mainView.AjustarAlturaVentana();
+            }
+        }
+
         private void MostrarVista(UIElement vista)
         {
+            if (vista == _vistaActual)
+                return;
+
             Grid.SetRow(vista, 1);
             if (_vistaActual != null)
                 MainWindowGrid.Children.Remove(_vistaActual);
@@ -261,12 +305,13 @@ namespace ContadorAsesoria
                     throw new Exception("El parámetro de configuración 'fontSize' no es un número válido.");
                 }
 
-                System.Windows.Application.Current.Resources.Add("ControlFontSizeHeader", (fontSize / 100.0) * 13);
+                Zoom.Aplicar(fontSize);
             }
             catch (Exception ex)
             {
                 Logger.Error("LoadConfiguration: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Error al cargar la configuración.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("El programa no se puede abrir", ex,
+                    "La configuración (appsettings.json) no se puede leer. Corríjala y vuelva a abrir el programa.", "Cerrar");
                 ArranqueCancelado = true;
             }
             
@@ -318,7 +363,7 @@ namespace ContadorAsesoria
                 if(Global.GlobalConfiguration.ruta_archivo_empresas == "" || Global.GlobalConfiguration.ruta_archivo_empresas == null ||
                    Global.GlobalConfiguration.ruta_archivo_tipos == "" || Global.GlobalConfiguration.ruta_archivo_tipos == null)
                 {
-                    MessageBox.Show("Hay al menos una ruta de la configuración que no se ha especificado.");
+                    Mensaje.Mostrar("Falta la ruta del archivo de empresas o del de tipos", "Escríbala en Configuración.");
                     return;
                 }
 
@@ -329,13 +374,14 @@ namespace ContadorAsesoria
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_empresas))
                 {
-                    MessageBox.Show("No se han encontrado los datos de las empresas.", "Archivo no encontrado", MessageBoxButton.OK);
+                    Mensaje.Mostrar("No se encuentra el archivo de empresas", "Compruebe la ruta en Configuración.", ruta: Global.GlobalConfiguration.ruta_archivo_empresas);
                 }
                 else
                 {
                     if (ValidadorArchivos.ErrorEmpresas(Global.GlobalConfiguration.ruta_archivo_empresas) is string error)
                     {
-                        MessageBox.Show(error);
+                        Mensaje.Mostrar("El programa no se puede abrir", error + " Corríjalo y vuelva a abrir el programa.",
+                            ruta: Global.GlobalConfiguration.ruta_archivo_empresas, si: "Cerrar");
                         ArranqueCancelado = true;
                         return;
                     }
@@ -345,13 +391,14 @@ namespace ContadorAsesoria
 
                 if (!File.Exists(Global.GlobalConfiguration.ruta_archivo_tipos))
                 {
-                    MessageBox.Show("No se han encontrado los datos de los tipos.", "Archivo no encontrado", MessageBoxButton.OK);
+                    Mensaje.Mostrar("No se encuentra el archivo de tipos", "Compruebe la ruta en Configuración.", ruta: Global.GlobalConfiguration.ruta_archivo_tipos);
                 }
                 else
                 {
                     if (ValidadorArchivos.ErrorTipos(Global.GlobalConfiguration.ruta_archivo_tipos) is string error)
                     {
-                        MessageBox.Show(error);
+                        Mensaje.Mostrar("El programa no se puede abrir", error + " Corríjalo y vuelva a abrir el programa.",
+                            ruta: Global.GlobalConfiguration.ruta_archivo_tipos, si: "Cerrar");
                         ArranqueCancelado = true;
                         return;
                     }
@@ -362,7 +409,7 @@ namespace ContadorAsesoria
             catch (Exception ex)
             {
                 Logger.Error("ComprobarYCargarArchivos: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Error al comprobar los archivos de tipos y empresas\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se han podido comprobar los archivos de datos", ex);
             }
 
             

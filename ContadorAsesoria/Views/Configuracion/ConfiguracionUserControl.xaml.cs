@@ -1,53 +1,69 @@
+﻿using ContadorAsesoria.Windows.Utils;
+using ContadorAsesoria.Components;
 using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
+using Newtonsoft.Json;
+using NLog;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using System.Windows.Forms;
-using Microsoft.Win32;
 using System.IO;
-using System.Windows.Media.Media3D;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.Window;
-using Newtonsoft.Json;
-using System.Diagnostics;
-using MessageBox = System.Windows.MessageBox;
-using NLog;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace ContadorAsesoria.Views.Configuracion
 {
-    /// <summary>
-    /// Interaction logic for Configuracion.xaml
-    /// </summary>
-    public partial class ConfiguracionUserControl : System.Windows.Controls.UserControl
+    public partial class ConfiguracionUserControl : UserControl
     {
-
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
         /// <summary>Un día.</summary>
         private const int MaximoMinutosInactividad = 1440;
 
+        private const int MaximoRecientes = 10;
+
         /// <summary>Evita marcar cambios mientras se cargan los valores en los controles.</summary>
         private bool _cargando = false;
 
+        /// <summary>Cada opción está en la posición del número que se guarda.</summary>
+        private readonly RadioButton[] _tamaños;
+        private readonly RadioButton[] _posiciones;
+
+        /// <summary>El texto de error de cada campo, en el orden en que se ven.</summary>
+        private readonly Dictionary<TextBox, TextBlock> _errores;
 
         public ConfiguracionUserControl()
         {
             InitializeComponent();
 
-            versionTB.Text = typeof(App).Assembly.GetName().Version?.ToString(3);
+            _tamaños = tamañosGrid.Children.OfType<RadioButton>().ToArray();
+            _posiciones = posicionesGrid.Children.OfType<RadioButton>().ToArray();
+            _errores = new Dictionary<TextBox, TextBlock>
+            {
+                [resultadosTB] = resultadosError,
+                [empresasTB] = empresasError,
+                [tiposTB] = tiposError,
+                [gestionesRecientesTB] = gestionesRecientesError,
+                [inactividadTB] = inactividadError
+            };
+            versionTB.Text = "Versión " + typeof(App).Assembly.GetName().Version?.ToString(3);
             CargarConfiguración();
+            MostrarZoom();
         }
+
+        /// <summary>El tamaño de la interfaz se aplica y se guarda al momento, sin pasar por Guardar.</summary>
+        public void MostrarZoom()
+        {
+            zoomText.Text = $"{Zoom.Porcentaje} %";
+            reducirBtn.IsEnabled = Zoom.SePuedeReducir;
+            aumentarBtn.IsEnabled = Zoom.SePuedeAumentar;
+        }
+
+        private void reducirBtn_Click(object sender, RoutedEventArgs e) => Zoom.Reducir();
+
+        private void aumentarBtn_Click(object sender, RoutedEventArgs e) => Zoom.Aumentar();
 
         private void CargarConfiguración()
         {
@@ -61,30 +77,41 @@ namespace ContadorAsesoria.Views.Configuracion
                 gestionesRecientesTB.Text = Global.GlobalConfiguration.gestiones_recientes.ToString();
                 inactividadTB.Text = Global.GlobalConfiguration.minutos_inactividad.ToString();
 
-                if (Global.GlobalConfiguration.ventana_flotante)
-                {
-                    PosicionCB.IsEnabled = true;
-                    PosicionCB.Foreground = Brushes.Black;
-                    PosicionTB.Foreground = Brushes.Black;
-                }
-                else
-                {
-                    PosicionCB.IsEnabled = false;
-                    PosicionCB.Foreground = Brushes.LightGray;
-                    PosicionTB.Foreground = Brushes.LightGray;
-                }
-
-
                 VentanaFlotanteCB.IsChecked = Global.GlobalConfiguration.ventana_flotante;
-                TamañoCB.SelectedIndex = Global.GlobalConfiguration.tamaño_gestion_en_curso;
-                PosicionCB.SelectedIndex = Global.GlobalConfiguration.posicion_gestion_en_curso;
+                Marcar(_tamaños, Global.GlobalConfiguration.tamaño_gestion_en_curso);
+                Marcar(_posiciones, Global.GlobalConfiguration.posicion_gestion_en_curso);
             }
             finally
             {
                 _cargando = false;
             }
 
+            foreach (var campo in _errores.Keys)
+                MostrarError(campo, null);
+
+            ActualizarDibujo();
             ActualizarBotones();
+        }
+
+        /// <summary>Con un valor fuera de rango en el archivo no queda marcada ninguna.</summary>
+        private static void Marcar(RadioButton[] opciones, int valor)
+        {
+            for (int i = 0; i < opciones.Length; i++)
+                opciones[i].IsChecked = i == valor;
+        }
+
+        /// <summary>El número de la opción marcada, o -1.</summary>
+        private static int Elegida(RadioButton[] opciones) => Array.FindIndex(opciones, o => o.IsChecked == true);
+
+        /// <summary>El título de la posición y el tamaño de la miniatura.</summary>
+        private void ActualizarDibujo()
+        {
+            var (ancho, alto) = Elegida(_tamaños) switch { 0 => (58.0, 26.0), 2 => (112.0, 58.0), _ => (112.0, 26.0) };
+            Resources["AnchoMiniatura"] = ancho;
+            Resources["AltoMiniatura"] = alto;
+
+            int posicion = Elegida(_posiciones);
+            posicionText.Text = posicion < 0 ? "Posición" : "Posición: " + AutomationProperties.GetName(_posiciones[posicion]).ToLower();
         }
 
         /// <summary>Habilita/deshabilita los botones según si hay cambios sin guardar.</summary>
@@ -111,11 +138,11 @@ namespace ContadorAsesoria.Views.Configuracion
 
             if ((VentanaFlotanteCB.IsChecked == true) != Global.GlobalConfiguration.ventana_flotante) return true;
 
-            if (TamañoCB.SelectedItem is ComboBoxItem tamaño
-                && Int16.Parse(tamaño.Tag.ToString()) != Global.GlobalConfiguration.tamaño_gestion_en_curso) return true;
+            int tamaño = Elegida(_tamaños);
+            if (tamaño >= 0 && tamaño != Global.GlobalConfiguration.tamaño_gestion_en_curso) return true;
 
-            if (PosicionCB.SelectedItem is ComboBoxItem posicion
-                && Int16.Parse(posicion.Tag.ToString()) != Global.GlobalConfiguration.posicion_gestion_en_curso) return true;
+            int posicion = Elegida(_posiciones);
+            if (posicion >= 0 && posicion != Global.GlobalConfiguration.posicion_gestion_en_curso) return true;
 
             return false;
         }
@@ -123,6 +150,7 @@ namespace ContadorAsesoria.Views.Configuracion
         private void Campo_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (_cargando) return;
+            MostrarError((TextBox)sender, null);
             ActualizarBotones();
         }
 
@@ -153,20 +181,19 @@ namespace ContadorAsesoria.Views.Configuracion
             }
         }
 
-
         private string AbrirFileDialog(string rutaActual)
         {
-            System.Windows.Forms.OpenFileDialog ofd = new System.Windows.Forms.OpenFileDialog();
+            var ofd = new System.Windows.Forms.OpenFileDialog();
 
             ofd.InitialDirectory = string.IsNullOrWhiteSpace(rutaActual)
                 ? Archivos.CarpetaAplicacion
-                : System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(rutaActual));
+                : Path.GetDirectoryName(Path.GetFullPath(rutaActual));
             // Sin esto el diálogo cambia la carpeta de trabajo y las rutas relativas dejan de valer.
             ofd.RestoreDirectory = true;
             ofd.Filter = "txt files (*.txt)|*.txt|All files (*.*)|*.*";
             ofd.FilterIndex = 2;
 
-            if (ofd.ShowDialog() == DialogResult.OK)
+            if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
                 return ofd.FileName;
             }
@@ -175,9 +202,6 @@ namespace ContadorAsesoria.Views.Configuracion
                 return string.Empty;
             }
         }
-
-
-        
 
         private void restablecerBtn_Click(object sender, RoutedEventArgs e)
         {
@@ -190,105 +214,133 @@ namespace ContadorAsesoria.Views.Configuracion
             SaveConfiguration();
         }
 
+        // ------------------------------------------------------------
+        //  Errores
+        // ------------------------------------------------------------
+
+        /// <summary>Explica el error debajo del campo y lo marca en rojo. Con null lo quita.</summary>
+        private void MostrarError(TextBox campo, string? error)
+        {
+            if (!_errores.TryGetValue(campo, out var texto))
+                return;
+
+            texto.Text = error;
+            texto.Visibility = error != null ? Visibility.Visible : Visibility.Collapsed;
+            if (error != null)
+            {
+                campo.BorderBrush = (Brush)FindResource("DangerBrush");
+                campo.BorderThickness = new Thickness(2);
+            }
+            else
+            {
+                campo.ClearValue(BorderBrushProperty);
+                campo.ClearValue(BorderThicknessProperty);
+            }
+            avisoText.Visibility = HayErrores ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private bool HayErrores => _errores.Values.Any(t => t.Visibility == Visibility.Visible);
+
+        private int LeerNumero(TextBox campo, int maximo)
+        {
+            if (int.TryParse(campo.Text, out int numero) && numero >= 0 && numero <= maximo)
+                return numero;
+
+            MostrarError(campo, $"Escriba un número entre 0 y {maximo}.");
+            return 0;
+        }
+
         /// <summary>
         /// Comprueba las rutas que han cambiado antes de guardarlas. Con un archivo que no vale, el
-        /// programa no volvería a abrirse. Si falla, lo escrito se queda para poder corregirlo.
+        /// programa no volvería a abrirse. Lo escrito se queda para poder corregirlo.
         /// </summary>
-        private bool ComprobarRutas()
+        private void ComprobarRutas()
         {
             var config = Global.GlobalConfiguration;
             var rutas = new[]
             {
-                (Nombre: "resultados", Nueva: resultadosTB.Text, Actual: config.ruta_archivo_resultados, Error: (Func<string, string?>)ValidadorArchivos.ErrorResultados),
-                (Nombre: "empresas", Nueva: empresasTB.Text, Actual: config.ruta_archivo_empresas, Error: ValidadorArchivos.ErrorEmpresas),
-                (Nombre: "tipos", Nueva: tiposTB.Text, Actual: config.ruta_archivo_tipos, Error: ValidadorArchivos.ErrorTipos)
+                (Nombre: "resultados", Campo: resultadosTB, Actual: config.ruta_archivo_resultados, Error: (Func<string, string?>)ValidadorArchivos.ErrorResultados),
+                (Nombre: "empresas", Campo: empresasTB, Actual: config.ruta_archivo_empresas, Error: ValidadorArchivos.ErrorEmpresas),
+                (Nombre: "tipos", Campo: tiposTB, Actual: config.ruta_archivo_tipos, Error: ValidadorArchivos.ErrorTipos)
             };
+            var cambiadas = rutas.Where(r => r.Campo.Text != (r.Actual ?? "")).ToList();
 
-            foreach (var ruta in rutas.Where(r => r.Nueva != (r.Actual ?? "")))
+            foreach (var ruta in cambiadas)
             {
-                string? error;
                 try
                 {
-                    if (string.IsNullOrWhiteSpace(ruta.Nueva))
-                        error = $"Falta la ruta del archivo de {ruta.Nombre}.";
-                    else if (rutas.Any(r => r.Nombre != ruta.Nombre && !string.IsNullOrWhiteSpace(r.Nueva)
-                                            && ValidadorArchivos.MismoArchivo(r.Nueva, ruta.Nueva)))
-                        error = $"El archivo de {ruta.Nombre} no puede ser el mismo que otro de los archivos de datos.";
-                    else if (File.Exists(ruta.Nueva))
-                        error = ruta.Error(ruta.Nueva);
-                    else if (MessageBox.Show($"No existe el archivo de {ruta.Nombre}:\n{ruta.Nueva}\n\n¿Crear uno nuevo, vacío?",
-                                 "Archivo no encontrado", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-                    {
-                        Archivos.EscribirLineas(ruta.Nueva, ruta.Nombre == "resultados" ? new[] { Gestion.Cabecera } : Array.Empty<string>());
-                        error = null;
-                    }
-                    else
-                        return false;
+                    string nueva = ruta.Campo.Text;
+                    if (string.IsNullOrWhiteSpace(nueva))
+                        MostrarError(ruta.Campo, "Falta la ruta del archivo.");
+                    else if (rutas.Any(r => r.Campo != ruta.Campo && !string.IsNullOrWhiteSpace(r.Campo.Text)
+                                            && ValidadorArchivos.MismoArchivo(r.Campo.Text, nueva)))
+                        MostrarError(ruta.Campo, "No puede ser el mismo que otro de los archivos de datos.");
+                    else if (File.Exists(nueva))
+                        MostrarError(ruta.Campo, ruta.Error(nueva));
                 }
                 catch (Exception ex)
                 {
                     Logger.Error(ex, "ComprobarRutas");
-                    error = $"No se puede usar el archivo de {ruta.Nombre}.\n{ex.Message}";
-                }
-
-                if (error != null)
-                {
-                    MessageBox.Show(error + "\n\nNo se ha guardado la configuración.", "Archivo no válido", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return false;
+                    MostrarError(ruta.Campo, "No se puede usar este archivo. " + ex.Message);
                 }
             }
 
-            return true;
+            // Los archivos nuevos se crean al final: si hay algo que corregir, todavía no se pregunta.
+            foreach (var ruta in cambiadas.TakeWhile(_ => !HayErrores).Where(r => !File.Exists(r.Campo.Text)))
+            {
+                if (Mensaje.Mostrar($"No existe el archivo de {ruta.Nombre}", "¿Crear uno nuevo, vacío, en esta ruta?", ruta: ruta.Campo.Text,
+                        error: false, si: "Crear", no: "No crear") != MessageBoxResult.Yes)
+                {
+                    MostrarError(ruta.Campo, "Este archivo no existe.");
+                    continue;
+                }
+
+                try
+                {
+                    Archivos.EscribirLineas(ruta.Campo.Text, ruta.Nombre == "resultados" ? new[] { Gestion.Cabecera } : Array.Empty<string>());
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "ComprobarRutas");
+                    MostrarError(ruta.Campo, "No se ha podido crear el archivo. " + ex.Message);
+                }
+            }
         }
 
         private void SaveConfiguration()
         {
-            if (int.TryParse(gestionesRecientesTB.Text, out int number))
-            {
-                if (number > 10)
-                {
-                    System.Windows.MessageBox.Show("El máximo de gestiones recientes es de 10.");
-                    CargarConfiguración();
-                    return;
-                }
-            }
-            else
-            {
-                System.Windows.MessageBox.Show("No se ha introducido un número válido de gestiones recientes");
-                CargarConfiguración();
-                return;
-            }
+            foreach (var campo in _errores.Keys)
+                MostrarError(campo, null);
 
-            if (!int.TryParse(inactividadTB.Text, out int minutosInactividad) || minutosInactividad < 0 || minutosInactividad > MaximoMinutosInactividad)
+            int recientes = LeerNumero(gestionesRecientesTB, MaximoRecientes);
+            int minutosInactividad = LeerNumero(inactividadTB, MaximoMinutosInactividad);
+            ComprobarRutas();
+            if (HayErrores)
             {
-                MessageBox.Show($"Los minutos del aviso de inactividad tienen que ser un número entre 0 y {MaximoMinutosInactividad}. Con 0 no se avisa.");
+                _errores.First(x => x.Value.Visibility == Visibility.Visible).Key.Focus();
                 return;
             }
-
-            if (!ComprobarRutas())
-                return;
 
             Global.GlobalConfiguration.usuario = usuarioTB.Text;
             Global.GlobalConfiguration.ruta_archivo_resultados = resultadosTB.Text;
             Global.GlobalConfiguration.ruta_archivo_empresas = empresasTB.Text;
             Global.GlobalConfiguration.ruta_archivo_tipos = tiposTB.Text;
-            Global.GlobalConfiguration.gestiones_recientes = number;
+            Global.GlobalConfiguration.gestiones_recientes = recientes;
             Global.GlobalConfiguration.minutos_inactividad = minutosInactividad;
 
-            Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked.Value;
+            Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked == true;
+
+            // Sin ninguna marcada (valor fuera de rango en el archivo) se deja como está.
+            int tamaño = Elegida(_tamaños);
+            if (tamaño >= 0)
+                Global.GlobalConfiguration.tamaño_gestion_en_curso = tamaño;
+
+            int posicion = Elegida(_posiciones);
+            if (posicion >= 0)
+                Global.GlobalConfiguration.posicion_gestion_en_curso = posicion;
 
             try
             {
-                var selectedTamaño = TamañoCB.SelectedItem as ComboBoxItem;
-                Global.GlobalConfiguration.tamaño_gestion_en_curso = Int16.Parse(selectedTamaño.Tag.ToString());
-
-                var selectedPosicion = PosicionCB.SelectedItem as ComboBoxItem;
-                Global.GlobalConfiguration.posicion_gestion_en_curso = Int16.Parse(selectedPosicion.Tag.ToString());
-
-                Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked.Value;
-
-
-
                 string json = JsonConvert.SerializeObject(Global.GlobalConfiguration);
 
                 File.WriteAllText(Archivos.RutaConfiguracion, json);
@@ -298,50 +350,17 @@ namespace ContadorAsesoria.Views.Configuracion
 
                 CargarConfiguración();
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 Logger.Error("SaveConfiguration: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Error al guardar la configuración.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                Mensaje.Error("No se ha podido guardar la configuración", ex);
             }
-            
-
-            
         }
 
-        private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void Opcion_Cambiada(object sender, RoutedEventArgs e)
         {
-            System.Windows.Controls.ComboBox? comboBox = sender as System.Windows.Controls.ComboBox;
-
-            if (comboBox != null)
-            {
-                ComboBoxItem? comboBoxItem = comboBox.SelectedItem as ComboBoxItem;
-                if (comboBoxItem != null)
-                    Debug.WriteLine(comboBoxItem.Tag.ToString());
-            }
-
             if (_cargando) return;
-            ActualizarBotones();
-        }
-
-        private void VentanaFlotanteCB_Checked(object sender, RoutedEventArgs e)
-        {
-            //TamañoCB.IsEnabled = true;
-            PosicionCB.IsEnabled = true;
-            PosicionCB.Foreground = Brushes.Black;
-            PosicionTB.Foreground = Brushes.Black;
-
-            if (_cargando) return;
-            ActualizarBotones();
-        }
-
-        private void VentanaFlotanteCB_Unchecked(object sender, RoutedEventArgs e)
-        {
-            //TamañoCB.IsEnabled = false;
-            PosicionCB.IsEnabled = false;
-            PosicionCB.Foreground = Brushes.LightGray;
-            PosicionTB.Foreground = Brushes.LightGray;
-
-            if (_cargando) return;
+            ActualizarDibujo();
             ActualizarBotones();
         }
     }

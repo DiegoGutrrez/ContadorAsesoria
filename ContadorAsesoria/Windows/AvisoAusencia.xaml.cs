@@ -1,6 +1,7 @@
 using ContadorAsesoria.Model;
 using System;
 using System.Windows;
+using System.Windows.Input;
 
 namespace ContadorAsesoria.Windows
 {
@@ -18,15 +19,15 @@ namespace ContadorAsesoria.Windows
         {
             InitializeComponent();
 
-            string formato = ausencia.Desde.Date == ausencia.Hasta.Date ? "HH:mm" : "dd/MM 'a las' HH:mm";
-            string horaDesde = ausencia.Desde.ToString("HH:mm");
-            EmpresaText.Text = gestion.Empresa.Nombre;
-            FechasText.Text = $"Sin usar desde: {ausencia.Desde.ToString(formato)}. Hasta: {ausencia.Hasta.ToString(formato)}.";
-            TiempoText.Text = Gestion.FormatearTiempo(ausencia.Duracion);
-            ExplicacionText.Text =
-                "No contarlo: queda como una pausa y la gestión sigue.\n" +
-                "Contarlo: la gestión sigue con ese tiempo incluido.\n" +
-                $"Finalizar: la guarda terminada a las {horaDesde}, con {Gestion.FormatearTiempo(ausencia.Contado)} contados.";
+            string duracion = Formato.DuracionEscrita(ausencia.Duracion);
+            string rato = ausencia.Desde.Date == ausencia.Hasta.Date
+                ? $"de {Formato.Hora(ausencia.Desde)} a {Formato.Hora(ausencia.Hasta)}"
+                : $"del {Formato.DiaYHora(ausencia.Desde)} al {Formato.DiaYHora(ausencia.Hasta)}";
+            string hasta = Formato.Hora(ausencia.Desde);
+
+            TituloText.Text = $"El equipo ha estado {duracion} sin usar. {(duracion.StartsWith("1 ") && !duracion.Contains(" y ") ? "¿Se cuenta?" : "¿Se cuentan?")}";
+            DetalleText.Text = $"{gestion.Empresa.Nombre}, {rato}.\nSi finaliza, se guarda hasta las {hasta}.";
+            FinalizarBtn.ToolTip = $"La guarda terminada a las {hasta}, con {Formato.Tiempo(ausencia.Contado)} contados.";
         }
 
         private void Descontar_Click(object sender, RoutedEventArgs e) => Elegir(Opcion.Descontar);
@@ -40,5 +41,7 @@ namespace ContadorAsesoria.Windows
             Decision = opcion;
             Close();
         }
+
+        private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
     }
 }

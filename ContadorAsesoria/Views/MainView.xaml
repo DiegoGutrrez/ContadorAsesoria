@@ -3,118 +3,127 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:ContadorAsesoria.Views"
+             xmlns:c="clr-namespace:ContadorAsesoria.Components"
              mc:Ignorable="d"
-             d:DesignHeight="680" d:DesignWidth="1280" Background="{StaticResource AppBgBrush}">
+             d:DesignHeight="850" d:DesignWidth="1280">
 
-    <Grid Background="{StaticResource AppBgBrush}">
-        <ScrollViewer x:Name="PageScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="40,23,40,0">
-            <Grid x:Name="NuevaGestion_MainGrid">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                </Grid.RowDefinitions>
-
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
-
-                <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="Nueva gestión"
-                           FontSize="22" FontWeight="SemiBold" Margin="4,4,4,14"/>
-
-                <Border Grid.Row="1" Grid.Column="0" Margin="0,0,8,16" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="EMPRESA" Style="{StaticResource SectionLabelStyle}"/>
+    <UserControl.Resources>
+        <!-- Fila de una gestión reciente. Un clic solo la resalta: con doble clic o con Intro se copian sus datos arriba. -->
+        <Style x:Key="RecienteStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource PlanoButtonStyle}">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
                         <Grid>
-                            <TextBox x:Name="empresaTB" Style="{StaticResource FilterTextBoxStyle}"
-                                     VerticalAlignment="Center" VerticalContentAlignment="Center"
-                                     Padding="10,0,34,0" KeyUp="empresaTB_KeyUp" TextChanged="empresaTB_TextChanged"/>
-                            <Button x:Name="empresaClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
-                                    Visibility="Collapsed" ToolTip="Limpiar" Click="empresaClearBtn_Click"/>
-                        </Grid>
-                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Margin="0,10,0,0">
-                            <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" Padding="6" Height="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                                <StackPanel x:Name="EmpresasStackPanel">
-                                    <Grid Height="40"/>
-                                    <Grid Height="40"/>
-                                    <Grid Height="40"/>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="1" Grid.Column="1" Margin="8,0,0,16" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="TIPO" Style="{StaticResource SectionLabelStyle}"/>
-                        <Grid>
-                            <TextBox x:Name="tipoTB" Style="{StaticResource FilterTextBoxStyle}"
-                                     VerticalAlignment="Center" VerticalContentAlignment="Center"
-                                     Padding="10,0,34,0" KeyUp="tipoTB_KeyUp" TextChanged="tipoTB_TextChanged"/>
-                            <Button x:Name="tipoClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
-                                    Visibility="Collapsed" ToolTip="Limpiar" Click="tipoClearBtn_Click"/>
-                        </Grid>
-                        <Border BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Margin="0,10,0,0">
-                            <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" Padding="6" Height="280" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                                <StackPanel x:Name="TiposStackPanel"/>
-                            </ScrollViewer>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="0" Margin="0,0,8,16" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="COMENTARIO" Style="{StaticResource SectionLabelStyle}"/>
-                        <Grid>
-                            <TextBox x:Name="comentarioTB" Style="{StaticResource FilterTextBoxStyle}"
-                                     VerticalAlignment="Center" VerticalContentAlignment="Center"
-                                     Padding="10,0,34,0" TextChanged="comentarioTB_TextChanged"/>
-                            <Button x:Name="comentarioClearBtn" Style="{StaticResource ClearTextButtonStyle}" Content="✕" Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
-                                    Visibility="Collapsed" ToolTip="Limpiar" Click="comentarioClearBtn_Click"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="1" Margin="8,0,0,16" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="OPCIONES" Style="{StaticResource SectionLabelStyle}"/>
-                        <CheckBox Style="{StaticResource AccentCheckBoxStyle}" x:Name="CobrarCB" Content="Cobrar" Margin="0,9,0,0" KeyDown="CobrarCB_KeyDown"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="3" Grid.ColumnSpan="2" Margin="0,0,0,16" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="GESTIONES RECIENTES" Style="{StaticResource SectionLabelStyle}"/>
-                        <Grid Margin="4,0,4,4">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
+                                <ColumnDefinition Width="28"/>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="1.3*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="90"/>
                                 <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="150"/>
-                                <ColumnDefinition Width="155"/>
-                                <ColumnDefinition Width="120"/>
-                                <ColumnDefinition Width="110"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Empresa" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock Grid.Column="1" Text="NIF" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock Grid.Column="2" Text="Tipo" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock Grid.Column="3" Text="Fecha inicio" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock Grid.Column="4" Text="Tiempo total" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
-                            <TextBlock Grid.Column="5" Text="Cobrable" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
+                            <c:Icono Datos="{StaticResource IconoSubir}" Trazo="True" Width="18" Height="18" HorizontalAlignment="Left"
+                                     Foreground="{StaticResource AccentBrush}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Gestion.Empresa.Nombre, Mode=OneTime}" FontWeight="Bold"
+                                       Margin="0,0,12,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Gestion.Tipo.Nombre, Mode=OneTime}" Margin="0,0,12,0"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="3" Text="{Binding Fecha, Mode=OneTime}" Foreground="{StaticResource MutedBrush}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="{Binding Tiempo, Mode=OneTime}" Typography.NumeralAlignment="Tabular"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="5" Text="{Binding Cobrar, Mode=OneTime}" Foreground="{StaticResource MutedBrush}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
-                        <Rectangle Fill="{StaticResource CardBorderBrush}" Height="1" Margin="0,0,0,4"/>
-                        <StackPanel x:Name="GestionesRecientesStackPanel" Loaded="GestionesRecientesStackPanel_Loaded" Margin="0"/>
-                    </StackPanel>
-                </Border>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <EventSetter Event="MouseDoubleClick" Handler="Reciente_DobleClic"/>
+            <EventSetter Event="PreviewKeyDown" Handler="Reciente_KeyDown"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
 
-                <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="IniciarBtn" Style="{StaticResource PrimaryButtonStyle}" Content="▶ Iniciar gestión" Click="IniciarBtn_Click"/>
+    <ScrollViewer x:Name="PageScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="ContenidoPanel" Margin="32,24,32,20">
+            <Grid Height="44" Margin="0,0,0,20">
+                <TextBlock Text="Nueva gestión" Style="{StaticResource TituloStyle}"/>
+            </Grid>
+
+            <c:PanelFlexible EspacioHorizontal="40" EspacioVertical="24">
+                <StackPanel c:PanelFlexible.Base="300" c:PanelFlexible.Crece="1.3">
+                    <TextBlock Text="Empresa" Style="{StaticResource EtiquetaStyle}"/>
+                    <c:CampoTexto x:Name="empresaTB" Pista="Nombre o abreviatura" AutomationProperties.Name="Empresa" Margin="0,8,0,0"
+                                  TextChanged="empresaTB_TextChanged" KeyDown="empresaTB_KeyDown"/>
+                    <c:ListaCatalogo x:Name="EmpresasListBox" Height="320" Margin="-12,8,-12,0" ConIntro="True" Desmarcable="True"
+                                     TextoVacio="No hay ninguna empresa con ese nombre." AutomationProperties.Name="Empresas"
+                                     ElegidoCambiado="Catalogo_ElegidoCambiado"/>
                 </StackPanel>
 
-            </Grid>
-        </ScrollViewer>
-    </Grid>
+                <StackPanel c:PanelFlexible.Base="260" c:PanelFlexible.Crece="1">
+                    <TextBlock Text="Tipo" Style="{StaticResource EtiquetaStyle}"/>
+                    <c:CampoTexto x:Name="tipoTB" Pista="Nombre o abreviatura" AutomationProperties.Name="Tipo" Margin="0,8,0,0"
+                                  TextChanged="tipoTB_TextChanged" KeyDown="tipoTB_KeyDown"/>
+                    <c:ListaCatalogo x:Name="TiposListBox" Height="320" Margin="-12,8,-12,0" ConIntro="True" Desmarcable="True"
+                                     TextoVacio="No hay ningún tipo con ese nombre." AutomationProperties.Name="Tipos"
+                                     ElegidoCambiado="Catalogo_ElegidoCambiado"/>
+                </StackPanel>
+
+                <Border c:PanelFlexible.Base="330" Style="{StaticResource PanelStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel>
+                            <!-- Los nombres largos ocupan hasta tres y dos líneas; enteros, en la ayuda. -->
+                            <TextBlock x:Name="EmpresaElegidaText" Text="Elija una empresa" FontSize="23" FontWeight="ExtraBold"
+                                       LineHeight="29" LineStackingStrategy="BlockLineHeight" MaxHeight="87"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <TextBlock x:Name="TipoElegidoText" Text="Elija un tipo" FontSize="19" Margin="0,0,0,14"
+                                       LineHeight="24" LineStackingStrategy="BlockLineHeight" MaxHeight="48"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+
+                            <TextBlock Text="Comentario" Style="{StaticResource EtiquetaStyle}" Margin="0,8,0,0"/>
+                            <c:CampoTexto x:Name="comentarioTB" Pista="Opcional" AutomationProperties.Name="Comentario" Margin="0,8,0,0"/>
+                            <CheckBox x:Name="CobrarCB" Content="Cobrar" Style="{StaticResource AccentCheckBoxStyle}"
+                                      HorizontalAlignment="Left" Margin="0,8,0,0" KeyDown="CobrarCB_KeyDown"/>
+                        </StackPanel>
+
+                        <Button x:Name="IniciarBtn" Grid.Row="1" Style="{StaticResource PrimaryButtonStyle}" Height="64"
+                                FontSize="21" FontWeight="ExtraBold" VerticalAlignment="Bottom" Margin="0,8,0,0"
+                                IsEnabled="False" Click="IniciarBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icono Datos="{StaticResource IconoIniciar}" Width="20" Height="20" Margin="0,0,12,0"/>
+                                <TextBlock Text="Iniciar gestión" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+            </c:PanelFlexible>
+
+            <Border x:Name="RecientesBorder" BorderBrush="{StaticResource LineaBrush}" BorderThickness="0,1,0,0"
+                    Margin="0,20,0,0" Padding="0,16,0,0" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock FontSize="18" TextWrapping="Wrap">
+                        <Run Text="Gestiones recientes" FontWeight="Bold"/>
+                        <Run Text="(doble clic para rellenar con sus datos)" Foreground="{StaticResource MutedBrush}"/>
+                    </TextBlock>
+                    <StackPanel x:Name="GestionesRecientesStackPanel" Margin="-12,6,-12,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

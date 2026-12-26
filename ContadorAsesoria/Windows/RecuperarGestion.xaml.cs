@@ -1,11 +1,13 @@
-﻿using ContadorAsesoria.Model;
+using ContadorAsesoria.Model;
+using ContadorAsesoria.Windows.Utils;
 using System;
 using System.Windows;
+using System.Windows.Input;
 
 namespace ContadorAsesoria.Windows
 {
     /// <summary>
-    /// Pregunta qué hacer con una gestión que quedó a medias. Cerrar la ventana sin elegir no
+    /// Pregunta qué hacer con una gestión que quedó a medias. Cerrar la ventana sin elegir (Alt+F4) no
     /// pierde nada: se vuelve a preguntar en el próximo arranque.
     /// </summary>
     public partial class RecuperarGestion : Window
@@ -18,18 +20,18 @@ namespace ContadorAsesoria.Windows
         {
             InitializeComponent();
 
-            string ultimaHora = pendiente.UltimoRegistro.ToString("HH:mm");
-            EmpresaText.Text = pendiente.Gestion.Empresa.Nombre;
-            TipoText.Text = pendiente.Gestion.Tipo.Nombre;
-            FechasText.Text = $"Iniciada el {pendiente.Gestion.FechaInicio:dd/MM/yyyy} a las {pendiente.Gestion.FechaInicio:HH:mm}. " +
-                              $"Último registro: {pendiente.UltimoRegistro:dd/MM/yyyy} a las {ultimaHora}" +
-                              (pendiente.EnPausaDesde != null ? ", en pausa." : ".");
-            TiempoText.Text = Gestion.FormatearTiempo(pendiente.Contado);
-            ExplicacionText.Text =
-                (pendiente.EnPausaDesde != null
-                    ? "Continuar: la abre en pausa, como estaba."
-                    : "Continuar: sigue contando desde ahora. El tiempo con el programa cerrado no se cuenta.") +
-                $"\nGuardar: la da por terminada a las {ultimaHora}, con el tiempo de arriba.";
+            bool enPausa = pendiente.EnPausaDesde != null;
+            var gestion = pendiente.Gestion;
+            string desde = gestion.FechaInicio.Date == DateTime.Today
+                ? $"desde las {Formato.Hora(gestion.FechaInicio)}"
+                : $"desde el {Formato.Dia(gestion.FechaInicio)} a las {Formato.Hora(gestion.FechaInicio)}";
+
+            DetalleText.Text = $"{gestion.Empresa.Nombre}, {gestion.Tipo.Nombre}.\n" +
+                $"Contados {Formato.DuracionEscrita(pendiente.Contado)}, {desde}{(enPausa ? ", y estaba en pausa" : "")}.";
+            ContinuarBtn.ToolTip = enPausa
+                ? "La abre en pausa, como estaba."
+                : "Sigue contando desde ahora. El tiempo con el programa cerrado no se cuenta.";
+            GuardarBtn.ToolTip = $"La da por terminada a las {Formato.Hora(pendiente.UltimoRegistro)}, con {Formato.Tiempo(pendiente.Contado)} contados.";
         }
 
         private void Continuar_Click(object sender, RoutedEventArgs e) => Elegir(Opcion.Continuar);
@@ -38,8 +40,8 @@ namespace ContadorAsesoria.Windows
 
         private void Descartar_Click(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show(this, "La gestión se borrará y no se podrá recuperar. ¿Descartarla?", "Descartar gestión",
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            if (Mensaje.Mostrar("¿Descartar la gestión?", "Se borrará y no se podrá recuperar.", error: false,
+                    si: "Sí, descartar", no: "No", dueña: this) == MessageBoxResult.Yes)
             {
                 Elegir(Opcion.Descartar);
             }
@@ -50,5 +52,7 @@ namespace ContadorAsesoria.Windows
             Decision = opcion;
             Close();
         }
+
+        private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
     }
 }

@@ -1,4 +1,5 @@
-﻿using ContadorAsesoria.Model;
+﻿using ContadorAsesoria.Windows.Utils;
+using ContadorAsesoria.Model;
 using NLog;
 using NLog.Config;
 using NLog.Targets;
@@ -56,7 +57,7 @@ namespace ContadorAsesoria
         private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             Logger.Error(e.Exception, "Error no controlado.");
-            MessageBox.Show("Se ha producido un error inesperado.\n" + e.Exception.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            Mensaje.Error("Ha ocurrido un error inesperado", e.Exception, "El programa sigue abierto. Si se repite, mire el registro de errores.");
             e.Handled = true;
         }
 

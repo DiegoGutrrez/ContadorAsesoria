@@ -1,15 +1,16 @@
-﻿using ContadorAsesoria.Model;
+﻿using ContadorAsesoria.Windows.Utils;
+using ContadorAsesoria.Model;
 using Newtonsoft.Json;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -46,9 +47,18 @@ namespace ContadorAsesoria.Views.Gestiones
 
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>Parte del ancho de la tabla de cada columna.</summary>
+        private static readonly double[] AnchosColumnas = { 19.4, 9.7, 12.6, 10.7, 10.7, 9.7, 7.8, 19.4 };
+
+        private const double AnchoMinimoTabla = 1080;
+
+        /// <summary>La cabecera y cinco filas.</summary>
+        private const double AltoMinimoTabla = 260;
+
         public Gestiones()
         {
             InitializeComponent();
+            AñadirColumnas(cabeceraGrid);
             RellenarTipos();
             esperaEscritura.Tick += (_, _) => FiltrosCambiados();
             cambiandoFiltros = false;
@@ -85,119 +95,67 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
 
-        private static readonly double[] AnchosColumnas = { 300, 100, 150, 125, 125, 100, 100 };
-
         private void LlenarStackPanel(List<Gestion> gestiones)
         {
+            var estilo = (Style)Resources["FilaStyle"];
             foreach (var gestion in gestiones
                 .Skip(paginaActual * gestionesPorPagina)
                 .Take(gestionesPorPagina))
             {
-                Grid grid = new Grid { Background = Brushes.Transparent, Height = 40 };
-                RenderOptions.SetEdgeMode(grid, EdgeMode.Aliased);
+                var celdas = new Grid();
+                AñadirColumnas(celdas);
 
-                foreach (double ancho in AnchosColumnas)
-                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ancho) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 120 });
+                AñadirTexto(celdas, 0, gestion.Empresa.Nombre).FontWeight = FontWeights.Bold;
+                AñadirTexto(celdas, 1, gestion.Empresa.NIF);
+                AñadirTexto(celdas, 2, gestion.Tipo.Nombre);
+                AñadirTexto(celdas, 3, Formato.DiaYHora(gestion.FechaInicio));
+                AñadirTexto(celdas, 4, Formato.DiaYHora(gestion.FechaFin));
+                AñadirTexto(celdas, 5, Formato.Tiempo(gestion.TiempoTotal));
+                AñadirTexto(celdas, 6, gestion.Cobrar ? "Sí" : "No");
+                AñadirTexto(celdas, 7, gestion.Comentario);
 
-                AñadirTexto(grid, 0, gestion.Empresa.Nombre);
-                AñadirTexto(grid, 1, gestion.Empresa.NIF);
-                AñadirTexto(grid, 2, gestion.Tipo.Nombre);
-                AñadirTexto(grid, 3, FormatearFecha(gestion.FechaInicio));
-                AñadirTexto(grid, 4, FormatearFecha(gestion.FechaFin));
-                AñadirTexto(grid, 5, gestion.TiempoTotal);
-                if (gestion.Cobrar)
-                    AñadirEtiquetaCobrar(grid, 6);
-                AñadirTexto(grid, 7, gestion.Comentario);
-
-                // Sin padding horizontal: el margen de 14 del texto ya alinea con la cabecera
-                // y así el ancho de la fila coincide con el de la cuadrícula de la cabecera.
-                Border border = new Border
-                {
-                    Child = grid,
-                    Background = Brushes.Transparent,
-                    Cursor = Cursors.Hand, // la fila se abre con doble clic
-                    CornerRadius = new CornerRadius(8)
-                };
-                border.MouseEnter += Border_MouseEnter;
-                border.MouseLeave += Border_MouseLeave;
-                border.MouseDown += Border_MouseDown;
-                GestionesStackPanel.Children.Add(border);
+                var fila = new Button { Style = estilo, Content = celdas, Tag = gestion };
+                fila.Click += Fila_Click;
+                GestionesStackPanel.Children.Add(fila);
             }
         }
 
-        private static string FormatearFecha(DateTime fecha) =>
-            fecha.ToString("dd MMM · HH:mm", new CultureInfo("es-ES")).Replace(".", "");
-
-        private static void AñadirTexto(Grid fila, int columna, string? texto)
+        private static void AñadirColumnas(Grid fila)
         {
-            // La primera y la última van a la izquierda. 14 = 10 (Padding del ScrollViewer de filas) + 4,
-            // igual que la cabecera.
-            bool aLaIzquierda = columna is 0 or 7;
-            var textBlock = new TextBlock
+            foreach (double ancho in AnchosColumnas)
+                fila.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ancho, GridUnitType.Star) });
+        }
+
+        private static TextBlock AñadirTexto(Grid fila, int columna, string? texto)
+        {
+            var celda = new TextBlock
             {
                 Text = texto,
-                FontSize = 14,
-                Margin = new Thickness(aLaIzquierda ? 14 : 0, 0, 0, 0),
+                ToolTip = string.IsNullOrEmpty(texto) ? null : texto,
+                // Tiempo total a la derecha y Cobrable centrado; el resto, a la izquierda.
+                TextAlignment = columna switch { 5 => TextAlignment.Right, 6 => TextAlignment.Center, _ => TextAlignment.Left },
+                Margin = columna switch { 5 => new Thickness(0, 0, 12, 0), 6 => new Thickness(0), _ => new Thickness(12, 0, 8, 0) },
                 VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = aLaIzquierda ? HorizontalAlignment.Stretch : HorizontalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-            Grid.SetColumn(textBlock, columna);
-            fila.Children.Add(textBlock);
+            celda.ToolTipOpening += Celda_ToolTipOpening;
+            Grid.SetColumn(celda, columna);
+            fila.Children.Add(celda);
+            return celda;
         }
 
-        private static void AñadirEtiquetaCobrar(Grid fila, int columna)
+        /// <summary>El texto completo solo hace falta cuando no cabe.</summary>
+        private static void Celda_ToolTipOpening(object sender, ToolTipEventArgs e)
         {
-            var etiqueta = new Border
-            {
-                Background = new SolidColorBrush(Color.FromRgb(0xEA, 0xF6, 0xEC)),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(10, 2, 10, 2),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = "Cobrar",
-                    FontSize = 12,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x17, 0x72, 0x45))
-                }
-            };
-            Grid.SetColumn(etiqueta, columna);
-            fila.Children.Add(etiqueta);
+            var celda = (TextBlock)sender;
+            var entera = new TextBlock { Text = celda.Text, FontFamily = celda.FontFamily, FontSize = celda.FontSize, FontWeight = celda.FontWeight };
+            Typography.SetNumeralAlignment(entera, Typography.GetNumeralAlignment(celda));
+            entera.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            e.Handled = entera.DesiredSize.Width <= celda.ActualWidth + 0.5;
         }
 
-        private void Border_MouseEnter(object sender, MouseEventArgs e)
-        {
-            Border border = sender as Border;
-            border.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5FB"));
-        }
-
-        private void Border_MouseLeave(object sender, MouseEventArgs e)
-        {
-            Border border = sender as Border;
-            border.Background = Brushes.Transparent;
-        }
-
-        private void Border_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
-            {
-                Border border = sender as Border;
-                int i;
-                for (i = 0; i < GestionesStackPanel.Children.Count; i++)
-                {
-                    if (GestionesStackPanel.Children[i].Equals(border))
-                    {
-                        break;
-                    }
-                }
-
-                int indiceGlobal = paginaActual * gestionesPorPagina + i;
-                Global.mainWindow.MostrarModificarGestion(gestiones[indiceGlobal]);
-            }
-        }
+        private void Fila_Click(object sender, RoutedEventArgs e) =>
+            Global.mainWindow.MostrarModificarGestion((Gestion)((Button)sender).Tag);
 
         private void Añadir_Click(object sender, RoutedEventArgs e) => Global.mainWindow.MostrarModificarGestion(null);
 
@@ -411,19 +369,41 @@ namespace ContadorAsesoria.Views.Gestiones
             catch (Exception ex)
             {
                 Logger.Error(ex, "No se pudieron cargar las gestiones.");
-                MessageBox.Show("Error al obtener las gestiones del archivo.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                if (Mensaje.Reintentar("No se han podido leer las gestiones", ex, "Cerrar"))
+                    GridGestionesLoaded(sender, e);
             }
         }
 
-        // La cabecera no tiene barra propia: replica el desplazamiento horizontal de las
-        // filas. Ambos ScrollViewer comparten ancho de contenido y de viewport (ver el
-        // Margin derecho de CabeceraScrollViewer), así que los offsets coinciden.
+        // La cabecera no tiene barra propia: copia el desplazamiento horizontal de las filas.
         private void FilasScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
             if (e.HorizontalChange == 0 && e.ExtentWidthChange == 0 && e.ViewportWidthChange == 0)
                 return;
 
+            if (e.ViewportWidthChange != 0)
+                AjustarAnchoTabla();
+
             CabeceraScrollViewer.ScrollToHorizontalOffset(FilasScrollViewer.HorizontalOffset);
+        }
+
+        /// <summary>
+        /// Cabecera y filas tienen el mismo ancho, así sus columnas coinciden. La barra vertical queda en el
+        /// margen de la página, para que la tabla llegue hasta donde llegan los filtros.
+        /// </summary>
+        private void AjustarAnchoTabla()
+        {
+            double barra = FilasScrollViewer.ActualWidth - FilasScrollViewer.ViewportWidth;
+            gestionesGrid.Margin = new Thickness(0, 0, -barra, 0);
+            CabeceraScrollViewer.Margin = new Thickness(0, 0, barra, 0);
+            cabeceraGrid.Width = GestionesStackPanel.Width = Math.Max(AnchoMinimoTabla, FilasScrollViewer.ViewportWidth);
+        }
+
+        private void Pagina_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            double visible = PaginaScrollViewer.ActualHeight - mainGrid.Margin.Top - mainGrid.Margin.Bottom;
+            double minimo = ArribaPanel.DesiredSize.Height + FiltrosPanel.DesiredSize.Height
+                + AltoMinimoTabla + Paginador.DesiredSize.Height;
+            mainGrid.Height = Math.Max(visible, minimo);
         }
 
         private async Task CargarGestionesAsync()
@@ -453,14 +433,35 @@ namespace ContadorAsesoria.Views.Gestiones
             ActualizarPagina();
             ActualizarIndicadoresOrden();
 
-            if (ilegibles.Count > 0)
-            {
-                MessageBox.Show(
-                    $"Hay {ilegibles.Count} líneas del archivo de resultados que no se pueden leer y no se muestran " +
-                    "(siguen en el archivo). La primera es:\n\n" + ilegibles[0],
-                    "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            AvisarDeIlegibles(ilegibles);
         }
+
+        // ------------------------------------------------------------
+        //  Líneas que no se pueden leer
+        // ------------------------------------------------------------
+
+        /// <summary>Siguen en el archivo; se avisa cada vez que se lee.</summary>
+        private void AvisarDeIlegibles(List<string> ilegibles)
+        {
+            const int Maximo = 5;
+            IlegiblesPanel.Visibility = ilegibles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            IlegiblesText.Text = ilegibles.Count == 1
+                ? "Hay una línea del archivo de resultados que no se puede leer. No aparece aquí, pero sigue en el archivo."
+                : $"Hay {ilegibles.Count} líneas del archivo de resultados que no se pueden leer. No aparecen aquí, pero siguen en el archivo.";
+            IlegiblesLista.ItemsSource = ilegibles.Take(Maximo).Select(l => l.Trim().Length == 0 ? "(en blanco)" : l.Replace('\t', ' '))
+                .Concat(ilegibles.Count > Maximo ? new[] { $"… y {ilegibles.Count - Maximo} más" } : Array.Empty<string>()).ToList();
+            VerIlegibles(false);
+        }
+
+        private void VerIlegibles(bool ver)
+        {
+            IlegiblesLista.Visibility = ver ? Visibility.Visible : Visibility.Collapsed;
+            VerIlegiblesBtn.Content = ver ? "Ocultar" : "Ver cuáles";
+        }
+
+        private void VerIlegiblesBtn_Click(object sender, RoutedEventArgs e) => VerIlegibles(IlegiblesLista.Visibility != Visibility.Visible);
+
+        private void CerrarIlegiblesBtn_Click(object sender, RoutedEventArgs e) => IlegiblesPanel.Visibility = Visibility.Collapsed;
 
         private void ActualizarPagina()
         {
@@ -602,10 +603,7 @@ namespace ContadorAsesoria.Views.Gestiones
         {
             try
             {
-                File.WriteAllText(
-                    Archivos.RutaConfiguracion,
-                    JsonConvert.SerializeObject(Global.GlobalConfiguration, Formatting.Indented),
-                    Encoding.UTF8);
+                Global.GlobalConfiguration.Guardar();
             }
             catch (Exception ex)
             {

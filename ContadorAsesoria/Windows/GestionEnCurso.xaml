@@ -1,10 +1,89 @@
-﻿<Window x:Class="ContadorAsesoria.GestionEnCurso"
+<Window x:Class="ContadorAsesoria.GestionEnCurso"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:ContadorAsesoria"
-        mc:Ignorable="d"
-        Title="Gestion en curso"  Loaded="Window_Loaded" >
-    <Grid x:Name="mainGrid"/>
+        xmlns:c="clr-namespace:ContadorAsesoria.Components"
+        Title="Gestión en curso" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" FontFamily="{DynamicResource FuenteApp}" UseLayoutRounding="True"
+        Typography.NumeralAlignment="Tabular" Loaded="Window_Loaded" MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Window.Resources>
+        <Style x:Key="RedondoStyle" TargetType="{x:Type Button}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="Encima" Fill="{TemplateBinding Foreground}" Opacity="0"/>
+                            <Ellipse x:Name="Borde" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Encima" Property="Opacity" Value="0.2"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Borde" Property="StrokeThickness" Value="4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <ContentControl x:Name="Tarjeta" Style="{DynamicResource TarjetaStyle}">
+        <Grid>
+            <!-- Pequeña y mediana. La pequeña no lleva la empresa ni el tipo. -->
+            <Grid x:Name="FilaPanel" Height="72" Margin="18,0,14,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FilaTiempoText" FontSize="40" FontWeight="ExtraBold" VerticalAlignment="Center" AutomationProperties.Name="Tiempo contado"/>
+                <StackPanel x:Name="FilaDatosPanel" Grid.Column="1" Margin="14,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="FilaEmpresaText" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="FilaTipoText" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="FilaPausarBtn" Style="{StaticResource RedondoStyle}" Click="PausarReanudar_Click">
+                        <c:Icono x:Name="FilaPausarIcono" Width="17" Height="17"/>
+                    </Button>
+                    <Button Style="{StaticResource RedondoStyle}" ToolTip="Finalizar" AutomationProperties.Name="Finalizar" Click="StopButton_Click">
+                        <c:Icono Datos="{DynamicResource IconoFinalizar}" Width="17" Height="17"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel x:Name="GrandePanel" Width="404" Margin="18">
+                <DockPanel>
+                    <TextBlock x:Name="GrandeTiempoText" DockPanel.Dock="Right" FontSize="58" FontWeight="ExtraBold" LineHeight="58" LineStackingStrategy="BlockLineHeight"
+                               Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Tiempo contado"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="GrandeEmpresaText" FontSize="18" FontWeight="ExtraBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="48"/>
+                        <TextBlock x:Name="GrandeTipoText" FontSize="16" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="GrandeInicioText" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+                <UniformGrid Rows="1" Margin="0,14,0,0">
+                    <Button x:Name="GrandePausarBtn" Style="{DynamicResource TarjetaButtonStyle}" Height="48" Margin="0,0,5,0" Click="PausarReanudar_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icono x:Name="GrandePausarIcono" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="GrandePausarText"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="GrandeFinalizarBtn" Style="{DynamicResource TarjetaButtonStyle}" Height="48" Margin="5,0,0,0" Click="StopButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icono Datos="{DynamicResource IconoFinalizar}" Width="16" Height="16" Margin="0,0,8,0"/>
+                            <TextBlock Text="Finalizar"/>
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
+        </Grid>
+    </ContentControl>
 </Window>

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -46,6 +46,8 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </Content>
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Fonts\OFL.txt" />
     <Resource Include="Components\clock.svg" />
     <Resource Include="Images\1.png" />
     <Resource Include="Images\clock.png">

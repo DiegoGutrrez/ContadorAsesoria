@@ -1,632 +1,292 @@
-using ContadorAsesoria.Model;
 using ContadorAsesoria.Windows.Utils;
+using ContadorAsesoria.Model;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 
 namespace ContadorAsesoria.Views.Datos
 {
     /// <summary>
-    /// Alta, edición y borrado de empresas y tipos dentro de la ventana principal.
-    /// Sustituye a las antiguas ventanas emergentes de "Opciones".
+    /// Alta, edición y borrado de empresas y tipos: la lista a un lado y la ficha de lo elegido al otro.
+    /// Las dos pestañas usan los mismos controles.
     /// </summary>
     public partial class DatosView : UserControl
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
-        private static readonly SolidColorBrush SelectionBrush = new SolidColorBrush(Color.FromRgb(0xE8, 0xF1, 0xFC));
-        private static readonly SolidColorBrush AccentBrush = new SolidColorBrush(Color.FromRgb(0x10, 0x6E, 0xBE));
-        private static readonly SolidColorBrush PillBrush = new SolidColorBrush(Color.FromRgb(0xEE, 0xF2, 0xF7));
-        private static readonly SolidColorBrush HoverBrush = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xFB));
-        private static readonly SolidColorBrush MutedBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+        /// <summary>Lo que se cargó en la ficha; null al dar de alta.</summary>
+        private ICatalogo? _enFicha;
 
-        private Border? _empresaSeleccionada;
-        private Empresa? _empresaEditando;
-        private Border? _tipoSeleccionado;
-        private Tipo? _tipoEditando;
+        /// <summary>Al recargar, la lista avisa de que lo elegido es otro objeto aunque no haya cambiado.</summary>
+        private bool _recargando;
 
         public DatosView()
         {
             InitializeComponent();
 
-            IsVisibleChanged += DatosView_IsVisibleChanged;
-
-            RecargarEmpresas();
-            RecargarTipos();
-        }
-
-        private void DatosView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
-        {
-            if (e.NewValue is true)
+            IsVisibleChanged += (_, e) =>
             {
-                RecargarEmpresas();
-                RecargarTipos();
-            }
+                if (e.NewValue is true)
+                    Recargar();
+            };
+            empresasRB.IsChecked = true;
         }
 
-        private static string RutaEmpresas => Global.GlobalConfiguration.ruta_archivo_empresas;
-        private static string RutaTipos => Global.GlobalConfiguration.ruta_archivo_tipos;
+        private bool DeEmpresas => empresasRB.IsChecked == true;
+
+        private IEnumerable<ICatalogo> Catalogo =>
+            DeEmpresas ? (IEnumerable<ICatalogo>)DataStore.Instance.Empresas : DataStore.Instance.Tipos;
 
         // ============================================================
-        //  EMPRESAS
+        //  Lista
         // ============================================================
 
-        private void RecargarEmpresas()
+        private void Pestaña_Checked(object sender, RoutedEventArgs e)
+        {
+            lista.Elegido = null;
+            buscarTB.Clear();
+            lista.MostrarNif = DeEmpresas;
+            nifPanel.Visibility = DeEmpresas ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(lista, DeEmpresas ? "Empresas" : "Tipos");
+            ActualizarTextoVacio();
+            MostrarFicha(null);
+            Recargar();
+        }
+
+        /// <summary>Lo escrito en la ficha solo se pierde si lo elegido ha cambiado en el archivo.</summary>
+        private void Recargar()
         {
             try
             {
-                _empresaSeleccionada = null;
-                _empresaEditando = null;
-                LimpiarFormularioEmpresa();
+                _recargando = true;
+                lista.Cargar(Catalogo);
+                _recargando = false;
 
-                string filtro = (empresaBuscarTB.Text ?? string.Empty).Trim();
-
-                var empresas = DataStore.Instance.Empresas
-                    .Where(e => string.IsNullOrEmpty(filtro)
-                             || (e.Abreviatura + " " + e.Nombre).IndexOf(filtro, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .ToList();
-
-                EmpresasStackPanel.Children.Clear();
-                foreach (var empresa in empresas)
-                {
-                    EmpresasStackPanel.Children.Add(
-                        CrearItem(empresa.Abreviatura, empresa.Nombre, empresa.NIF, empresa, EmpresaItem_MouseDown));
-                }
-
-                empresaBuscarClearBtn.Visibility = string.IsNullOrEmpty(filtro) ? Visibility.Collapsed : Visibility.Visible;
-                ActualizarBotonesEmpresa();
+                if (Iguales(lista.Elegido, _enFicha))
+                    _enFicha = lista.Elegido;
+                else
+                    MostrarFicha(lista.Elegido);
+                Confirmar(false);
             }
             catch (Exception ex)
             {
-                Logger.Error("RecargarEmpresas: " + ex.Message + "\n" + ex.StackTrace);
+                _recargando = false;
+                Logger.Error(ex, "Recargar");
             }
         }
 
-        private void LimpiarFormularioEmpresa()
+        private void BuscarTB_TextChanged(object sender, TextChangedEventArgs e)
         {
-            empresaAbrevTB.Text = string.Empty;
-            empresaNombreTB.Text = string.Empty;
-            empresaNifTB.Text = string.Empty;
+            lista.Buscar(buscarTB.Text, conservar: true);
+            ActualizarTextoVacio();
         }
 
-        private void CargarFormularioEmpresa(Empresa empresa)
+        private void ActualizarTextoVacio() =>
+            lista.TextoVacio = !string.IsNullOrWhiteSpace(buscarTB.Text) ? "No hay nada con ese nombre."
+                : DeEmpresas ? "Todavía no hay empresas." : "Todavía no hay tipos.";
+
+        private void Lista_ElegidoCambiado(object? sender, EventArgs e)
         {
-            empresaAbrevTB.Text = empresa.Abreviatura;
-            empresaNombreTB.Text = empresa.Nombre;
-            empresaNifTB.Text = empresa.NIF;
+            if (!_recargando)
+                MostrarFicha(lista.Elegido);
+        }
+
+        private void Barra_SizeChanged(object sender, SizeChangedEventArgs e) => AjustarAltoLista();
+
+        private void PageScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => AjustarAltoLista();
+
+        /// <summary>La lista llega hasta abajo de la ventana, sin bajar de un mínimo.</summary>
+        private void AjustarAltoLista()
+        {
+            double arriba = contenido.Margin.Top + lista.TranslatePoint(default, contenido).Y;
+            lista.Height = Math.Max(300, PageScrollViewer.ViewportHeight - arriba - contenido.Margin.Bottom);
+        }
+
+        // ============================================================
+        //  Ficha
+        // ============================================================
+
+        private void MostrarFicha(ICatalogo? elegido)
+        {
+            _enFicha = elegido;
+            abrevTB.Text = elegido?.Abreviatura ?? string.Empty;
+            nombreTB.Text = elegido?.Nombre ?? string.Empty;
+            nifTB.Text = (elegido as Empresa)?.NIF ?? string.Empty;
+            avisoText.Text = string.Empty;
+            Confirmar(false);
+            ActualizarFicha();
         }
 
         /// <summary>
-        /// "Añadir" solo se activa al dar de alta una empresa nueva con todos los campos rellenos.
-        /// "Guardar" solo se activa cuando hay una empresa seleccionada y se ha modificado algún campo.
-        /// "Eliminar" solo está disponible cuando hay una empresa seleccionada.
+        /// "Añadir" pide todos los campos rellenos; "Guardar cambios", haber modificado alguno.
         /// </summary>
-        private void ActualizarBotonesEmpresa()
+        private void ActualizarFicha()
         {
-            bool esNuevo = _empresaEditando == null;
+            bool hay = _enFicha != null;
+            tituloText.Text = _enFicha?.Nombre ?? (DeEmpresas ? "Empresa nueva" : "Tipo nuevo");
+            nuevaBtn.Content = DeEmpresas ? "Nueva" : "Nuevo";
+            nuevaBtn.Visibility = editarPanel.Visibility = hay ? Visibility.Visible : Visibility.Collapsed;
+            anadirBtn.Visibility = hay ? Visibility.Collapsed : Visibility.Visible;
 
-            if (esNuevo)
-            {
-                bool listoParaAnadir =
-                    !string.IsNullOrWhiteSpace(empresaAbrevTB.Text) &&
-                    !string.IsNullOrWhiteSpace(empresaNombreTB.Text) &&
-                    !string.IsNullOrWhiteSpace(empresaNifTB.Text);
-
-                empresaAnadirBtn.IsEnabled = listoParaAnadir;
-                empresaGuardarBtn.IsEnabled = false;
-                empresaEliminarBtn.IsEnabled = false;
-                return;
-            }
-
-            bool hayCambios =
-                !string.Equals(empresaAbrevTB.Text.Trim().ToUpper(), _empresaEditando!.Abreviatura, StringComparison.Ordinal) ||
-                !string.Equals(empresaNombreTB.Text.Trim(), _empresaEditando!.Nombre, StringComparison.Ordinal) ||
-                !string.Equals(empresaNifTB.Text.Trim(), _empresaEditando!.NIF, StringComparison.Ordinal);
-
-            empresaAnadirBtn.IsEnabled = false;
-            empresaGuardarBtn.IsEnabled = hayCambios;
-            empresaEliminarBtn.IsEnabled = true;
+            anadirBtn.IsEnabled = !hay
+                && !string.IsNullOrWhiteSpace(abrevTB.Text)
+                && !string.IsNullOrWhiteSpace(nombreTB.Text)
+                && (!DeEmpresas || !string.IsNullOrWhiteSpace(nifTB.Text));
+            guardarBtn.IsEnabled = hay
+                && (abrevTB.Text.Trim().ToUpper() != _enFicha!.Abreviatura
+                    || nombreTB.Text.Trim() != _enFicha.Nombre
+                    || (_enFicha is Empresa empresa && nifTB.Text.Trim() != empresa.NIF));
+            eliminarBtn.IsEnabled = hay;
         }
 
-        private void EmpresaItem_MouseDown(object sender, MouseButtonEventArgs e)
+        /// <summary>Cambia "Eliminar" por la pregunta, en el mismo sitio.</summary>
+        private void Confirmar(bool preguntar)
         {
-            if (sender is not Border item || item.Tag is not Empresa empresa)
-                return;
-
-            // Clic sobre la empresa ya seleccionada: se deselecciona.
-            if (_empresaSeleccionada == item)
-            {
-                MarcarItem(item, false);
-                _empresaSeleccionada = null;
-                _empresaEditando = null;
-                LimpiarFormularioEmpresa();
-                ActualizarBotonesEmpresa();
-                return;
-            }
-
-            if (_empresaSeleccionada != null)
-                MarcarItem(_empresaSeleccionada, false);
-
-            MarcarItem(item, true);
-            _empresaSeleccionada = item;
-            _empresaEditando = empresa;
-
-            CargarFormularioEmpresa(empresa);
-            ActualizarBotonesEmpresa();
+            eliminarBtn.Visibility = preguntar ? Visibility.Collapsed : Visibility.Visible;
+            confirmarPanel.Visibility = preguntar ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void EmpresaCampo_TextChanged(object sender, TextChangedEventArgs e) => ActualizarBotonesEmpresa();
-
-        private void EmpresaBuscarTB_TextChanged(object sender, TextChangedEventArgs e) => RecargarEmpresas();
-
-        private void EmpresaBuscarClearBtn_Click(object sender, RoutedEventArgs e)
+        private void Campo_TextChanged(object sender, TextChangedEventArgs e)
         {
-            empresaBuscarTB.Clear();
-            empresaBuscarTB.Focus();
+            avisoText.Text = string.Empty;
+            ActualizarFicha();
         }
 
-        private void EmpresaAnadirBtn_Click(object sender, RoutedEventArgs e)
+        private void NuevaBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (_empresaEditando != null)
-                return;
-
-            GuardarEmpresa(nueva: true);
+            lista.Elegido = null;
+            abrevTB.Focus();
         }
 
-        private void EmpresaGuardarBtn_Click(object sender, RoutedEventArgs e)
+        private void GuardarBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (_empresaEditando == null)
-                return;
-
-            GuardarEmpresa(nueva: false);
+            if (_enFicha != null)
+                Guardar();
         }
 
-        private void GuardarEmpresa(bool nueva)
+        private void AnadirBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (_enFicha == null)
+                Guardar();
+        }
+
+        private void EliminarBtn_Click(object sender, RoutedEventArgs e)
+        {
+            Confirmar(true);
+            noEliminarBtn.Focus();
+        }
+
+        private void NoEliminarBtn_Click(object sender, RoutedEventArgs e)
+        {
+            Confirmar(false);
+            eliminarBtn.Focus();
+        }
+
+        // ============================================================
+        //  Cambios en los archivos
+        //  Se trabaja sobre copias: si falla la escritura, en memoria no cambia nada.
+        // ============================================================
+
+        private void Guardar()
         {
             try
             {
-                string abreviatura = empresaAbrevTB.Text.Trim();
-                string nombre = empresaNombreTB.Text.Trim();
-                string nif = empresaNifTB.Text.Trim();
+                string abreviatura = Archivos.LimpiarCampo(abrevTB.Text).Trim();
+                string nombre = Archivos.LimpiarCampo(nombreTB.Text).Trim();
+                string nif = Archivos.LimpiarCampo(nifTB.Text).Trim();
 
-                if (string.IsNullOrEmpty(abreviatura) || string.IsNullOrEmpty(nombre) || string.IsNullOrEmpty(nif))
+                if (abreviatura.Length == 0 || nombre.Length == 0 || (DeEmpresas && nif.Length == 0))
                 {
-                    MessageBox.Show("Rellene la abreviatura, el nombre y el NIF.");
+                    avisoText.Text = DeEmpresas ? "Rellene la abreviatura, el nombre y el NIF." : "Rellene la abreviatura y el nombre.";
                     return;
                 }
 
-                var empresas = new List<Empresa>(DataStore.Instance.Empresas);
-
-                foreach (var empresa in empresas)
+                var entradas = Catalogo.ToList();
+                foreach (var otra in entradas.Where(x => !EsLaDeLaFicha(x)))
                 {
-                    bool esLaEditada = !nueva && _empresaEditando != null &&
-                        string.Equals(empresa.Abreviatura, _empresaEditando.Abreviatura, StringComparison.OrdinalIgnoreCase);
-                    if (esLaEditada)
-                        continue;
-
-                    if (string.Equals(empresa.Abreviatura, abreviatura, StringComparison.OrdinalIgnoreCase))
+                    string? repetido =
+                        Mismo(otra.Abreviatura, abreviatura) ? "La abreviatura está repetida."
+                        : Mismo(otra.Nombre, nombre) ? "El nombre está repetido."
+                        : otra is Empresa empresa && Mismo(empresa.NIF, nif) ? "El NIF está repetido."
+                        : null;
+                    if (repetido != null)
                     {
-                        MessageBox.Show("La abreviatura está repetida.");
-                        return;
-                    }
-                    if (string.Equals(empresa.Nombre, nombre, StringComparison.OrdinalIgnoreCase))
-                    {
-                        MessageBox.Show("El nombre está repetido.");
-                        return;
-                    }
-                    if (string.Equals(empresa.NIF, nif, StringComparison.OrdinalIgnoreCase))
-                    {
-                        MessageBox.Show("El NIF está repetido.");
+                        avisoText.Text = repetido;
                         return;
                     }
                 }
 
-                if (nueva)
-                {
-                    empresas.Add(new Empresa { Abreviatura = abreviatura.ToUpper(), Nombre = nombre, NIF = nif });
-                }
+                ICatalogo nueva = DeEmpresas
+                    ? new Empresa { Abreviatura = abreviatura.ToUpper(), Nombre = nombre, NIF = nif }
+                    : new Tipo { Abreviatura = abreviatura.ToUpper(), Nombre = nombre };
+
+                bool alta = _enFicha == null;
+                if (alta)
+                    entradas.Add(nueva);
+                else if (entradas.FindIndex(EsLaDeLaFicha) is int i and >= 0)
+                    entradas[i] = nueva;
+
+                // Las empresas se guardan ordenadas por nombre; los tipos, como estén.
+                if (!Escribir("guardar", DeEmpresas ? entradas.OrderBy(x => x.Nombre) : entradas))
+                    return;
+
+                RefrescarDatos();
+                if (alta)
+                    buscarTB.Clear();
+                lista.Elegido = lista.PorNombre(nombre);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Guardar");
+                Mensaje.Error($"No se ha podido guardar {Articulo}", ex);
+            }
+        }
+
+        private void SiEliminarBtn_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (_enFicha == null)
+                    return;
+
+                if (Escribir("eliminar", Catalogo.Where(x => !EsLaDeLaFicha(x))))
+                    RefrescarDatos();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Eliminar");
+                Mensaje.Error($"No se ha podido eliminar {Articulo}", ex);
+            }
+        }
+
+        private string Articulo => DeEmpresas ? "la empresa" : "el tipo";
+
+        /// <summary>False si no se ha podido: la ficha se queda como estaba para volver a intentarlo.</summary>
+        private bool Escribir(string accion, IEnumerable<ICatalogo> entradas) =>
+            Mensaje.Intentar($"No se ha podido {accion} {Articulo}", () =>
+            {
+                if (DeEmpresas)
+                    Empresa.GuardarEnArchivo(entradas.Cast<Empresa>().ToList(), Global.GlobalConfiguration.ruta_archivo_empresas);
                 else
-                {
-                    foreach (var empresa in empresas)
-                    {
-                        if (string.Equals(empresa.Abreviatura, _empresaEditando!.Abreviatura, StringComparison.OrdinalIgnoreCase))
-                        {
-                            empresa.Abreviatura = abreviatura.ToUpper();
-                            empresa.Nombre = nombre;
-                            empresa.NIF = nif;
-                            break;
-                        }
-                    }
-                }
-
-                Empresa.GuardarEnArchivo(empresas.OrderBy(x => x.Nombre).ToList(), RutaEmpresas);
-                RefrescarDatos();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("GuardarEmpresa: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Se ha producido un error al guardar la empresa.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void EmpresaEliminarBtn_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (_empresaEditando == null)
-                {
-                    MessageBox.Show("Seleccione la empresa que desea eliminar.");
-                    return;
-                }
-
-                var mensaje = new MessageBoxSiNo($"¿Está seguro de que desea eliminar la empresa «{_empresaEditando.Abreviatura} - {_empresaEditando.Nombre}»?");
-                mensaje.SetOwner(Global.mainWindow);
-                if (mensaje.CustomShowDialog() != MessageBoxResult.Yes)
-                    return;
-
-                var empresas = new List<Empresa>(DataStore.Instance.Empresas);
-                empresas.RemoveAll(x => string.Equals(x.Abreviatura, _empresaEditando.Abreviatura, StringComparison.OrdinalIgnoreCase));
-
-                Empresa.GuardarEnArchivo(empresas, RutaEmpresas);
-                RefrescarDatos();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("EmpresaEliminarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Se ha producido un error al eliminar la empresa.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        // ============================================================
-        //  TIPOS
-        // ============================================================
-
-        private void RecargarTipos()
-        {
-            try
-            {
-                _tipoSeleccionado = null;
-                _tipoEditando = null;
-                LimpiarFormularioTipo();
-
-                string filtro = (tipoBuscarTB.Text ?? string.Empty).Trim();
-
-                var tipos = DataStore.Instance.Tipos
-                    .Where(t => string.IsNullOrEmpty(filtro)
-                             || (t.Abreviatura + " " + t.Nombre).IndexOf(filtro, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .ToList();
-
-                TiposStackPanel.Children.Clear();
-                foreach (var tipo in tipos)
-                {
-                    TiposStackPanel.Children.Add(
-                        CrearItem(tipo.Abreviatura, tipo.Nombre, null, tipo, TipoItem_MouseDown));
-                }
-
-                tipoBuscarClearBtn.Visibility = string.IsNullOrEmpty(filtro) ? Visibility.Collapsed : Visibility.Visible;
-                ActualizarBotonesTipo();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("RecargarTipos: " + ex.Message + "\n" + ex.StackTrace);
-            }
-        }
-
-        private void LimpiarFormularioTipo()
-        {
-            tipoAbrevTB.Text = string.Empty;
-            tipoNombreTB.Text = string.Empty;
-        }
-
-        private void CargarFormularioTipo(Tipo tipo)
-        {
-            tipoAbrevTB.Text = tipo.Abreviatura;
-            tipoNombreTB.Text = tipo.Nombre;
-        }
-
-        /// <summary>
-        /// "Añadir" solo se activa al dar de alta un tipo nuevo con todos los campos rellenos.
-        /// "Guardar" solo se activa cuando hay un tipo seleccionado y se ha modificado algún campo.
-        /// "Eliminar" solo está disponible cuando hay un tipo seleccionado.
-        /// </summary>
-        private void ActualizarBotonesTipo()
-        {
-            bool esNuevo = _tipoEditando == null;
-
-            if (esNuevo)
-            {
-                bool listoParaAnadir =
-                    !string.IsNullOrWhiteSpace(tipoAbrevTB.Text) &&
-                    !string.IsNullOrWhiteSpace(tipoNombreTB.Text);
-
-                tipoAnadirBtn.IsEnabled = listoParaAnadir;
-                tipoGuardarBtn.IsEnabled = false;
-                tipoEliminarBtn.IsEnabled = false;
-                return;
-            }
-
-            bool hayCambios =
-                !string.Equals(tipoAbrevTB.Text.Trim().ToUpper(), _tipoEditando!.Abreviatura, StringComparison.Ordinal) ||
-                !string.Equals(tipoNombreTB.Text.Trim(), _tipoEditando!.Nombre, StringComparison.Ordinal);
-
-            tipoAnadirBtn.IsEnabled = false;
-            tipoGuardarBtn.IsEnabled = hayCambios;
-            tipoEliminarBtn.IsEnabled = true;
-        }
-
-        private void TipoItem_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (sender is not Border item || item.Tag is not Tipo tipo)
-                return;
-
-            // Clic sobre el tipo ya seleccionado: se deselecciona.
-            if (_tipoSeleccionado == item)
-            {
-                MarcarItem(item, false);
-                _tipoSeleccionado = null;
-                _tipoEditando = null;
-                LimpiarFormularioTipo();
-                ActualizarBotonesTipo();
-                return;
-            }
-
-            if (_tipoSeleccionado != null)
-                MarcarItem(_tipoSeleccionado, false);
-
-            MarcarItem(item, true);
-            _tipoSeleccionado = item;
-            _tipoEditando = tipo;
-
-            CargarFormularioTipo(tipo);
-            ActualizarBotonesTipo();
-        }
-
-        private void TipoCampo_TextChanged(object sender, TextChangedEventArgs e) => ActualizarBotonesTipo();
-
-        private void TipoBuscarTB_TextChanged(object sender, TextChangedEventArgs e) => RecargarTipos();
-
-        private void TipoBuscarClearBtn_Click(object sender, RoutedEventArgs e)
-        {
-            tipoBuscarTB.Clear();
-            tipoBuscarTB.Focus();
-        }
-
-        private void TipoAnadirBtn_Click(object sender, RoutedEventArgs e)
-        {
-            if (_tipoEditando != null)
-                return;
-
-            GuardarTipo(nueva: true);
-        }
-
-        private void TipoGuardarBtn_Click(object sender, RoutedEventArgs e)
-        {
-            if (_tipoEditando == null)
-                return;
-
-            GuardarTipo(nueva: false);
-        }
-
-        private void GuardarTipo(bool nueva)
-        {
-            try
-            {
-                string abreviatura = tipoAbrevTB.Text.Trim();
-                string nombre = tipoNombreTB.Text.Trim();
-
-                if (string.IsNullOrEmpty(abreviatura) || string.IsNullOrEmpty(nombre))
-                {
-                    MessageBox.Show("Rellene la abreviatura y el nombre.");
-                    return;
-                }
-
-                var tipos = new List<Tipo>(DataStore.Instance.Tipos);
-
-                foreach (var tipo in tipos)
-                {
-                    bool esElEditado = !nueva && _tipoEditando != null &&
-                        string.Equals(tipo.Abreviatura, _tipoEditando.Abreviatura, StringComparison.OrdinalIgnoreCase);
-                    if (esElEditado)
-                        continue;
-
-                    if (string.Equals(tipo.Abreviatura, abreviatura, StringComparison.OrdinalIgnoreCase))
-                    {
-                        MessageBox.Show("La abreviatura está repetida.");
-                        return;
-                    }
-                    if (string.Equals(tipo.Nombre, nombre, StringComparison.OrdinalIgnoreCase))
-                    {
-                        MessageBox.Show("El nombre está repetido.");
-                        return;
-                    }
-                }
-
-                if (nueva)
-                {
-                    tipos.Add(new Tipo { Abreviatura = abreviatura.ToUpper(), Nombre = nombre });
-                }
-                else
-                {
-                    foreach (var tipo in tipos)
-                    {
-                        if (string.Equals(tipo.Abreviatura, _tipoEditando!.Abreviatura, StringComparison.OrdinalIgnoreCase))
-                        {
-                            tipo.Abreviatura = abreviatura.ToUpper();
-                            tipo.Nombre = nombre;
-                            break;
-                        }
-                    }
-                }
-
-                Tipo.GuardarEnArchivo(tipos, RutaTipos);
-                RefrescarDatos();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("GuardarTipo: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Se ha producido un error al guardar el tipo.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void TipoEliminarBtn_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                if (_tipoEditando == null)
-                {
-                    MessageBox.Show("Seleccione el tipo que desea eliminar.");
-                    return;
-                }
-
-                var mensaje = new MessageBoxSiNo($"¿Está seguro de que desea eliminar el tipo «{_tipoEditando.Abreviatura} - {_tipoEditando.Nombre}»?");
-                mensaje.SetOwner(Global.mainWindow);
-                if (mensaje.CustomShowDialog() != MessageBoxResult.Yes)
-                    return;
-
-                var tipos = new List<Tipo>(DataStore.Instance.Tipos);
-                tipos.RemoveAll(x => string.Equals(x.Abreviatura, _tipoEditando.Abreviatura, StringComparison.OrdinalIgnoreCase));
-
-                Tipo.GuardarEnArchivo(tipos, RutaTipos);
-                RefrescarDatos();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("TipoEliminarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
-                MessageBox.Show("Se ha producido un error al eliminar el tipo.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        // ============================================================
-        //  COMÚN
-        // ============================================================
+                    Tipo.GuardarEnArchivo(entradas.Cast<Tipo>().ToList(), Global.GlobalConfiguration.ruta_archivo_tipos);
+            });
 
         private void RefrescarDatos()
         {
             DataStore.Instance.Refresh(force: true);
             MainView.UpdateUIEvent?.Invoke();
-
-            RecargarEmpresas();
-            RecargarTipos();
+            Recargar();
         }
 
-        private static Border CrearItem(string abreviatura, string nombre, string? meta, object? tag, MouseButtonEventHandler onMouseDown)
-        {
-            var grid = new Grid { Background = Brushes.Transparent };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        private bool EsLaDeLaFicha(ICatalogo entrada) => _enFicha != null && Mismo(entrada.Abreviatura, _enFicha.Abreviatura);
 
-            var abreviaturaText = new TextBlock
-            {
-                Text = abreviatura,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.Black,
-                TextAlignment = TextAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var pill = new Border
-            {
-                Child = abreviaturaText,
-                Background = PillBrush,
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(7, 3, 7, 3),
-                Margin = new Thickness(0, 0, 10, 0),
-                MinWidth = 46,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            Grid.SetColumn(pill, 0);
+        private static bool Mismo(string una, string otra) => string.Equals(una, otra, StringComparison.OrdinalIgnoreCase);
 
-            var nombreText = new TextBlock
-            {
-                Text = nombre,
-                FontSize = 14,
-                Foreground = Brushes.Black,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            Grid.SetColumn(nombreText, 1);
-
-            grid.Children.Add(pill);
-            grid.Children.Add(nombreText);
-
-            if (!string.IsNullOrEmpty(meta))
-            {
-                var metaText = new TextBlock
-                {
-                    Text = meta,
-                    FontSize = 12.5,
-                    Foreground = MutedBrush,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(10, 0, 0, 0)
-                };
-                Grid.SetColumn(metaText, 2);
-                grid.Children.Add(metaText);
-            }
-
-            var item = new Border
-            {
-                Child = grid,
-                Tag = tag,
-                Background = Brushes.Transparent,
-                BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(3, 0, 0, 0),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(6),
-                Margin = new Thickness(0, 2, 0, 2),
-                Cursor = Cursors.Hand
-            };
-            item.MouseDown += onMouseDown;
-            item.MouseEnter += Item_MouseEnter;
-            item.MouseLeave += Item_MouseLeave;
-
-            return item;
-        }
-
-        private static void MarcarItem(Border item, bool seleccionado)
-        {
-            if (seleccionado)
-            {
-                item.Background = SelectionBrush;
-                item.BorderBrush = AccentBrush;
-            }
-            else
-            {
-                item.Background = Brushes.Transparent;
-                item.BorderBrush = Brushes.Transparent;
-            }
-
-            if (item.Child is Grid grid && grid.Children.Count > 0
-                && grid.Children[0] is Border pill && pill.Child is TextBlock abreviatura)
-            {
-                if (seleccionado)
-                {
-                    pill.Background = Brushes.White;
-                    abreviatura.Foreground = AccentBrush;
-                }
-                else
-                {
-                    pill.Background = PillBrush;
-                    abreviatura.Foreground = Brushes.Black;
-                }
-            }
-        }
-
-        private static void Item_MouseEnter(object sender, MouseEventArgs e)
-        {
-            if (sender is Border item && !ReferenceEquals(item.BorderBrush, AccentBrush))
-                item.Background = HoverBrush;
-        }
-
-        private static void Item_MouseLeave(object sender, MouseEventArgs e)
-        {
-            if (sender is Border item && !ReferenceEquals(item.BorderBrush, AccentBrush))
-                item.Background = Brushes.Transparent;
-        }
+        private static bool Iguales(ICatalogo? una, ICatalogo? otra) =>
+            una?.Abreviatura == otra?.Abreviatura && una?.Nombre == otra?.Nombre && (una as Empresa)?.NIF == (otra as Empresa)?.NIF;
     }
 }

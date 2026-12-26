@@ -1,0 +1,51 @@
+<UserControl x:Class="ContadorAsesoria.Views.Seguimiento.FilaSeguimiento"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <Button Height="56" Cursor="Hand" Foreground="{StaticResource TextBrush}" Click="Fila_Click" x:Name="FilaBtn">
+        <Button.Template>
+            <ControlTemplate TargetType="{x:Type Button}">
+                <Border BorderBrush="{StaticResource LineaBrush}" BorderThickness="0,1,0,0" Background="Transparent">
+                    <Grid>
+                        <Rectangle x:Name="Encima" Fill="{StaticResource AccentBrush}" Opacity="0"/>
+                        <ContentPresenter/>
+                    </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Encima" Property="Opacity" Value="0.07"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Button.Template>
+        <Button.FocusVisualStyle>
+            <Style>
+                <Setter Property="Control.Template">
+                    <Setter.Value>
+                        <ControlTemplate>
+                            <Rectangle Stroke="{StaticResource FocoBrush}" StrokeThickness="3"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Button.FocusVisualStyle>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NombreColumna"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="70"/>
+                <ColumnDefinition Width="92"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock x:Name="EmpresaText" FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="TipoText" FontSize="15" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Canvas x:Name="BarrasCanvas" Grid.Column="1" ClipToBounds="True"/>
+            <TextBlock x:Name="TiempoText" Grid.Column="2" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Typography.NumeralAlignment="Tabular"/>
+            <TextBlock x:Name="CobrarText" Grid.Column="3" FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Foreground="{StaticResource MutedBrush}"/>
+        </Grid>
+    </Button>
+</UserControl>

@@ -1,148 +1,92 @@
 <UserControl x:Class="ContadorAsesoria.Views.Datos.DatosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:ContadorAsesoria.Views.Datos"
-             mc:Ignorable="d"
-             d:DesignHeight="680" d:DesignWidth="1080" Background="{StaticResource AppBgBrush}">
+             xmlns:c="clr-namespace:ContadorAsesoria.Components">
 
-    <Grid Background="{StaticResource AppBgBrush}">
-        <Grid Margin="30,24,30,24">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+    <UserControl.Resources>
+        <Style x:Key="PestañaStyle" TargetType="{x:Type RadioButton}" BasedOn="{StaticResource OpcionStyle}">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Padding" Value="22,0"/>
+        </Style>
 
-            <TextBlock Text="Datos" FontSize="24" FontWeight="SemiBold" Margin="4,0,4,18"/>
+        <Style x:Key="CampoEtiquetaStyle" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource EtiquetaStyle}">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Margin" Value="0,16,0,6"/>
+        </Style>
+    </UserControl.Resources>
 
-            <TabControl Grid.Row="1" Style="{StaticResource AppTabControlStyle}"
-                        ItemContainerStyle="{StaticResource AppTabItemStyle}">
+    <ScrollViewer x:Name="PageScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" VerticalScrollBarVisibility="Auto"
+                  ScrollChanged="PageScrollViewer_ScrollChanged">
+        <StackPanel x:Name="contenido" Margin="32,24">
+            <Grid MinHeight="44">
+                <TextBlock Text="Datos" Style="{StaticResource TituloStyle}"/>
+            </Grid>
 
-                <!-- ============================ EMPRESAS ============================ -->
-                <TabItem Header="Empresas">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.35*"/>
-                            <ColumnDefinition Width="1*"/>
-                        </Grid.ColumnDefinitions>
+            <c:PanelFlexible EspacioHorizontal="40" EspacioVertical="24" Margin="0,20,0,0">
 
-                        <!-- Lista -->
-                        <Grid Grid.Column="0" Margin="0,0,28,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
+                <StackPanel c:PanelFlexible.Base="420" c:PanelFlexible.Crece="1.8">
+                    <c:PanelFlexible EspacioHorizontal="8" EspacioVertical="8" SizeChanged="Barra_SizeChanged">
+                        <RadioButton x:Name="empresasRB" Content="Empresas" Style="{StaticResource PestañaStyle}"
+                                     AutomationProperties.Name="Empresas" Checked="Pestaña_Checked"/>
+                        <RadioButton x:Name="tiposRB" Content="Tipos" Style="{StaticResource PestañaStyle}"
+                                     AutomationProperties.Name="Tipos" Checked="Pestaña_Checked"/>
+                        <c:CampoTexto x:Name="buscarTB" c:PanelFlexible.Base="240" c:PanelFlexible.Crece="1"
+                                      Pista="Buscar por nombre o abreviatura" AutomationProperties.Name="Buscar"
+                                      TextChanged="BuscarTB_TextChanged"/>
+                    </c:PanelFlexible>
 
-                            <TextBlock Grid.Row="0" Text="Empresas" Style="{StaticResource SectionLabelStyle}"/>
+                    <!-- El alto se ajusta al de la ventana: ver AjustarAltoLista. -->
+                    <c:ListaCatalogo x:Name="lista" Height="300" Margin="-12,14,-12,0" Desmarcable="True"
+                                     ElegidoCambiado="Lista_ElegidoCambiado"/>
+                </StackPanel>
 
-                            <Grid Grid.Row="1" Margin="0,0,0,10">
-                                <TextBox x:Name="empresaBuscarTB" Style="{StaticResource FilterTextBoxStyle}"
-                                         Padding="10,0,34,0" TextChanged="EmpresaBuscarTB_TextChanged"/>
-                                <Button x:Name="empresaBuscarClearBtn" Style="{StaticResource ClearTextButtonStyle}"
-                                        Content="✕" Width="26" Height="26" HorizontalAlignment="Right"
-                                        VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"
-                                        ToolTip="Limpiar" Click="EmpresaBuscarClearBtn_Click"/>
-                            </Grid>
+                <Border c:PanelFlexible.Base="340" c:PanelFlexible.Crece="1" VerticalAlignment="Top" Style="{StaticResource PanelStyle}"
+                        Padding="24">
+                    <StackPanel>
+                        <DockPanel MinHeight="44">
+                            <Button x:Name="nuevaBtn" DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Height="44"
+                                    Margin="12,0,0,0" VerticalAlignment="Center" Click="NuevaBtn_Click"/>
+                            <TextBlock x:Name="tituloText" FontSize="23" FontWeight="ExtraBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
 
-                            <Border Grid.Row="2" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
-                                    CornerRadius="8" Background="White" MinHeight="280">
-                                <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" Padding="6"
-                                              VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="EmpresasStackPanel"/>
-                                </ScrollViewer>
-                            </Border>
-                        </Grid>
+                        <TextBlock Text="Abreviatura" Style="{StaticResource CampoEtiquetaStyle}"/>
+                        <TextBox x:Name="abrevTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="10"
+                                 AutomationProperties.Name="Abreviatura" TextChanged="Campo_TextChanged"/>
 
-                        <!-- Formulario -->
-                        <StackPanel Grid.Column="1" VerticalAlignment="Top">
-                            <TextBlock Text="Datos de la empresa" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,14"/>
+                        <TextBlock Text="Nombre" Style="{StaticResource CampoEtiquetaStyle}"/>
+                        <TextBox x:Name="nombreTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="100"
+                                 AutomationProperties.Name="Nombre" TextChanged="Campo_TextChanged"/>
 
-                            <TextBlock Text="Abreviatura" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,6"/>
-                            <TextBox x:Name="empresaAbrevTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="10"
-                                     TextChanged="EmpresaCampo_TextChanged"/>
-
-                            <TextBlock Text="Nombre" Style="{StaticResource SectionLabelStyle}" Margin="0,14,0,6"/>
-                            <TextBox x:Name="empresaNombreTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="100"
-                                     TextChanged="EmpresaCampo_TextChanged"/>
-
-                            <TextBlock Text="NIF" Style="{StaticResource SectionLabelStyle}" Margin="0,14,0,6"/>
-                            <TextBox x:Name="empresaNifTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="20"
-                                     TextChanged="EmpresaCampo_TextChanged"/>
-
-                            <WrapPanel Orientation="Horizontal" Margin="0,22,0,0">
-                                <Button x:Name="empresaGuardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,12,8" Click="EmpresaGuardarBtn_Click"/>
-                                <Button x:Name="empresaAnadirBtn" Content="Añadir" Style="{StaticResource PrimaryButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,12,8" Click="EmpresaAnadirBtn_Click"/>
-                                <Button x:Name="empresaEliminarBtn" Content="Eliminar" Style="{StaticResource DangerButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,0,8" Click="EmpresaEliminarBtn_Click"/>
-                            </WrapPanel>
+                        <StackPanel x:Name="nifPanel">
+                            <TextBlock Text="NIF" Style="{StaticResource CampoEtiquetaStyle}"/>
+                            <TextBox x:Name="nifTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="20"
+                                     AutomationProperties.Name="NIF" TextChanged="Campo_TextChanged"/>
                         </StackPanel>
-                    </Grid>
-                </TabItem>
 
-                <!-- ============================== TIPOS ============================== -->
-                <TabItem Header="Tipos">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.35*"/>
-                            <ColumnDefinition Width="1*"/>
-                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="avisoText" MinHeight="22" Margin="0,16,0,0" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{StaticResource DangerDarkBrush}" TextWrapping="Wrap"/>
 
-                        <!-- Lista -->
-                        <Grid Grid.Column="0" Margin="0,0,28,0">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Grid.Row="0" Text="Tipos" Style="{StaticResource SectionLabelStyle}"/>
-
-                            <Grid Grid.Row="1" Margin="0,0,0,10">
-                                <TextBox x:Name="tipoBuscarTB" Style="{StaticResource FilterTextBoxStyle}"
-                                         Padding="10,0,34,0" TextChanged="TipoBuscarTB_TextChanged"/>
-                                <Button x:Name="tipoBuscarClearBtn" Style="{StaticResource ClearTextButtonStyle}"
-                                        Content="✕" Width="26" Height="26" HorizontalAlignment="Right"
-                                        VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"
-                                        ToolTip="Limpiar" Click="TipoBuscarClearBtn_Click"/>
-                            </Grid>
-
-                            <Border Grid.Row="2" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
-                                    CornerRadius="8" Background="White" MinHeight="280">
-                                <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" Padding="6"
-                                              VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="TiposStackPanel"/>
-                                </ScrollViewer>
-                            </Border>
-                        </Grid>
-
-                        <!-- Formulario -->
-                        <StackPanel Grid.Column="1" VerticalAlignment="Top">
-                            <TextBlock Text="Datos del tipo" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,14"/>
-
-                            <TextBlock Text="Abreviatura" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,6"/>
-                            <TextBox x:Name="tipoAbrevTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="10"
-                                     TextChanged="TipoCampo_TextChanged"/>
-
-                            <TextBlock Text="Nombre" Style="{StaticResource SectionLabelStyle}" Margin="0,14,0,6"/>
-                            <TextBox x:Name="tipoNombreTB" Style="{StaticResource FilterTextBoxStyle}" MaxLength="100"
-                                     TextChanged="TipoCampo_TextChanged"/>
-
-                            <WrapPanel Orientation="Horizontal" Margin="0,22,0,0">
-                                <Button x:Name="tipoGuardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,12,8" Click="TipoGuardarBtn_Click"/>
-                                <Button x:Name="tipoAnadirBtn" Content="Añadir" Style="{StaticResource PrimaryButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,12,8" Click="TipoAnadirBtn_Click"/>
-                                <Button x:Name="tipoEliminarBtn" Content="Eliminar" Style="{StaticResource DangerButtonStyle}"
-                                        Width="120" MinWidth="0" Margin="0,0,0,8" Click="TipoEliminarBtn_Click"/>
-                            </WrapPanel>
+                        <StackPanel x:Name="editarPanel" Margin="0,16,0,0">
+                            <Button x:Name="guardarBtn" Content="Guardar cambios" Style="{StaticResource PrimaryButtonStyle}" Height="56"
+                                    Click="GuardarBtn_Click"/>
+                            <Button x:Name="eliminarBtn" Content="Eliminar" Style="{StaticResource DangerButtonStyle}" Margin="0,10,0,0"
+                                    Click="EliminarBtn_Click"/>
+                            <StackPanel x:Name="confirmarPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                <TextBlock Text="Sus gestiones ya guardadas no se borran." FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <UniformGrid Rows="1" Margin="-4,8,-4,0">
+                                    <Button x:Name="siEliminarBtn" Content="Sí, eliminar" Style="{StaticResource ConfirmarEliminarButtonStyle}"
+                                            Margin="4,0" Click="SiEliminarBtn_Click"/>
+                                    <Button x:Name="noEliminarBtn" Content="No" Style="{StaticResource SecondaryButtonStyle}" Margin="4,0"
+                                            Click="NoEliminarBtn_Click"/>
+                                </UniformGrid>
+                            </StackPanel>
                         </StackPanel>
-                    </Grid>
-                </TabItem>
-            </TabControl>
-        </Grid>
-    </Grid>
+
+                        <Button x:Name="anadirBtn" Content="Añadir" Style="{StaticResource PrimaryButtonStyle}" Height="56" Margin="0,16,0,0"
+                                Click="AnadirBtn_Click"/>
+                    </StackPanel>
+                </Border>
+            </c:PanelFlexible>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

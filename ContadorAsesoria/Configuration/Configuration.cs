@@ -1,9 +1,7 @@
 ﻿using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using ContadorAsesoria.Model;
+using System.IO;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace ContadorAsesoria.Configuration
 {
@@ -16,6 +14,7 @@ namespace ContadorAsesoria.Configuration
         public string ruta_archivo_tipos { get; set; } = "datos/tipos.txt";
 
         public int gestiones_recientes = 5;
+        /// <summary>Tamaño de la interfaz, en tanto por ciento.</summary>
         public string fontsize { get; set; } = "100";
         public int gestiones_por_pagina { get; set; } = 100;
 
@@ -28,5 +27,8 @@ namespace ContadorAsesoria.Configuration
         public int minutos_inactividad { get; set; } = 15;
 
         public int encoding { get; set; } = 1252;
+
+        public void Guardar() =>
+            File.WriteAllText(Archivos.RutaConfiguracion, JsonConvert.SerializeObject(this, Formatting.Indented), Encoding.UTF8);
     }
 }
