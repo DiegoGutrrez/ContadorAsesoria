@@ -3,8 +3,7 @@ using ContadorAsesoria.Views;
 using ContadorAsesoria.Views.Configuracion;
 using ContadorAsesoria.Views.Datos;
 using ContadorAsesoria.Views.Gestiones;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
+using ContadorAsesoria.Windows;
 using Newtonsoft.Json;
 using NLog;
 using System;
@@ -97,6 +96,48 @@ namespace ContadorAsesoria
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             
+        }
+
+        /// <summary>Ofrece recuperar las gestiones que quedaron a medias por un cuelgue o un apagón.</summary>
+        public void RecuperarGestiones()
+        {
+            try
+            {
+                bool continuada = false;
+                foreach (var pendiente in GestionPendiente.BuscarAbandonadas())
+                {
+                    if (continuada)
+                    {
+                        // Solo puede haber una en curso: por las demás se pregunta en el próximo arranque.
+                        pendiente.Dispose();
+                        continue;
+                    }
+
+                    var ventana = new RecuperarGestion(pendiente) { Owner = this };
+                    ventana.ShowDialog();
+                    switch (ventana.Decision)
+                    {
+                        case RecuperarGestion.Opcion.Continuar:
+                            mainView!.ContinuarGestion(pendiente);
+                            continuada = true;
+                            break;
+                        case RecuperarGestion.Opcion.Guardar:
+                            mainView!.GuardarRecuperada(pendiente);
+                            break;
+                        case RecuperarGestion.Opcion.Descartar:
+                            pendiente.Borrar();
+                            break;
+                        default:
+                            pendiente.Dispose();
+                            break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "RecuperarGestiones");
+                MessageBox.Show("No se ha podido recuperar la gestión en curso.\n" + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void DatosMenuItem_Click(object sender, RoutedEventArgs e)

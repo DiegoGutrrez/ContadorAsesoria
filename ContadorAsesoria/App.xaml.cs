@@ -31,7 +31,10 @@ namespace ContadorAsesoria
             if (ventana.ArranqueCancelado)
                 Shutdown();
             else
+            {
                 ventana.Show();
+                Dispatcher.BeginInvoke(new Action(ventana.RecuperarGestiones), DispatcherPriority.ApplicationIdle);
+            }
         }
 
         private static void ConfigurarRegistro()

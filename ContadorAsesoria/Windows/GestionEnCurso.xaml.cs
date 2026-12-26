@@ -40,6 +40,17 @@ namespace ContadorAsesoria
 
         private Stopwatch _stopwatch;
 
+        /// <summary>Tiempo contado antes de abrir esta ventana, si la gestión se ha recuperado.</summary>
+        private readonly TimeSpan _contadoAntes;
+
+        /// <summary>Copia en disco, para recuperar la gestión tras un cuelgue o un apagón.</summary>
+        private readonly GestionPendiente _pendiente;
+        private readonly DispatcherTimer _registroTimer;
+
+        private TimeSpan Contado => _contadoAntes + _stopwatch.Elapsed;
+
+        private bool EnPausa => _pausaActual.FechaInicio != DateTime.MinValue;
+
         /// <summary>La gestión ya se ha guardado o descartado: la ventana puede cerrarse.</summary>
         private bool _terminada;
 
@@ -54,9 +65,11 @@ namespace ContadorAsesoria
         private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
 
-        public GestionEnCurso(Gestion gestion, Screen screen)
+        public GestionEnCurso(GestionPendiente pendiente, Screen screen)
         {
-            _gestionActual = gestion;
+            _pendiente = pendiente;
+            _gestionActual = pendiente.Gestion;
+            _contadoAntes = pendiente.Contado;
             _parentScreen = screen;
 
             InitializeComponent();
@@ -69,12 +82,25 @@ namespace ContadorAsesoria
 
             _stopwatch = new Stopwatch();
 
-            _stopwatch.Start();
+            if (pendiente.EnPausaDesde is DateTime inicioPausa)
+            {
+                _pausaActual.FechaInicio = inicioPausa;
+            }
+            else
+            {
+                _stopwatch.Start();
+                _timerTask = UpdateTimer();
+            }
 
-            _timerTask = UpdateTimer();
+            _registroTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _registroTimer.Tick += (_, _) => Registrar();
+            _registroTimer.Start();
 
             System.Windows.Application.Current.SessionEnding += Aplicacion_SessionEnding;
         }
+
+        private void Registrar() =>
+            _pendiente.Registrar(Contado, EnPausa ? _pausaActual.FechaInicio : null, DateTime.Now);
 
         public void CalculatePosition()
         {
@@ -97,7 +123,7 @@ namespace ContadorAsesoria
                     {
                         // Los controles se crean en Window_Loaded; en un equipo lento puede llegar antes el primer tic.
                         if (timerText != null)
-                            timerText.Text = Gestion.FormatearTiempo(_stopwatch.Elapsed);
+                            timerText.Text = Gestion.FormatearTiempo(Contado);
                     });
 
                     /*long milisegundos = DateTime.Now.Ticks / TimeSpan.TicksPerMillisecond;
@@ -121,6 +147,7 @@ namespace ContadorAsesoria
             _cancellationTokenSource.Cancel();
 
             _pausaActual.FechaInicio = DateTime.Now;
+            Registrar();
 
             //await _timerTask;
 
@@ -131,6 +158,7 @@ namespace ContadorAsesoria
         {
             Finalizar();
             MainView.FinEvent?.Invoke(_gestionActual);
+            _pendiente.Borrar();
             Close();
         }
 
@@ -138,10 +166,11 @@ namespace ContadorAsesoria
         private void Finalizar()
         {
             _terminada = true;
+            _registroTimer.Stop();
             _stopwatch.Stop();
             _cancellationTokenSource.Cancel();
 
-            if (_pausaActual.FechaInicio != DateTime.MinValue)
+            if (EnPausa)
             {
                 _pausaActual.FechaFin = DateTime.Now;
                 _gestionActual.Pausas.Add(_pausaActual);
@@ -149,7 +178,10 @@ namespace ContadorAsesoria
             }
 
             _gestionActual.FechaFin = DateTime.Now;
-            _gestionActual.TiempoTotal = Gestion.FormatearTiempo(_stopwatch.Elapsed);
+            _gestionActual.TiempoTotal = Gestion.FormatearTiempo(Contado);
+
+            // Si se va la luz mientras se intenta guardar, se recupera ya terminada.
+            _pendiente.Registrar(Contado, null, _gestionActual.FechaFin);
         }
 
         /// <summary>
@@ -170,11 +202,13 @@ namespace ContadorAsesoria
             {
                 Finalizar();
                 MainView.FinEvent?.Invoke(_gestionActual);
+                _pendiente.Borrar();
             }
             else if (respuesta == MessageBoxResult.No)
             {
                 _terminada = true;
                 _cancellationTokenSource.Cancel();
+                _pendiente.Borrar();
                 MainView.FinEvent?.Invoke(null);
             }
             else
@@ -186,6 +220,8 @@ namespace ContadorAsesoria
         protected override void OnClosed(EventArgs e)
         {
             System.Windows.Application.Current.SessionEnding -= Aplicacion_SessionEnding;
+            _registroTimer.Stop();
+            _pendiente.Dispose();
             base.OnClosed(e);
         }
 
@@ -197,6 +233,7 @@ namespace ContadorAsesoria
 
             Finalizar();
             MainView.GuardarGestion(_gestionActual, preguntar: false);
+            _pendiente.Borrar();
         }
 
         private void ResumeButton_Click(object sender, RoutedEventArgs e)
@@ -213,6 +250,7 @@ namespace ContadorAsesoria
             _gestionActual.Pausas.Add(_pausaActual);
 
             _pausaActual = new Pausa();
+            Registrar();
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -237,12 +275,16 @@ namespace ContadorAsesoria
             {
                 empresaTB.Text = _gestionActual.Empresa.Nombre;
                 tipoTB.Text = _gestionActual.Tipo.Nombre;
-                horainicioTB.Text = "Iniciado a las " + _gestionActual.FechaInicio.ToString("HH:mm");
+                horainicioTB.Text = _gestionActual.FechaInicio.Date == DateTime.Today
+                    ? "Iniciado a las " + _gestionActual.FechaInicio.ToString("HH:mm")
+                    : "Iniciado el " + _gestionActual.FechaInicio.ToString("dd/MM 'a las' HH:mm");
             }
                 
             stopButton.Visibility = Visibility.Visible;
 
-            pauseButton.Visibility = Visibility.Visible;
+            pauseButton.Visibility = EnPausa ? Visibility.Collapsed : Visibility.Visible;
+            resumeButton.Visibility = EnPausa ? Visibility.Visible : Visibility.Collapsed;
+            timerText.Text = Gestion.FormatearTiempo(Contado);
 
             //SetWindowToScreenBottomRight(_parentScreen);
 

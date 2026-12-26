@@ -4,10 +4,6 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Fiabilidad
 
-- [ ] **Recuperar la gestión en curso** tras un cuelgue o un apagón. Guardarla en disco al iniciar, pausar y
-      reanudar, y ofrecer continuarla al arrancar.
-- [ ] **Pasar a .NET 10.** El soporte de .NET 8 terminó en noviembre de 2026. Ojo: habría que instalar el
-      runtime nuevo en cada equipo o incluirlo en la carpeta compilada.
 - [ ] Avisar de olvidos: cronómetro en marcha con el equipo inactivo o suspendido.
 - [ ] Validar los archivos al cambiar sus rutas en Configuración, no solo al arrancar.
 

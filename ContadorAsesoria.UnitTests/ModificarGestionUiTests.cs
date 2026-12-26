@@ -1,5 +1,6 @@
 using ContadorAsesoria.Model;
 using ContadorAsesoria.Views.Gestiones;
+using ContadorAsesoria.Windows;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -22,8 +23,9 @@ namespace ContadorAsesoria.UnitTests
 {
     /// <summary>
     /// Recorre el flujo "Gestiones → Modificar → Guardar" con la ventana real (fuera de la pantalla) y
-    /// un volumen de datos grande. Con la variable CAPTURAS guarda además imágenes de cada pantalla.
+    /// un volumen de datos grande, y después la recuperación de una gestión a medias. Con la variable CAPTURAS guarda además imágenes de cada pantalla.
     /// </summary>
+    [Collection("Gestión en curso")]
     public sealed class ModificarGestionUiTests
     {
         private const int Empresas = 400;
@@ -36,12 +38,15 @@ namespace ContadorAsesoria.UnitTests
         public void Modificar_y_guardar_con_muchos_datos()
         {
             string carpeta = Directory.CreateTempSubdirectory("contador").FullName;
+            string enCursoAnterior = GestionPendiente.Carpeta;
+            GestionPendiente.Carpeta = Path.Combine(carpeta, "en_curso");
             try
             {
                 EnHiloDeInterfaz(() => Recorrer(carpeta));
             }
             finally
             {
+                GestionPendiente.Carpeta = enCursoAnterior;
                 File.Delete(Archivos.RutaConfiguracion);
                 Directory.Delete(carpeta, recursive: true);
             }
@@ -121,7 +126,89 @@ namespace ContadorAsesoria.UnitTests
             Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
             Capturar(ventana, "5_configuracion");
 
+            RecuperarYContinuar(ventana, resultados);
+            RecuperarYGuardar(ventana, resultados);
+            Assert.Equal(antes.Length + 2, File.ReadAllLines(resultados).Length);
+            Assert.Empty(Directory.GetFileSystemEntries(GestionPendiente.Carpeta));
+
             ventana.Close();
+        }
+
+        private static void RecuperarYContinuar(MainWindow ventana, string resultados)
+        {
+            DejarAMedias("continuada");
+            Responder(ventana, "Continuar_Click", "6_recuperar");
+
+            var enCurso = Assert.Single(Application.Current.Windows.OfType<GestionEnCurso>());
+            Esperar(() => enCurso.IsLoaded);
+            Assert.False(ventana.IsVisible);
+            Capturar(enCurso, "7_continuada");
+            Assert.StartsWith("00:30:", Campo<TextBlock>(enCurso, "timerText").Text);
+
+            Invocar(enCurso, "PauseButton_Click", null, null);
+            Assert.EndsWith("EN PAUSA DESDE", File.ReadAllLines(
+                Assert.Single(Directory.GetFiles(GestionPendiente.Carpeta, "*.txt")))[1].Split('\t')[0]);
+            Invocar(enCurso, "ResumeButton_Click", null, null);
+            Invocar(enCurso, "StopButton_Click", null, null);
+            Assert.True(ventana.IsVisible);
+
+            Assert.True(Gestion.TryParse(File.ReadAllLines(resultados).Last(), out var guardada));
+            Assert.Equal("continuada", guardada.Comentario);
+            Assert.StartsWith("00:30:", guardada.TiempoTotal);
+            Assert.Equal(2, guardada.Pausas.Count);  // el tiempo con el programa cerrado y la de ahora
+            Assert.InRange(guardada.FechaFin, DateTime.Now.AddMinutes(-1), DateTime.Now);
+        }
+
+        private static void RecuperarYGuardar(MainWindow ventana, string resultados)
+        {
+            DateTime ultimoRegistro = DejarAMedias("guardada");
+            Responder(ventana, "Guardar_Click", null);
+
+            Assert.Empty(Application.Current.Windows.OfType<GestionEnCurso>());
+            Assert.True(Gestion.TryParse(File.ReadAllLines(resultados).Last(), out var guardada));
+            Assert.Equal("guardada", guardada.Comentario);
+            Assert.Equal("00:30:00", guardada.TiempoTotal);
+            Assert.Equal(ultimoRegistro, guardada.FechaFin, TimeSpan.FromSeconds(1));
+            Assert.Empty(guardada.Pausas);
+        }
+
+        /// <summary>Lo que queda en disco si el programa se corta con 30 minutos contados.</summary>
+        private static DateTime DejarAMedias(string comentario)
+        {
+            DateTime inicio = DateTime.Now.AddMinutes(-50);
+            using var pendiente = GestionPendiente.Crear(new Gestion
+            {
+                Usuario = "prueba",
+                Empresa = new Empresa { Nombre = "Empresa Ejemplo 001 SL", NIF = "B00000001" },
+                Tipo = new Tipo { Nombre = "Tipo 01" },
+                Comentario = comentario,
+                FechaInicio = inicio
+            });
+            pendiente.Registrar(TimeSpan.FromMinutes(30), null, inicio.AddMinutes(30));
+            return inicio.AddMinutes(30);
+        }
+
+        /// <summary>Abre la pregunta de recuperación y pulsa un botón cuando ya está en pantalla.</summary>
+        private static void Responder(MainWindow ventana, string boton, string? captura)
+        {
+            Exception? error = null;
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                var pregunta = Application.Current.Windows.OfType<RecuperarGestion>().Single();
+                try
+                {
+                    if (captura != null)
+                        Capturar(pregunta, captura);
+                    Invocar(pregunta, boton, null, null);
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                    pregunta.Close();
+                }
+            }));
+            ventana.RecuperarGestiones();
+            Assert.Null(error);
         }
 
         private static void CrearDatos(string carpeta, string resultados)

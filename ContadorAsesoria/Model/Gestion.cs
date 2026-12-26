@@ -89,10 +89,10 @@ namespace ContadorAsesoria.Model
             return true;
         }
 
-        private static bool TryParseFecha(string texto, out DateTime fecha) =>
+        internal static bool TryParseFecha(string texto, out DateTime fecha) =>
             DateTime.TryParseExact(texto, FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha);
 
-        private static string FormatearFecha(DateTime fecha) =>
+        internal static string FormatearFecha(DateTime fecha) =>
             fecha.ToString(FormatoFecha, CultureInfo.InvariantCulture);
 
         public string ALinea()

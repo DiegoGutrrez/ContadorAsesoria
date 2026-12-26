@@ -906,18 +906,39 @@ namespace ContadorAsesoria.Views
                     gestion.Comentario = comentarioTB.Text;
                 gestion.Cobrar = CobrarCB.IsChecked.Value;
 
-                _gestionEnCursoWindow = new GestionEnCurso(gestion, Screen.FromPoint(new System.Drawing.Point((int)Global.mainWindow.Left, (int)Global.mainWindow.Top + (int)Global.mainWindow.Height)));
-
-                // Asignación, no "+=": una suscripción repetida guardaría la gestión dos veces.
-                FinEvent = FinGestion;
-                _gestionEnCursoWindow.Show();
-                Global.mainWindow.Visibility = Visibility.Hidden;
+                AbrirGestionEnCurso(GestionPendiente.Crear(gestion));
             }
             catch (Exception ex)
             {
                 Logger.Error("IniciarBtn_Click: " + ex.Message + "\n" + ex.StackTrace);
                 MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+
+        private void AbrirGestionEnCurso(GestionPendiente pendiente)
+        {
+            _gestionEnCursoWindow = new GestionEnCurso(pendiente, Screen.FromPoint(new System.Drawing.Point((int)Global.mainWindow.Left, (int)Global.mainWindow.Top + (int)Global.mainWindow.Height)));
+
+            // Asignación, no "+=": una suscripción repetida guardaría la gestión dos veces.
+            FinEvent = FinGestion;
+            _gestionEnCursoWindow.Show();
+            Global.mainWindow.Visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Sigue con una gestión que se quedó a medias al cerrarse el programa.</summary>
+        public void ContinuarGestion(GestionPendiente pendiente)
+        {
+            pendiente.Continuar(DateTime.Now);
+            AbrirGestionEnCurso(pendiente);
+        }
+
+        /// <summary>Guarda una gestión que se quedó a medias, terminada en su último registro.</summary>
+        public void GuardarRecuperada(GestionPendiente pendiente)
+        {
+            GuardarGestion(pendiente.Terminar(), preguntar: true);
+            pendiente.Borrar();
+            RefrescarRecientesYAjustar();
         }
 
 

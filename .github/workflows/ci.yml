@@ -17,11 +17,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Probar
         run: dotnet test ContadorAsesoria.UnitTests -c Release --blame-hang-timeout 2m --logger "console;verbosity=detailed"
         env:
           CAPTURAS: ${{ github.workspace }}\capturas
+      - name: Abrir la carpeta compilada, tal y como se copia a los equipos
+        shell: pwsh
+        run: |
+          $exe = Get-Item ContadorAsesoria\bin\Release\net10.0-windows*\ContadorAsesoria.exe
+          if (-not (Test-Path (Join-Path $exe.DirectoryName coreclr.dll))) { throw 'La carpeta no incluye .NET.' }
+          $app = Start-Process $exe -PassThru
+          $limite = (Get-Date).AddSeconds(30)
+          do { Start-Sleep -Milliseconds 500; $app.Refresh() }
+          until ($app.HasExited -or $app.MainWindowTitle -like 'Contador de horas*' -or (Get-Date) -gt $limite)
+          if ($app.HasExited) { throw "La aplicación se ha cerrado al abrirla (código $($app.ExitCode))." }
+          if ($app.MainWindowTitle -notlike 'Contador de horas*') { throw "Ventana inesperada: '$($app.MainWindowTitle)'" }
+          Stop-Process -Id $app.Id
       - uses: actions/upload-artifact@v4
         if: always()
         with:
