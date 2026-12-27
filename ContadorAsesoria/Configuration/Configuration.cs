@@ -14,6 +14,10 @@ namespace ContadorAsesoria.Configuration
         public string ruta_archivo_tipos { get; set; } = "datos/tipos.txt";
 
         public int gestiones_recientes = 5;
+
+        /// <summary>En Inicio, el comentario, Cobrar e Iniciar van debajo de empresa y tipo en vez de al lado.</summary>
+        public bool inicio_en_tres_filas { get; set; } = false;
+
         /// <summary>Tamaño de la interfaz, en tanto por ciento.</summary>
         public string fontsize { get; set; } = "100";
         public int gestiones_por_pagina { get; set; } = 100;
@@ -27,6 +31,12 @@ namespace ContadorAsesoria.Configuration
         public int minutos_inactividad { get; set; } = 15;
 
         public int encoding { get; set; } = 1252;
+
+        /// <summary>Cómo se dejó la ventana al cerrar el programa. Null la primera vez.</summary>
+        public Ventana? ventana_principal { get; set; }
+
+        /// <summary>Sitio y tamaño sin maximizar, en unidades de WPF.</summary>
+        public sealed record Ventana(double izquierda, double arriba, double ancho, double alto, bool maximizada);
 
         public void Guardar() =>
             File.WriteAllText(Archivos.RutaConfiguracion, JsonConvert.SerializeObject(this, Formatting.Indented), Encoding.UTF8);

@@ -160,6 +160,10 @@ namespace ContadorAsesoria.UnitTests
             Assert.Equal("Academia Delta!", lista.Elegido!.Nombre);
             lista.Cargar(empresas.Skip(1));
             Assert.Null(lista.Elegido);
+
+            // Con un nombre largo, el NIF sigue a la vista.
+            lista.Cargar(empresas.Select((e, i) => new Empresa { Abreviatura = e.Abreviatura, Nombre = e.Nombre + (i == 1 ? " y Asociados, Sociedad Cooperativa Andaluza" : ""), NIF = e.NIF }));
+            Capturar(ventana, "31_lista_nombre_largo");
         });
     }
 }

@@ -12,8 +12,7 @@ Propuestas del análisis de diciembre de 2026, por orden de prioridad.
 
 ## Descartado
 
-- Atajos de teclado y que Inicio no cambie el alto de la ventana
-  (diciembre de 2026).
+- Atajos de teclado (diciembre de 2026).
 - Exportar a Excel: `resultados.txt` ya se abre con Excel.
 - Mostrar el total de horas de lo filtrado en Gestiones.
 - Firma del ejecutable y Microsoft Store: es una aplicación interna (diciembre de 2026).

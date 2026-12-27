@@ -108,6 +108,104 @@ namespace ContadorAsesoria
             
         }
 
+        // ------------------------------------------------------------
+        //  Sitio y tamaño de la ventana
+        // ------------------------------------------------------------
+
+        /// <summary>
+        /// Se le está poniendo el tamaño de la última vez. Al cambiar el ancho ya se coloca Inicio, que todavía no
+        /// tiene que ajustarla: el alto que calculase lo borraría el guardado.
+        /// </summary>
+        public bool RecuperandoVentana { get; private set; }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            Application.Current.SessionEnding += Aplicacion_SessionEnding;
+            try
+            {
+                RecuperarVentana();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "RecuperarVentana");
+            }
+            finally
+            {
+                RecuperandoVentana = false;
+            }
+        }
+
+        private void RecuperarVentana()
+        {
+            if (Global.GlobalConfiguration.ventana_principal is not { ancho: > 0, alto: > 0 } anterior)
+                return;
+
+            RecuperandoVentana = true;
+
+            // Si ya no está la pantalla en la que se dejó, se abre donde diga Windows. Tiene que verse el título para moverla.
+            var titulo = new Rect(anterior.izquierda, anterior.arriba, anterior.ancho, 30);
+            var pantallas = System.Windows.Forms.Screen.AllScreens.Select(p => Pantalla.ZonaDeTrabajo(this, p)).ToList();
+            int indice = pantallas.FindIndex(p => Rect.Intersect(p, titulo) is { IsEmpty: false, Width: >= 100, Height: >= 15 });
+            if (indice >= 0)
+                (Left, Top) = (anterior.izquierda, anterior.arriba);
+
+            // Los bordes invisibles de Windows pueden sobresalir un poco de la pantalla.
+            Rect zona = indice >= 0 ? pantallas[indice] : Pantalla.ZonaDeTrabajo(this);
+            Width = Math.Min(anterior.ancho, zona.Width + 16);
+            Height = Math.Min(anterior.alto, zona.Height + 16);
+
+            // Si se dejó más pequeña de lo que necesita Inicio, crece ya, antes de verse.
+            UpdateLayout();
+            RecuperandoVentana = false;
+            mainView?.AjustarVentana();
+
+            if (anterior.maximizada)
+                WindowState = WindowState.Maximized;
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel)
+                GuardarVentana();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            Application.Current.SessionEnding -= Aplicacion_SessionEnding;
+            base.OnClosed(e);
+        }
+
+        /// <summary>Al apagar el equipo, Windows no avisa a la ventana de que se cierra.</summary>
+        private void Aplicacion_SessionEnding(object sender, SessionEndingCancelEventArgs e) => GuardarVentana();
+
+        private void GuardarVentana()
+        {
+            if (!IsLoaded)
+                return;
+
+            try
+            {
+                Rect sitio = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+                if (sitio.IsEmpty)
+                    return;
+
+                // Solo se cambia esto: lo demás del archivo se deja como esté. Se escribe aparte y se sustituye de
+                // una vez, porque sin una configuración entera el programa no se abre.
+                var json = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Archivos.RutaConfiguracion));
+                json[nameof(Configuration.Configuration.ventana_principal)] = Newtonsoft.Json.Linq.JObject.FromObject(
+                    new Configuration.Configuration.Ventana(sitio.Left, sitio.Top, sitio.Width, sitio.Height, WindowState == WindowState.Maximized));
+                string temporal = Archivos.RutaConfiguracion + ".tmp";
+                File.WriteAllText(temporal, json.ToString(Formatting.Indented), Encoding.UTF8);
+                File.Move(temporal, Archivos.RutaConfiguracion, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "No se pudo guardar el sitio de la ventana en appsettings.json.");
+            }
+        }
+
         /// <summary>Ofrece recuperar las gestiones que quedaron a medias por un cuelgue o un apagón.</summary>
         public void RecuperarGestiones()
         {

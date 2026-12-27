@@ -10,7 +10,7 @@
     <ApplicationIcon>Images\icon4.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64</Platforms>
     <!-- Se muestra en Configuración, para saber qué versión tiene cada equipo. -->
-    <Version>2.0.1</Version>
+    <Version>2.0.2</Version>
   </PropertyGroup>
 
   <!-- Release incluye .NET: el instalador no necesita instalar nada más. -->

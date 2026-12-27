@@ -52,6 +52,9 @@ namespace ContadorAsesoria.Components
         /// <summary>Ancho con el que todo está en una sola línea sin estrechar nada.</summary>
         public double AnchoEnUnaLinea => _elementos.Sum(e => e.Base) + EspacioHorizontal * Math.Max(0, _elementos.Count - 1);
 
+        /// <summary>Ancho a partir del cual todo está en una sola línea, aunque sea estrechando.</summary>
+        public double AnchoMinimoEnUnaLinea => _elementos.Sum(e => e.Minimo) + EspacioHorizontal * Math.Max(0, _elementos.Count - 1);
+
         private sealed record Elemento(UIElement Control, double Base, double Minimo, double Crece, bool AnchoPropio)
         {
             public double Ancho { get; set; } = Base;

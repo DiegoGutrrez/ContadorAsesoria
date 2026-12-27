@@ -1,6 +1,7 @@
 using ContadorAsesoria.Components;
 using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
+using ContadorAsesoria.Views.Configuracion;
 using System;
 using System.IO;
 using System.Linq;
@@ -257,6 +258,78 @@ namespace ContadorAsesoria.UnitTests
             inicio.Ventana.Close();
         });
 
+        [Fact]
+        public void En_tres_filas_los_datos_van_debajo_y_se_cambia_en_Configuracion() => EnHiloDeInterfaz(() =>
+        {
+            Preparar();
+            var inicio = new Inicio();
+            inicio.Elegir("Construcciones Peñalver", "IVA trimestral");
+            inicio.Comentario.Text = "Falta la factura de noviembre";
+            Rect Zona(string nombre)
+            {
+                var control = inicio.Control<FrameworkElement>(nombre);
+                return control.TransformToAncestor(inicio.Vista).TransformBounds(new Rect(control.RenderSize));
+            }
+            void Elegir(int filas)
+            {
+                Invocar(inicio.Ventana, "ConfiguracionMenuItem_Click", null, null);
+                Vaciar();
+                var configuracion = Campo<ConfiguracionUserControl>(inicio.Ventana, "configuracionUserControl");
+                var opciones = Campo<RadioButton[]>(configuracion, "_filas");
+                var guardar = (Button)configuracion.FindName("guardarBtn");
+                Assert.True(opciones[filas == 3 ? 0 : 1].IsChecked);
+                Assert.False(guardar.IsEnabled);
+                opciones[filas - 2].IsChecked = true;
+                Assert.True(guardar.IsEnabled);
+                Invocar(configuracion, "SaveConfiguration");
+                Assert.False(guardar.IsEnabled);
+                Assert.Contains($"\"inicio_en_tres_filas\":{(filas == 3 ? "true" : "false")}", File.ReadAllText(Archivos.RutaConfiguracion));
+                Invocar(inicio.Ventana, "Inicio_Click", null, null);
+                Vaciar();
+            }
+
+            Rect datosAlLado = Zona("DatosBorder"), botonAlLado = Zona("IniciarBtn");
+            Assert.True(datosAlLado.Left > Zona("TiposListBox").Right);
+
+            Elegir(3);
+            Rect datos = Zona("DatosBorder"), boton = Zona("IniciarBtn");
+            Assert.True(datos.Top > Zona("EmpresasListBox").Bottom && datos.Top > Zona("TiposListBox").Bottom);
+            Assert.True(datos.Bottom < Zona("RecientesBorder").Top);
+            Assert.Equal(Zona("ColumnasPanel").Width, datos.Width, 1.0);
+            Assert.True(boton.Left > Zona("CobrarCB").Right && Zona("CobrarCB").Left > Zona("comentarioTB").Right);
+            double Centro(string nombre) => Zona(nombre).Top + Zona(nombre).Height / 2;
+            Assert.Equal(Centro("comentarioTB"), Centro("CobrarCB"), 1.0);
+            Assert.Equal(Centro("DatosBorder"), Centro("IniciarBtn"), 1.0);
+            Assert.Equal(Zona("empresaTB").Right, Zona("comentarioTB").Right, 1.0);
+            Assert.Equal(Zona("tipoTB").Left, Zona("CobrarCB").Left, 1.0);
+            // Lo que se estaba escribiendo no se pierde.
+            Assert.Equal((("Construcciones Peñalver", "IVA trimestral"), "Falta la factura de noviembre"), (inicio.Elegidos, inicio.Comentario.Text));
+            Assert.True(inicio.Iniciar.IsEnabled);
+            Capturar(inicio.Ventana, "inicio_tres_filas");
+            ComprobarAlto(inicio);
+
+            foreach (int ancho in new[] { 1000, 700 })
+            {
+                inicio.Ventana.Width = ancho;
+                Vaciar();
+                Assert.True(Zona("IniciarBtn").Right <= Zona("DatosBorder").Right);
+                Assert.Equal(Zona("empresaTB").Right, Zona("comentarioTB").Right, 1.0);
+                Capturar(inicio.Ventana, $"inicio_tres_filas_{ancho}");
+            }
+            inicio.Ventana.Width = 1280;
+
+            Elegir(2);
+            Assert.Equal((datosAlLado, botonAlLado), (Zona("DatosBorder"), Zona("IniciarBtn")));
+            Capturar(inicio.Ventana, "inicio_dos_filas_otra_vez");
+            inicio.Ventana.Close();
+
+            // Guardado en tres filas, se abre ya así.
+            Configurar(c => c.inicio_en_tres_filas = true);
+            inicio = new Inicio();
+            Assert.True(Zona("DatosBorder").Top > Zona("EmpresasListBox").Bottom);
+            inicio.Ventana.Close();
+        });
+
         /// <summary>
         /// Al volver a Inicio, el alto se ajusta a lo que muestra; si no cabe en la pantalla, sale la barra.
         /// </summary>
@@ -301,6 +374,159 @@ namespace ContadorAsesoria.UnitTests
             Capturar(inicio.Ventana, "inicio_nombres_largos_estrecha");
             inicio.Ventana.Close();
         });
+
+        [Fact]
+        public void Los_nombres_que_no_caben_van_en_una_linea_con_barra_horizontal() => EnHiloDeInterfaz(() =>
+        {
+            Preparar();
+            string empresas = Path.Combine(Carpeta, "empresas.txt");
+            File.WriteAllLines(empresas, File.ReadAllLines(empresas).Select(l =>
+                l.Replace("Bar Los Olivos", "Comunidad de Propietarios de la Avenida de la Constitución, números 14, 16 y 18, y garajes de la calle Mayor")));
+            Configurar(c => c.inicio_en_tres_filas = true);
+            var inicio = new Inicio();
+            Vaciar();
+            var barra = Hijo<ScrollViewer>(inicio.Empresas)!;
+            Assert.True(barra.ScrollableWidth > 0);
+            Assert.Equal(0, Hijo<ScrollViewer>(inicio.Tipos)!.ScrollableWidth);
+            Assert.All(Enumerable.Range(0, 5), i => Assert.Equal(40, ((ListBoxItem)inicio.Empresas.ItemContainerGenerator.ContainerFromIndex(i)).ActualHeight));
+            Capturar(inicio.Ventana, "inicio_barra");
+
+            inicio.Cobrar.IsChecked = true;
+            inicio.Empresas.Elegido = inicio.Empresas.PorNombre("Agrícola Montenegro");
+            Vaciar();
+            Assert.Equal(0, barra.HorizontalOffset);
+            barra.ScrollToRightEnd();
+            Capturar(inicio.Ventana, "inicio_barra_final");
+            inicio.Empresa.Text = "co";
+            Vaciar();
+            Assert.Equal(0, barra.HorizontalOffset);
+            Capturar(inicio.Ventana, "inicio_barra_intro");
+            inicio.Ventana.Close();
+        });
+
+        private static T? Hijo<T>(DependencyObject padre) where T : DependencyObject
+        {
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(padre); i++)
+            {
+                var hijo = System.Windows.Media.VisualTreeHelper.GetChild(padre, i);
+                if ((hijo as T ?? Hijo<T>(hijo)) is T encontrado)
+                    return encontrado;
+            }
+            return null;
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void La_ventana_se_abre_como_se_dejo_y_las_listas_la_llenan(bool tresFilas) => EnHiloDeInterfaz(() =>
+        {
+            Preparar();
+            Configurar(c => c.inicio_en_tres_filas = tresFilas);
+            MainWindow Abrir()
+            {
+                var nueva = new MainWindow { ShowInTaskbar = false, ShowActivated = false };
+                nueva.Show();
+                Esperar(() => nueva.IsLoaded);
+                Vaciar();
+                return nueva;
+            }
+            Rect Sitio(Window v) => new(v.Left, v.Top, v.ActualWidth, v.ActualHeight);
+
+            var ventana = Abrir();
+            // Media pantalla de ancho y más alta de lo que pide Inicio.
+            var elegido = new Rect(20, 0, 960, SystemParameters.WorkArea.Height - 10);
+            (ventana.Left, ventana.Top, ventana.Width, ventana.Height) = (elegido.X, elegido.Y, elegido.Width, elegido.Height);
+            Vaciar();
+            ventana.Close();
+
+            ventana = Abrir();
+            Assert.Equal(elegido, Sitio(ventana));
+            Capturar(ventana, "inicio_media_pantalla_" + (tresFilas ? 3 : 2));
+            var vista = Campo<MainView>(ventana, "mainView");
+            var pagina = (ScrollViewer)vista.FindName("PageScrollViewer");
+            var lista = (ListaCatalogo)vista.FindName("EmpresasListBox");
+            void SinHueco()
+            {
+                Vaciar();
+                Assert.Equal(0, pagina.ScrollableHeight);
+                Assert.InRange(pagina.ViewportHeight - ((FrameworkElement)vista.FindName("ContenidoPanel")).DesiredSize.Height, 0, 1);
+            }
+            SinHueco();
+            Assert.True(lista.ActualHeight > 320);
+            // El recuadro azul no se alarga con las listas.
+            Assert.InRange(((Border)vista.FindName("DatosBorder")).ActualHeight, 100, 406);
+
+            // Al volver a Inicio no cambia; si se deja más baja del mínimo, crece hasta él.
+            Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
+            Vaciar();
+            Invocar(ventana, "Inicio_Click", null, null);
+            SinHueco();
+            Assert.Equal(elegido, Sitio(ventana));
+            Invocar(ventana, "ConfiguracionMenuItem_Click", null, null);
+            ventana.Height = 500;
+            Vaciar();
+            Invocar(ventana, "Inicio_Click", null, null);
+            SinHueco();
+            Assert.Equal(320, lista.ActualHeight, 1.0);
+            ventana.Height = elegido.Height;
+            SinHueco();
+            Assert.Equal(elegido, Sitio(ventana));
+            ventana.WindowState = WindowState.Maximized;
+            Vaciar();
+            ventana.Close();
+
+            // Maximizada, y al restaurarla vuelve a su sitio.
+            ventana = Abrir();
+            Assert.Equal(WindowState.Maximized, ventana.WindowState);
+            Assert.Equal(elegido, ventana.RestoreBounds);
+            ventana.WindowState = WindowState.Normal;
+            Vaciar();
+            Assert.Equal(elegido, Sitio(ventana));
+
+            // En una pantalla que ya no está: se conserva el tamaño, pero se abre donde se vea.
+            ventana.Left = -20000;
+            Vaciar();
+            ventana.Close();
+            ventana = Abrir();
+            Assert.True(ventana.Left > -10000);
+            Assert.Equal(elegido.Size, Sitio(ventana).Size);
+            Assert.Equal("prueba", Global.GlobalConfiguration.usuario);
+            ventana.Close();
+        });
+
+        [Theory]
+        [InlineData(false, 960, 500)]
+        [InlineData(true, 960, 500)]
+        [InlineData(false, 500, 400)]
+        [InlineData(true, 400, 300)]
+        public void Si_se_cerro_demasiado_pequeña_se_abre_ya_con_el_minimo(bool tresFilas, double ancho, double alto) => EnHiloDeInterfaz(() =>
+        {
+            Preparar();
+            Configurar(c =>
+            {
+                c.inicio_en_tres_filas = tresFilas;
+                c.ventana_principal = new Configuration.Configuration.Ventana(60, 40, ancho, alto, false);
+            });
+
+            var ventana = new MainWindow { ShowInTaskbar = false, ShowActivated = false };
+            bool cambiaALaVista = false;
+            ventana.SizeChanged += (_, _) => cambiaALaVista |= IsWindowVisible(new System.Windows.Interop.WindowInteropHelper(ventana).Handle);
+            ventana.Show();
+            Esperar(() => ventana.IsLoaded);
+            Vaciar();
+
+            var vista = Campo<MainView>(ventana, "mainView");
+            var columnas = (PanelFlexible)vista.FindName("ColumnasPanel");
+            Assert.Equal(0, ((ScrollViewer)vista.FindName("PageScrollViewer")).ScrollableHeight);
+            Assert.Equal(320, ((ListaCatalogo)vista.FindName("EmpresasListBox")).ActualHeight, 1.0);
+            Assert.All(columnas.Children.Cast<UIElement>(), c => Assert.Equal(0, c.TranslatePoint(default, columnas).Y));
+            Assert.False(cambiaALaVista);
+            Assert.Equal((60, 40), (ventana.Left, ventana.Top));
+            ventana.Close();
+        });
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr ventana);
 
         [Fact]
         public void Sin_datos() => EnHiloDeInterfaz(() =>

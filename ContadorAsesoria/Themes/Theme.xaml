@@ -550,6 +550,9 @@
     </Style>
 
     <!-- ============ Casillas ============ -->
+    <!-- Lado del cuadradito. Se puede cambiar en los recursos de cada casilla. -->
+    <sys:Double x:Key="LadoCasilla">22</sys:Double>
+
     <Style x:Key="AccentCheckBoxStyle" TargetType="{x:Type CheckBox}">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="FontSize" Value="17"/>
@@ -565,12 +568,15 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="Foco" Width="30" Height="30" Margin="-4" CornerRadius="6" BorderThickness="3" BorderBrush="{StaticResource FocoBrush}"
-                                Visibility="Collapsed"/>
-                        <Border x:Name="Casilla" Width="22" Height="22" CornerRadius="3" Background="White" BorderBrush="{StaticResource MutedBrush}"
-                                BorderThickness="1" VerticalAlignment="Center">
-                            <Path x:Name="Marca" Data="M4,11 l5,5 l8.5,-11" Stroke="White" StrokeThickness="3" Visibility="Collapsed"/>
-                        </Border>
+                        <Viewbox Width="{DynamicResource LadoCasilla}" Height="{DynamicResource LadoCasilla}" VerticalAlignment="Center">
+                            <Grid Width="22" Height="22">
+                                <Border x:Name="Foco" Width="30" Height="30" Margin="-4" CornerRadius="6" BorderThickness="3" BorderBrush="{StaticResource FocoBrush}"
+                                        Visibility="Collapsed"/>
+                                <Border x:Name="Casilla" CornerRadius="3" Background="White" BorderBrush="{StaticResource MutedBrush}" BorderThickness="1">
+                                    <Path x:Name="Marca" Data="M4,11 l5,5 l8.5,-11" Stroke="White" StrokeThickness="3" Visibility="Collapsed"/>
+                                </Border>
+                            </Grid>
+                        </Viewbox>
                         <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -707,9 +713,14 @@
                                        Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                             <c:TextoResaltado x:Name="Nombre" Grid.Column="1" Nombre="{Binding Nombre, Mode=OneTime}"
                                               Elegido="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}"
-                                              TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="Derecha" Grid.Column="2" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center"
-                                       Typography.NumeralAlignment="Tabular"/>
+                                              VerticalAlignment="Center"/>
+                            <!-- Se queda a la vista aunque un nombre largo haga la fila más ancha que la lista: por eso lleva fondo. -->
+                            <Border x:Name="DerechaFondo" Grid.Column="2" Background="White" CornerRadius="0,6,6,0" Margin="0,0,-12,0" Padding="12,0">
+                                <Border.RenderTransform>
+                                    <TranslateTransform X="{Binding PosicionDerecha, RelativeSource={RelativeSource AncestorType={x:Type c:ListaCatalogo}}}"/>
+                                </Border.RenderTransform>
+                                <TextBlock x:Name="Derecha" FontSize="15" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                            </Border>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -728,9 +739,14 @@
                         </MultiDataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}"/>
+                            <Setter TargetName="DerechaFondo" Property="Background" Value="{StaticResource HoverBrush}"/>
+                        </Trigger>
+                        <Trigger SourceName="Derecha" Property="Text" Value="">
+                            <Setter TargetName="DerechaFondo" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="DerechaFondo" Property="Background" Value="{StaticResource AccentBrush}"/>
                             <Setter Property="Foreground" Value="White"/>
                             <Setter Property="FontWeight" Value="Bold"/>
                             <Setter TargetName="Abreviatura" Property="Foreground" Value="White"/>
@@ -739,6 +755,8 @@
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource FocoBrush}"/>
                             <Setter TargetName="Bd" Property="BorderThickness" Value="3"/>
                             <Setter TargetName="Bd" Property="Padding" Value="9,1"/>
+                            <Setter TargetName="DerechaFondo" Property="Margin" Value="0,0,-9,0"/>
+                            <Setter TargetName="DerechaFondo" Property="Padding" Value="12,0,9,0"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -777,7 +795,7 @@
                 <ControlTemplate TargetType="{x:Type c:ListaCatalogo}">
                     <Grid>
                         <ScrollViewer Style="{StaticResource ThinScrollViewerStyle}" Focusable="False" CanContentScroll="True"
-                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
                             <ItemsPresenter/>
                         </ScrollViewer>
                         <TextBlock x:Name="Vacio" Text="{TemplateBinding TextoVacio}" FontSize="16" Margin="12,14" TextWrapping="Wrap"

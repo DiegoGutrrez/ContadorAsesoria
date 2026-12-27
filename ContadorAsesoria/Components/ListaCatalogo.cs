@@ -43,6 +43,14 @@ namespace ContadorAsesoria.Components
 
         public bool IntroVisible { get => (bool)GetValue(IntroVisibleProperty); private set => SetValue(IntroVisibleProperty, value); }
 
+        /// <summary>Lo que hay que mover el texto de la derecha para que se vea sin llegar al final de la barra horizontal.</summary>
+        public static readonly DependencyProperty PosicionDerechaProperty = DependencyProperty.Register(
+            nameof(PosicionDerecha), typeof(double), typeof(ListaCatalogo), new PropertyMetadata(0.0));
+
+        public double PosicionDerecha { get => (double)GetValue(PosicionDerechaProperty); private set => SetValue(PosicionDerechaProperty, value); }
+
+        private ScrollViewer? _barra;
+
         /// <summary>El campo de búsqueda elige la primera al pulsar Intro.</summary>
         public bool ConIntro { get; set; }
 
@@ -54,6 +62,11 @@ namespace ContadorAsesoria.Components
             // Para saber cuál es la primera fila (AlternationIndex = 0).
             AlternationCount = int.MaxValue;
             Loaded += (_, _) => MostrarElegido();
+            AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, e) =>
+            {
+                _barra = (ScrollViewer)e.OriginalSource;
+                PosicionDerecha = _barra.HorizontalOffset - _barra.ScrollableWidth;
+            }));
         }
 
         /// <summary>Cambia el catálogo. Conserva lo buscado y, si sigue estando, lo elegido.</summary>
@@ -137,6 +150,8 @@ namespace ContadorAsesoria.Components
             if (Items.Count == 0 || !IsLoaded)
                 return;
 
+            // El principio de los nombres, aunque se hubiera movido la barra para leer el final de uno largo.
+            _barra?.ScrollToLeftEnd();
             ScrollIntoView(SelectedItem ?? Items[0]);
         }
 

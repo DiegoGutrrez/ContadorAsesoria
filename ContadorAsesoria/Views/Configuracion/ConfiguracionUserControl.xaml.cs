@@ -31,6 +31,9 @@ namespace ContadorAsesoria.Views.Configuracion
         private readonly RadioButton[] _tamaños;
         private readonly RadioButton[] _posiciones;
 
+        /// <summary>Inicio en dos filas y en tres.</summary>
+        private readonly RadioButton[] _filas;
+
         /// <summary>El texto de error de cada campo, en el orden en que se ven.</summary>
         private readonly Dictionary<TextBox, TextBlock> _errores;
 
@@ -40,6 +43,7 @@ namespace ContadorAsesoria.Views.Configuracion
 
             _tamaños = tamañosGrid.Children.OfType<RadioButton>().ToArray();
             _posiciones = posicionesGrid.Children.OfType<RadioButton>().ToArray();
+            _filas = filasGrid.Children.OfType<RadioButton>().ToArray();
             _errores = new Dictionary<TextBox, TextBlock>
             {
                 [resultadosTB] = resultadosError,
@@ -95,6 +99,7 @@ namespace ContadorAsesoria.Views.Configuracion
                 VentanaFlotanteCB.IsChecked = Global.GlobalConfiguration.ventana_flotante;
                 Marcar(_tamaños, Global.GlobalConfiguration.tamaño_gestion_en_curso);
                 Marcar(_posiciones, Global.GlobalConfiguration.posicion_gestion_en_curso);
+                Marcar(_filas, Global.GlobalConfiguration.inicio_en_tres_filas ? 1 : 0);
             }
             finally
             {
@@ -150,6 +155,8 @@ namespace ContadorAsesoria.Views.Configuracion
 
             if (!int.TryParse(inactividadTB.Text, out int inactividad)
                 || inactividad != Global.GlobalConfiguration.minutos_inactividad) return true;
+
+            if ((Elegida(_filas) == 1) != Global.GlobalConfiguration.inicio_en_tres_filas) return true;
 
             if ((VentanaFlotanteCB.IsChecked == true) != Global.GlobalConfiguration.ventana_flotante) return true;
 
@@ -342,6 +349,7 @@ namespace ContadorAsesoria.Views.Configuracion
             Global.GlobalConfiguration.ruta_archivo_tipos = tiposTB.Text;
             Global.GlobalConfiguration.gestiones_recientes = recientes;
             Global.GlobalConfiguration.minutos_inactividad = minutosInactividad;
+            Global.GlobalConfiguration.inicio_en_tres_filas = Elegida(_filas) == 1;
 
             Global.GlobalConfiguration.ventana_flotante = VentanaFlotanteCB.IsChecked == true;
 

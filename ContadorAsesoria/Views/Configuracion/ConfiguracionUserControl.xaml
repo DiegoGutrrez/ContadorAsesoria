@@ -71,6 +71,41 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Cada distribución de Inicio: un dibujo y su nombre. -->
+        <Style x:Key="DistribucionStyle" TargetType="{x:Type RadioButton}">
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type RadioButton}">
+                        <Grid>
+                            <Rectangle x:Name="Marco" RadiusX="6" RadiusY="6" Fill="White" Stroke="#7F95AA"/>
+                            <ContentPresenter Margin="12"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Marco" Property="Fill" Value="{StaticResource PanelBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Marco" Property="Fill" Value="{StaticResource PanelBrush}"/>
+                                <Setter TargetName="Marco" Property="Stroke" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Marco" Property="StrokeThickness" Value="3"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BloqueStyle" TargetType="{x:Type Border}">
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="Background" Value="{StaticResource PantallaBrush}"/>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer x:Name="PageScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
@@ -81,7 +116,7 @@
 
             <c:PanelFlexible EspacioHorizontal="40" EspacioVertical="28" Margin="0,20,0,0">
 
-                <StackPanel c:PanelFlexible.Base="420" c:PanelFlexible.Crece="1">
+                <StackPanel c:PanelFlexible.Base="430" c:PanelFlexible.Crece="1">
                     <TextBlock Text="General" Style="{StaticResource SeccionStyle}"/>
 
                     <TextBlock Text="Usuario" Style="{StaticResource CampoEtiquetaStyle}"/>
@@ -115,36 +150,82 @@
                     </DockPanel>
                     <TextBlock x:Name="tiposError" Style="{StaticResource ErrorStyle}"/>
 
-                    <TextBlock Text="Gestiones recientes que se muestran" Style="{StaticResource CampoEtiquetaStyle}" TextWrapping="Wrap"/>
-                    <TextBox x:Name="gestionesRecientesTB" Style="{StaticResource FilterTextBoxStyle}" Width="90" HorizontalAlignment="Left"
-                             AutomationProperties.Name="Gestiones recientes que se muestran" TextChanged="Campo_TextChanged"/>
-                    <TextBlock x:Name="gestionesRecientesError" Style="{StaticResource ErrorStyle}"/>
+                    <UniformGrid Rows="1" Margin="-4,0">
+                        <StackPanel Margin="4,0">
+                            <TextBlock Text="Gestiones recientes en Inicio" Style="{StaticResource CampoEtiquetaStyle}" TextWrapping="Wrap"/>
+                            <TextBox x:Name="gestionesRecientesTB" Style="{StaticResource FilterTextBoxStyle}" Width="90" HorizontalAlignment="Left"
+                                     AutomationProperties.Name="Gestiones recientes en Inicio" TextChanged="Campo_TextChanged"/>
+                            <TextBlock x:Name="gestionesRecientesError" Style="{StaticResource ErrorStyle}"/>
+                        </StackPanel>
 
-                    <TextBlock Text="Tamaño de la interfaz" Style="{StaticResource CampoEtiquetaStyle}"/>
-                    <WrapPanel>
-                        <Button x:Name="reducirBtn" Style="{StaticResource SecondaryButtonStyle}" Width="46" Padding="0"
-                                ToolTip="Reducir" AutomationProperties.Name="Reducir la interfaz" Click="reducirBtn_Click">
-                            <c:Icono Datos="{StaticResource IconoMenos}" Trazo="True" Width="18" Height="18"/>
-                        </Button>
-                        <TextBlock x:Name="zoomText" Width="76" FontSize="17" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"
-                                   Typography.NumeralAlignment="Tabular"/>
-                        <Button x:Name="aumentarBtn" Style="{StaticResource SecondaryButtonStyle}" Width="46" Padding="0"
-                                ToolTip="Aumentar" AutomationProperties.Name="Aumentar la interfaz" Click="aumentarBtn_Click">
-                            <c:Icono Datos="{StaticResource IconoMas}" Trazo="True" Width="18" Height="18"/>
-                        </Button>
-                        <TextBlock Text="También con Ctrl + y Ctrl −" FontSize="16" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
-                                   Margin="14,0,0,0"/>
-                    </WrapPanel>
+                        <StackPanel Margin="4,0">
+                            <TextBlock Text="Tamaño de la interfaz" Style="{StaticResource CampoEtiquetaStyle}"/>
+                            <WrapPanel Background="Transparent" ToolTip="También con Ctrl + y Ctrl −">
+                                <Button x:Name="reducirBtn" Style="{StaticResource SecondaryButtonStyle}" Width="46" Padding="0"
+                                        ToolTip="Reducir" AutomationProperties.Name="Reducir la interfaz" Click="reducirBtn_Click">
+                                    <c:Icono Datos="{StaticResource IconoMenos}" Trazo="True" Width="18" Height="18"/>
+                                </Button>
+                                <TextBlock x:Name="zoomText" Width="76" FontSize="17" FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular"/>
+                                <Button x:Name="aumentarBtn" Style="{StaticResource SecondaryButtonStyle}" Width="46" Padding="0"
+                                        ToolTip="Aumentar" AutomationProperties.Name="Aumentar la interfaz" Click="aumentarBtn_Click">
+                                    <c:Icono Datos="{StaticResource IconoMas}" Trazo="True" Width="18" Height="18"/>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </UniformGrid>
 
-                    <WrapPanel Margin="0,18,0,0">
-                        <TextBlock x:Name="versionTB" FontSize="16" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
-                                   Margin="0,0,10,0"/>
-                        <Button x:Name="buscarActualizacionBtn" Content="Buscar actualizaciones" Style="{StaticResource PlanoButtonStyle}"
-                                Foreground="{StaticResource AccentBrush}" Height="28" Padding="6,0" Margin="0,-4,10,-4"
-                                Click="buscarActualizacionBtn_Click"/>
-                        <TextBlock x:Name="actualizacionText" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
-                    </WrapPanel>
+                    <TextBlock Text="Pantalla de Inicio" Style="{StaticResource CampoEtiquetaStyle}"/>
+                    <UniformGrid x:Name="filasGrid" Rows="1" Margin="-4,0">
+                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio en dos filas, con el comentario al lado"
+                                     Checked="Opcion_Cambiada">
+                            <DockPanel>
+                                <Grid Width="84" Height="54" Margin="0,0,12,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="2*"/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource BloqueStyle}"/>
+                                    <Border Grid.Column="1" Style="{StaticResource BloqueStyle}"/>
+                                    <Border Grid.Column="2" Style="{StaticResource BloqueStyle}" Background="{StaticResource AccentBrush}"/>
+                                    <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource BloqueStyle}"/>
+                                </Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Dos filas" FontWeight="Bold"/>
+                                    <TextBlock Text="Comentario al lado" FontSize="15" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio en tres filas, con el comentario debajo"
+                                     Checked="Opcion_Cambiada">
+                            <DockPanel>
+                                <Grid Width="84" Height="54" Margin="0,0,12,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="1.5*"/>
+                                        <RowDefinition/>
+                                        <RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource BloqueStyle}"/>
+                                    <Border Grid.Column="1" Style="{StaticResource BloqueStyle}"/>
+                                    <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource BloqueStyle}" Background="{StaticResource AccentBrush}"/>
+                                    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource BloqueStyle}"/>
+                                </Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Tres filas" FontWeight="Bold"/>
+                                    <TextBlock Text="Comentario debajo" FontSize="15" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </RadioButton>
+                    </UniformGrid>
                 </StackPanel>
 
                 <Border c:PanelFlexible.Base="460" c:PanelFlexible.Crece="1.15" Style="{StaticResource PanelStyle}" Padding="24">
@@ -204,14 +285,26 @@
                 </Border>
             </c:PanelFlexible>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                <TextBlock x:Name="avisoText" Text="No se ha guardado. Revise los campos en rojo." Style="{StaticResource ErrorStyle}" FontSize="16" Margin="0,0,24,0"
-                           VerticalAlignment="Center"/>
-                <Button x:Name="restablecerBtn" Content="Restablecer" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,12,0"
-                        Click="restablecerBtn_Click"/>
-                <Button x:Name="guardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}" MinWidth="150"
-                        Click="guardarBtn_Click"/>
-            </StackPanel>
+            <c:PanelFlexible EspacioHorizontal="24" EspacioVertical="16" Margin="0,20,0,0">
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="versionTB" FontSize="16" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+                    <Button x:Name="buscarActualizacionBtn" Content="Buscar actualizaciones" Style="{StaticResource PlanoButtonStyle}"
+                            Foreground="{StaticResource AccentBrush}" Height="28" Padding="6,0" Margin="0,-4,10,-4"
+                            Click="buscarActualizacionBtn_Click"/>
+                    <TextBlock x:Name="actualizacionText" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                </WrapPanel>
+
+                <StackPanel c:PanelFlexible.Crece="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="avisoText" Text="No se ha guardado. Revise los campos en rojo." Style="{StaticResource ErrorStyle}" FontSize="16" Margin="0,0,24,0"
+                               VerticalAlignment="Center"/>
+                    <Button x:Name="restablecerBtn" Content="Restablecer" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,12,0"
+                            Click="restablecerBtn_Click"/>
+                    <Button x:Name="guardarBtn" Content="Guardar" Style="{StaticResource PrimaryButtonStyle}" MinWidth="150"
+                            Click="guardarBtn_Click"/>
+                </StackPanel>
+            </c:PanelFlexible>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

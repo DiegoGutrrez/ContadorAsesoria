@@ -138,8 +138,9 @@ namespace ContadorAsesoria.UnitTests
             }
             Assert.Equal(1280, ventana.ActualWidth, 1.0);
 
+            // Con menos, las columnas caben estrechándose y la ventana no cambia.
             configuracion.IsChecked = true;
-            Zoom.Aplicar(150);
+            Zoom.Aplicar(175);
             Vaciar();
             volver.IsChecked = true;
             Vaciar();

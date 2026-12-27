@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:c="clr-namespace:ContadorAsesoria.Components"
              mc:Ignorable="d"
              d:DesignHeight="850" d:DesignWidth="1280">
@@ -52,9 +53,9 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer x:Name="PageScrollViewer" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
+    <ScrollViewer x:Name="PageScrollViewer" SizeChanged="Contenido_SizeChanged" Style="{StaticResource ThinScrollViewerStyle}" Focusable="False"
                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="ContenidoPanel" Margin="32,24,32,20">
+        <StackPanel x:Name="ContenidoPanel" Margin="32,24,32,20" SizeChanged="Contenido_SizeChanged">
             <Grid Height="44" Margin="0,0,0,20">
                 <TextBlock Text="Nueva gestión" Style="{StaticResource TituloStyle}"/>
             </Grid>
@@ -78,29 +79,46 @@
                                      ElegidoCambiado="Catalogo_ElegidoCambiado"/>
                 </StackPanel>
 
-                <Border c:PanelFlexible.Base="330" c:PanelFlexible.Minimo="280" Style="{StaticResource PanelStyle}">
-                    <Grid>
+                <!-- Con Inicio en tres filas, ColocarDatos lo pasa debajo de las columnas, sin repetir la empresa y el tipo, y pone el botón junto a Cobrar. -->
+                <!-- El alto es el de las columnas sin alargar: si las listas crecen, el recuadro acaba en el botón. -->
+                <Border x:Name="DatosBorder" c:PanelFlexible.Base="330" c:PanelFlexible.Minimo="280" VerticalAlignment="Top" MinHeight="404" Style="{StaticResource PanelStyle}">
+                    <Grid x:Name="DatosGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition/>
                         </Grid.RowDefinitions>
 
-                        <StackPanel>
-                            <!-- Los nombres largos ocupan hasta tres y dos líneas; enteros, en la ayuda. -->
-                            <TextBlock x:Name="EmpresaElegidaText" Text="Elija una empresa" FontSize="23" FontWeight="ExtraBold"
-                                       LineHeight="29" LineStackingStrategy="BlockLineHeight" MaxHeight="87"
-                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                            <TextBlock x:Name="TipoElegidoText" Text="Elija un tipo" FontSize="19" Margin="0,0,0,14"
-                                       LineHeight="24" LineStackingStrategy="BlockLineHeight" MaxHeight="48"
-                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        <c:PanelFlexible EspacioHorizontal="40">
+                            <StackPanel x:Name="ElegidosPanel" c:PanelFlexible.Base="290" c:PanelFlexible.Minimo="220" c:PanelFlexible.Crece="1">
+                                <!-- Los nombres largos ocupan hasta tres y dos líneas; enteros, en la ayuda. -->
+                                <TextBlock x:Name="EmpresaElegidaText" Text="Elija una empresa" FontSize="23" FontWeight="ExtraBold"
+                                           LineHeight="29" LineStackingStrategy="BlockLineHeight" MaxHeight="87"
+                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="TipoElegidoText" Text="Elija un tipo" FontSize="19" Margin="0,0,0,14"
+                                           LineHeight="24" LineStackingStrategy="BlockLineHeight" MaxHeight="48"
+                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
 
-                            <TextBlock Text="Comentario" Style="{StaticResource EtiquetaStyle}" Margin="0,8,0,0"/>
-                            <c:CampoTexto x:Name="comentarioTB" Pista="Opcional" AutomationProperties.Name="Comentario" Margin="0,8,0,0"/>
-                            <CheckBox x:Name="CobrarCB" Content="Cobrar" Style="{StaticResource AccentCheckBoxStyle}"
-                                      HorizontalAlignment="Left" Margin="0,8,0,0" KeyDown="CobrarCB_KeyDown"/>
-                        </StackPanel>
+                            <!-- Con el margen del panel, estas medidas son las de las columnas de arriba: el comentario acaba donde
+                                 Empresa y Cobrar empieza donde Tipo. -->
+                            <StackPanel c:PanelFlexible.Base="280" c:PanelFlexible.Minimo="200" c:PanelFlexible.Crece="1.3"
+                                        VerticalAlignment="Bottom">
+                                <TextBlock x:Name="ComentarioText" Text="Comentario" Style="{StaticResource EtiquetaStyle}" Margin="0,8,0,0"/>
+                                <c:CampoTexto x:Name="comentarioTB" Pista="Opcional" AutomationProperties.Name="Comentario" Margin="0,8,0,0"/>
+                            </StackPanel>
+
+                            <c:PanelFlexible x:Name="AccionesPanel" c:PanelFlexible.Base="240" c:PanelFlexible.Minimo="160" c:PanelFlexible.Crece="1"
+                                             EspacioHorizontal="16" EspacioVertical="8" Separar="True" VerticalAlignment="Bottom">
+                                <CheckBox x:Name="CobrarCB" Content="Cobrar" Style="{StaticResource AccentCheckBoxStyle}" FontSize="19"
+                                          HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,8,0,0" KeyDown="CobrarCB_KeyDown">
+                                    <CheckBox.Resources>
+                                        <sys:Double x:Key="LadoCasilla">30</sys:Double>
+                                    </CheckBox.Resources>
+                                </CheckBox>
+                            </c:PanelFlexible>
+                        </c:PanelFlexible>
 
                         <Button x:Name="IniciarBtn" Grid.Row="1" Style="{StaticResource PrimaryButtonStyle}" Height="64"
                                 FontSize="21" FontWeight="ExtraBold" VerticalAlignment="Bottom" Margin="0,8,0,0"

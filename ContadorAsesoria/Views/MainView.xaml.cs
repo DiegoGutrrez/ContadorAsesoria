@@ -33,6 +33,15 @@ namespace ContadorAsesoria.Views
         /// <summary>El que se le ha puesto. Si ya no es ese, lo ha cambiado el usuario.</summary>
         private double _anchoPuesto;
 
+        /// <summary>Lo mismo con el alto.</summary>
+        private double _altoElegido;
+        private double _altoPuesto;
+
+        /// <summary>Ocho filas.</summary>
+        private const double AltoMinimoListas = 320;
+
+        private bool _ajustando;
+
         public MainView()
         {
             InitializeComponent();
@@ -132,12 +141,43 @@ namespace ContadorAsesoria.Views
                 CobrarCB.IsChecked = !CobrarCB.IsChecked;
         }
 
+        /// <summary>
+        /// Pone el comentario, Cobrar e Iniciar en su propia fila, debajo de empresa y tipo, o al lado, en la
+        /// tercera columna. Debajo no se repiten la empresa y el tipo elegidos, para que ocupe poco.
+        /// </summary>
+        private void ColocarDatos(bool debajo)
+        {
+            if (debajo == (DatosBorder.Parent == ContenidoPanel))
+                return;
+
+            ((Panel)DatosBorder.Parent).Children.Remove(DatosBorder);
+            if (debajo)
+                ContenidoPanel.Children.Insert(ContenidoPanel.Children.IndexOf(ColumnasPanel) + 1, DatosBorder);
+            else
+                ColumnasPanel.Children.Add(DatosBorder);
+
+            ElegidosPanel.Visibility = debajo ? Visibility.Collapsed : Visibility.Visible;
+            ComentarioText.Margin = new Thickness(0, debajo ? 0 : 8, 0, 0);
+            DatosBorder.Margin = new Thickness(0, debajo ? 20 : 0, 0, 0);
+            DatosBorder.MinHeight = debajo ? 0 : 404;
+
+            // En su propia fila, Cobrar queda a la altura del campo y el botón, centrado en el alto del recuadro.
+            CobrarCB.Height = debajo ? 46 : double.NaN;
+            CobrarCB.Margin = new Thickness(0, debajo ? 0 : 8, 0, 0);
+            ((Panel)IniciarBtn.Parent).Children.Remove(IniciarBtn);
+            (debajo ? (Panel)AccionesPanel : DatosGrid).Children.Add(IniciarBtn);
+            IniciarBtn.MinWidth = debajo ? 240 : 0;
+            IniciarBtn.Margin = debajo ? new Thickness(0, 0, 0, 6) : new Thickness(0, 8, 0, 0);
+        }
+
         // ------------------------------------------------------------
         //  Gestiones recientes
         // ------------------------------------------------------------
 
         private void RefrescarRecientesYAjustar()
         {
+            ColocarDatos(debajo: Global.GlobalConfiguration.inicio_en_tres_filas);
+
             List<Gestion> recientes;
             try
             {
@@ -205,39 +245,57 @@ namespace ContadorAsesoria.Views
         }
 
         /// <summary>
-        /// Da a la ventana el ancho para que empresa, tipo y los datos queden en una fila, y el alto de lo que
-        /// muestra la vista, sin pasar del tamaño de la pantalla.
+        /// Ensancha la ventana si empresa, tipo y los datos no caben en una fila, y le da al menos el alto de lo que
+        /// muestra la vista, sin pasar del tamaño de la pantalla. Si es más alta, lo que sobra es para las listas.
         /// </summary>
         internal void AjustarVentana()
         {
+            if (_ajustando)
+                return;
+
+            _ajustando = true;
             try
             {
                 var ventana = Global.mainWindow;
-                if (ventana == null || ventana.WindowState != WindowState.Normal || ActualHeight == 0)
+                if (ventana == null || ventana.RecuperandoVentana || ventana.WindowState != WindowState.Normal || ActualHeight == 0)
                     return;
 
                 Rect zona = Pantalla.ZonaDeTrabajo(ventana);
                 bool estabaDentro = zona.Contains(new Point(ventana.Left, ventana.Top));
 
-                // A lo que piden las columnas se le suma lo que la ventana tiene además: bordes, márgenes y barra.
-                double ancho = Math.Ceiling((ColumnasPanel.AnchoEnUnaLinea - ColumnasPanel.ActualWidth) * Zoom.Escala + ventana.ActualWidth);
+                // El alto mínimo es con las listas sin estirar y sin la barra, que quita ancho y no va a hacer falta.
+                PageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
+                EmpresasListBox.Height = TiposListBox.Height = AltoMinimoListas;
+                UpdateLayout();
+
                 if (Math.Abs(ventana.ActualWidth - _anchoPuesto) > 1)
                     _anchoElegido = ventana.ActualWidth;
-                ancho = Math.Max(_anchoElegido, Math.Min(ancho, zona.Width));
-                if (Math.Abs(ventana.ActualWidth - ancho) > 1)
+                if (Math.Abs(ventana.ActualHeight - _altoPuesto) > 1)
+                    _altoElegido = ventana.ActualHeight;
+
+                // A lo que piden las columnas se le suma lo que la ventana tiene además: bordes y márgenes.
+                double demas = ventana.ActualWidth - ColumnasPanel.ActualWidth * Zoom.Escala;
+                double ancho = _anchoElegido;
+                if (ancho < demas + ColumnasPanel.AnchoMinimoEnUnaLinea * Zoom.Escala)
+                    ancho = Math.Max(ancho, Math.Min(Math.Ceiling(demas + ColumnasPanel.AnchoEnUnaLinea * Zoom.Escala), zona.Width));
+                bool cambia = Math.Abs(ventana.ActualWidth - ancho) > 1;
+                if (cambia)
                 {
                     ventana.Width = _anchoPuesto = ancho;
                     UpdateLayout();
                 }
 
-                double alto = Math.Ceiling((ContenidoPanel.DesiredSize.Height - ActualHeight) * Zoom.Escala + ventana.ActualHeight);
-                alto = Math.Min(alto, zona.Height - 40);
+                double minimo = Math.Ceiling((ContenidoPanel.DesiredSize.Height - ActualHeight) * Zoom.Escala + ventana.ActualHeight);
+                double alto = Math.Max(_altoElegido, Math.Min(minimo, zona.Height - 40));
                 Logger.Info($"AjustarVentana: contenido={ContenidoPanel.DesiredSize.Height:F0} ventana={ancho:F0}x{alto:F0}");
                 if (Math.Abs(ventana.ActualHeight - alto) > 1)
-                    ventana.Height = alto;
+                {
+                    ventana.Height = _altoPuesto = alto;
+                    cambia = true;
+                }
 
                 // Al crecer no puede quedar fuera de la pantalla el botón de iniciar.
-                if (estabaDentro)
+                if (cambia && estabaDentro)
                 {
                     ventana.Left = Math.Max(zona.Left, Math.Min(ventana.Left, zona.Right - ancho));
                     ventana.Top = Math.Max(zona.Top, Math.Min(ventana.Top, zona.Bottom - alto));
@@ -247,6 +305,29 @@ namespace ContadorAsesoria.Views
             {
                 Logger.Error(ex, "AjustarVentana");
             }
+            finally
+            {
+                PageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+                UpdateLayout();
+                _ajustando = false;
+                AjustarListas();
+            }
+        }
+
+        private void Contenido_SizeChanged(object sender, SizeChangedEventArgs e) => AjustarListas();
+
+        /// <summary>Alarga las listas de empresas y tipos hasta ocupar el alto que sobra en la ventana.</summary>
+        private void AjustarListas()
+        {
+            if (_ajustando || ActualHeight == 0)
+                return;
+
+            // En una ventana muy estrecha están una debajo de otra y se reparten lo que sobra.
+            bool juntas = Math.Abs(EmpresasListBox.TranslatePoint(default, ContenidoPanel).Y - TiposListBox.TranslatePoint(default, ContenidoPanel).Y) < 1;
+            double sobra = (ActualHeight - ContenidoPanel.DesiredSize.Height) / (juntas ? 1 : 2);
+            double alto = Math.Max(AltoMinimoListas, Math.Floor(EmpresasListBox.Height + sobra));
+            if (alto != EmpresasListBox.Height)
+                EmpresasListBox.Height = TiposListBox.Height = alto;
         }
 
         // ------------------------------------------------------------
