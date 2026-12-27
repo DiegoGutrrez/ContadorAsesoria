@@ -81,7 +81,7 @@ namespace ContadorAsesoria.Windows.Utils
         /// Hace algo que puede fallar, como guardar en un archivo que está abierto en Excel, y si falla deja
         /// volver a intentarlo. Devuelve false si el usuario lo deja: lo que hubiera escrito sigue en pantalla.
         /// </summary>
-        public static bool Intentar(string titulo, Action accion)
+        public static bool Intentar(string titulo, Action accion, Window? dueña = null)
         {
             while (true)
             {
@@ -93,14 +93,14 @@ namespace ContadorAsesoria.Windows.Utils
                 catch (Exception ex)
                 {
                     Logger.Error(ex, titulo);
-                    if (!Reintentar(titulo, ex, "Cancelar"))
+                    if (!Reintentar(titulo, ex, "Cancelar", dueña))
                         return false;
                 }
             }
         }
 
-        public static bool Reintentar(string titulo, Exception ex, string otraOpcion) =>
-            Mostrar(titulo, Explicar(ex), detalle: ex.Message, si: "Volver a intentarlo", no: otraOpcion) == MessageBoxResult.Yes;
+        public static bool Reintentar(string titulo, Exception ex, string otraOpcion, Window? dueña = null) =>
+            Mostrar(titulo, Explicar(ex), detalle: ex.Message, si: "Volver a intentarlo", no: otraOpcion, dueña: dueña) == MessageBoxResult.Yes;
 
         /// <summary>Lo que el usuario puede hacer. Vacío si no se reconoce el fallo: queda el detalle.</summary>
         public static string Explicar(Exception ex)

@@ -95,6 +95,9 @@ namespace ContadorAsesoria.Model
         internal static string FormatearFecha(DateTime fecha) =>
             fecha.ToString(FormatoFecha, CultureInfo.InvariantCulture);
 
+        /// <summary>Todos los datos tal y como están en el archivo, en el orden de <see cref="Cabecera"/> y con una pausa por columna.</summary>
+        public string[] Campos => (_lineaOriginal ?? ALinea()).Split('\t');
+
         public string ALinea()
         {
             var campos = new List<string>

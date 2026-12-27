@@ -80,10 +80,16 @@
 
             <StackPanel x:Name="ArribaPanel" SizeChanged="Pagina_SizeChanged">
                 <DockPanel>
-                    <Button x:Name="AñadirBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Margin="24,0,0,0" Click="Añadir_Click">
+                    <Button x:Name="AñadirBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="Añadir_Click">
                         <StackPanel Orientation="Horizontal">
                             <c:Icono Datos="{StaticResource IconoMas}" Trazo="True" Width="18" Height="18"/>
                             <TextBlock Text="Añadir gestión" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ExportarBtn" DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Margin="24,0,0,0" IsEnabled="False" Click="Exportar_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icono Datos="{StaticResource IconoDescargar}" Trazo="True" Width="18" Height="18"/>
+                            <TextBlock Text="Exportar" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <TextBlock Text="Gestiones" Style="{StaticResource TituloStyle}"/>

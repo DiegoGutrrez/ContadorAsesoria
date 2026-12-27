@@ -9,6 +9,7 @@ using System.Reflection;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Xunit;
@@ -25,6 +26,57 @@ namespace ContadorAsesoria.UnitTests
         private static readonly DateTime Hoy = new(2026, 12, 22);
 
         public GestionesUiTests(ITestOutputHelper salida) : base(salida) { }
+
+        [Fact]
+        public void Exportar_muestra_todos_los_datos_de_las_elegidas() => EnHiloDeInterfaz(() =>
+        {
+            CrearDatosDelDiseño(Hoy);
+            Configurar();
+            var ventana = AbrirVentana(1296, 939);
+            var todas = Gestion.Leer(Resultados, out _);
+            var pagina = todas.Skip(7).Take(3).ToList();
+            var exportar = new Windows.ExportarGestiones(todas, pagina, new FiltroGestiones { Desde = Hoy, Hasta = Hoy, Cobrar = true }, ventana) { ShowActivated = false };
+            exportar.Show();
+            Esperar(() => exportar.IsLoaded);
+
+            string Vista() => string.Join("|", Campo<Grid>(exportar, "VistaGrid").Children.OfType<Border>().Select(b => ((TextBlock)b.Child).Text));
+            Assert.StartsWith(Gestion.Cabecera.Replace('\t', '|') + "|prueba|1|", Vista());
+            Assert.Equal("Filtros: el 22/12/2026, cobrables", Campo<TextBlock>(exportar, "FiltrosText").Text);
+            Capturar(exportar, "Exportar");
+
+            Campo<RadioButton>(exportar, "PaginaRB").IsChecked = true;
+            Assert.Contains("|22-12-2026 10:10:00 - 22-12-2026 10:32:00", Vista());
+            Campo<ScrollViewer>(exportar, "VistaScrollViewer").ScrollToRightEnd();
+            Capturar(exportar, "Exportar-pausas");
+
+            Invocar(exportar, "MostrarCopiado", true);
+            // La animación dura 350 ms.
+            DateTime fin = DateTime.Now.AddMilliseconds(700);
+            Esperar(() => DateTime.Now > fin);
+            Assert.Equal(1, Campo<ScaleTransform>(exportar, "CopiadoEscala").ScaleX);
+            Capturar(exportar, "Exportar-copiado");
+            Esperar(() => Campo<StackPanel>(exportar, "CopiarPanel").IsVisible);
+
+            Invocar(exportar, "MostrarGuardado", "Excel", @"C:\Documentos\gestiones 2026-12-22.xlsx");
+            Assert.Equal("3 gestiones guardadas en Excel", Campo<TextBlock>(exportar, "HechoText").Text);
+            Capturar(exportar, "Exportar-hecho");
+            exportar.Close();
+
+            // Siempre más estrecha que la ventana principal.
+            ventana.Width = 640;
+            Esperar(() => ventana.ActualWidth == 640);
+            exportar = new Windows.ExportarGestiones(todas, pagina, new FiltroGestiones(), ventana) { ShowActivated = false };
+            exportar.Show();
+            Esperar(() => exportar.IsLoaded);
+            Assert.Equal(640 * 0.85, Campo<ContentControl>(exportar, "Tarjeta").ActualWidth, 0);
+            Capturar(exportar, "Exportar-estrecha");
+            exportar.Close();
+
+            ContadorAsesoria.MainWindow.GestionesEvent?.Invoke(ventana, new RoutedEventArgs());
+            Vaciar();
+            Capturar(ventana, "Gestiones-exportar");
+            ventana.Close();
+        });
 
         [Fact]
         public void Abrir_y_guardar_sin_cambios_deja_el_archivo_identico() => EnHiloDeInterfaz(() =>

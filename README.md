@@ -29,6 +29,8 @@ formas*). Con Smart App Control activo, Windows puede bloquearlo sin dar opción
 - La ventana se abre en el sitio y con el tamaño que tenía al cerrar el programa. En Inicio, si es más
   alta de lo necesario, las listas de empresas y tipos se alargan para ocuparla.
 - **Gestiones**: todas, con filtros. Un clic en una la abre para modificarla o eliminarla.
+  **Exportar** guarda en Excel (`.xlsx`) o en CSV, o copia, las que cumplen los filtros, o solo las de la página, con todos los datos
+  del archivo de resultados: también el usuario, el ID y las pausas.
 - **Seguimiento**: las de cada día sobre una regla horaria. Al pulsar una se modifica ahí mismo.
 - **Horario** de una gestión: se arrastran el inicio, el fin y las pausas, o se escriben las horas (`9:30` o `9:30:15`).
   Con las flechas del teclado se mueve un minuto.

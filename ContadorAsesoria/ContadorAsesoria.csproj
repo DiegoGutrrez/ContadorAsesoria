@@ -7,10 +7,10 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <PackageIcon></PackageIcon>
-    <ApplicationIcon>Images\icon4.ico</ApplicationIcon>
+    <ApplicationIcon>Images\logo.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64</Platforms>
     <!-- Se muestra en Configuración, para saber qué versión tiene cada equipo. -->
-    <Version>2.0.2</Version>
+    <Version>2.0.3</Version>
   </PropertyGroup>
 
   <!-- Release incluye .NET: el instalador no necesita instalar nada más. -->

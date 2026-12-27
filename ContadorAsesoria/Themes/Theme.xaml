@@ -43,6 +43,8 @@
     <Geometry x:Key="IconoAviso">M12,6.5 v6.5 M12,17.2 v0.1</Geometry>
     <Geometry x:Key="IconoQuitar">M6,6 l12,12 M18,6 L6,18</Geometry>
     <Geometry x:Key="IconoDescargar">M12,4 v11 M7,10.5 l5,5 l5,-5 M5,20 h14</Geometry>
+    <Geometry x:Key="IconoCopiar">M9,9 h11 v11 h-11 z M5,15 h-1 v-11 h11 v1</Geometry>
+    <Geometry x:Key="IconoHecho">M5,12.5 l4.5,4.5 l9.5,-10</Geometry>
     <Geometry x:Key="IconoAbajo">M6,9 l6,6 l6,-6</Geometry>
     <Geometry x:Key="IconoAnterior">M15,5 l-7,7 l7,7</Geometry>
     <Geometry x:Key="IconoSiguiente">M9,5 l7,7 l-7,7</Geometry>

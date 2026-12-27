@@ -1,4 +1,5 @@
-﻿using ContadorAsesoria.Windows.Utils;
+﻿using ContadorAsesoria.Windows;
+using ContadorAsesoria.Windows.Utils;
 using ContadorAsesoria.Model;
 using Newtonsoft.Json;
 using NLog;
@@ -95,12 +96,13 @@ namespace ContadorAsesoria.Views.Gestiones
         }
 
 
-        private void LlenarStackPanel(List<Gestion> gestiones)
+        private IEnumerable<Gestion> GestionesDeLaPagina() =>
+            gestiones.Skip(paginaActual * gestionesPorPagina).Take(gestionesPorPagina);
+
+        private void LlenarStackPanel()
         {
             var estilo = (Style)Resources["FilaStyle"];
-            foreach (var gestion in gestiones
-                .Skip(paginaActual * gestionesPorPagina)
-                .Take(gestionesPorPagina))
+            foreach (var gestion in GestionesDeLaPagina())
             {
                 var celdas = new Grid();
                 AñadirColumnas(celdas);
@@ -158,6 +160,16 @@ namespace ContadorAsesoria.Views.Gestiones
             Global.mainWindow.MostrarModificarGestion((Gestion)((Button)sender).Tag);
 
         private void Añadir_Click(object sender, RoutedEventArgs e) => Global.mainWindow.MostrarModificarGestion(null);
+
+        private void Exportar_Click(object sender, RoutedEventArgs e)
+        {
+            // Si se acaba de escribir en el filtro, la tabla todavía no lo tiene en cuenta.
+            if (esperaEscritura.IsEnabled)
+                FiltrosCambiados();
+
+            if (gestiones.Count > 0)
+                Mensaje.MostrarConVelo(new ExportarGestiones(gestiones, GestionesDeLaPagina().ToList(), LeerFiltro(), Global.mainWindow));
+        }
 
         private void OrdenarColumna_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -466,7 +478,8 @@ namespace ContadorAsesoria.Views.Gestiones
         private void ActualizarPagina()
         {
             GestionesStackPanel.Children.Clear();
-            LlenarStackPanel(gestiones);
+            LlenarStackPanel();
+            ExportarBtn.IsEnabled = gestiones.Count > 0;
             SinResultadosText.Visibility = gestiones.Count == 0 && todas.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             int totalPaginas = Math.Max(1,
