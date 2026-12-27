@@ -27,6 +27,12 @@ namespace ContadorAsesoria.Views
         public delegate void UpdateUIHandler();
         public static UpdateUIHandler? UpdateUIEvent;
 
+        /// <summary>El ancho que tenía la ventana antes de ensancharla, para volver a él al reducir la interfaz.</summary>
+        private double _anchoElegido;
+
+        /// <summary>El que se le ha puesto. Si ya no es ese, lo ha cambiado el usuario.</summary>
+        private double _anchoPuesto;
+
         public MainView()
         {
             InitializeComponent();
@@ -147,7 +153,7 @@ namespace ContadorAsesoria.Views
 
             // Medir ya el layout real antes de calcular, sin depender del turno del dispatcher.
             UpdateLayout();
-            AjustarAlturaVentana();
+            AjustarVentana();
         }
 
         private void MostrarRecientes(List<Gestion> recientes)
@@ -199,9 +205,10 @@ namespace ContadorAsesoria.Views
         }
 
         /// <summary>
-        /// Da a la ventana el alto de lo que muestra la vista, sin pasar del de la pantalla.
+        /// Da a la ventana el ancho para que empresa, tipo y los datos queden en una fila, y el alto de lo que
+        /// muestra la vista, sin pasar del tamaño de la pantalla.
         /// </summary>
-        internal void AjustarAlturaVentana()
+        internal void AjustarVentana()
         {
             try
             {
@@ -209,16 +216,36 @@ namespace ContadorAsesoria.Views
                 if (ventana == null || ventana.WindowState != WindowState.Normal || ActualHeight == 0)
                     return;
 
-                // A la vista se le suma lo que la ventana tiene además: título, bordes y menú.
-                double necesario = Math.Ceiling((ContenidoPanel.DesiredSize.Height - ActualHeight) * Zoom.Escala + ventana.ActualHeight);
-                necesario = Math.Min(necesario, SystemParameters.WorkArea.Height - 40);
-                Logger.Info($"AjustarAlturaVentana: contenido={ContenidoPanel.DesiredSize.Height:F0} ventana={necesario:F0}");
-                if (Math.Abs(ventana.ActualHeight - necesario) > 1)
-                    ventana.Height = necesario;
+                Rect zona = Pantalla.ZonaDeTrabajo(ventana);
+                bool estabaDentro = zona.Contains(new Point(ventana.Left, ventana.Top));
+
+                // A lo que piden las columnas se le suma lo que la ventana tiene además: bordes, márgenes y barra.
+                double ancho = Math.Ceiling((ColumnasPanel.AnchoEnUnaLinea - ColumnasPanel.ActualWidth) * Zoom.Escala + ventana.ActualWidth);
+                if (Math.Abs(ventana.ActualWidth - _anchoPuesto) > 1)
+                    _anchoElegido = ventana.ActualWidth;
+                ancho = Math.Max(_anchoElegido, Math.Min(ancho, zona.Width));
+                if (Math.Abs(ventana.ActualWidth - ancho) > 1)
+                {
+                    ventana.Width = _anchoPuesto = ancho;
+                    UpdateLayout();
+                }
+
+                double alto = Math.Ceiling((ContenidoPanel.DesiredSize.Height - ActualHeight) * Zoom.Escala + ventana.ActualHeight);
+                alto = Math.Min(alto, zona.Height - 40);
+                Logger.Info($"AjustarVentana: contenido={ContenidoPanel.DesiredSize.Height:F0} ventana={ancho:F0}x{alto:F0}");
+                if (Math.Abs(ventana.ActualHeight - alto) > 1)
+                    ventana.Height = alto;
+
+                // Al crecer no puede quedar fuera de la pantalla el botón de iniciar.
+                if (estabaDentro)
+                {
+                    ventana.Left = Math.Max(zona.Left, Math.Min(ventana.Left, zona.Right - ancho));
+                    ventana.Top = Math.Max(zona.Top, Math.Min(ventana.Top, zona.Bottom - alto));
+                }
             }
             catch (Exception ex)
             {
-                Logger.Error("AjustarAlturaVentana: " + ex.Message + "\n" + ex.StackTrace);
+                Logger.Error(ex, "AjustarVentana");
             }
         }
 

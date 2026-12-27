@@ -19,6 +19,13 @@ namespace ContadorAsesoria.Components
         public static double GetBase(DependencyObject elemento) => (double)elemento.GetValue(BaseProperty);
         public static void SetBase(DependencyObject elemento, double valor) => elemento.SetValue(BaseProperty, valor);
 
+        /// <summary>Hasta dónde se puede estrechar para no bajar de línea. Sin indicarlo, no se estrecha.</summary>
+        public static readonly DependencyProperty MinimoProperty = DependencyProperty.RegisterAttached(
+            "Minimo", typeof(double), typeof(PanelFlexible), new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+
+        public static double GetMinimo(DependencyObject elemento) => (double)elemento.GetValue(MinimoProperty);
+        public static void SetMinimo(DependencyObject elemento, double valor) => elemento.SetValue(MinimoProperty, valor);
+
         /// <summary>Parte del ancho sobrante que se queda. Con 0 no crece.</summary>
         public static readonly DependencyProperty CreceProperty = DependencyProperty.RegisterAttached(
             "Crece", typeof(double), typeof(PanelFlexible), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
@@ -42,7 +49,10 @@ namespace ContadorAsesoria.Components
 
         public bool Separar { get => (bool)GetValue(SepararProperty); set => SetValue(SepararProperty, value); }
 
-        private sealed record Elemento(UIElement Control, double Base, double Crece, bool AnchoPropio)
+        /// <summary>Ancho con el que todo está en una sola línea sin estrechar nada.</summary>
+        public double AnchoEnUnaLinea => _elementos.Sum(e => e.Base) + EspacioHorizontal * Math.Max(0, _elementos.Count - 1);
+
+        private sealed record Elemento(UIElement Control, double Base, double Minimo, double Crece, bool AnchoPropio)
         {
             public double Ancho { get; set; } = Base;
         }
@@ -61,7 +71,8 @@ namespace ContadorAsesoria.Components
                     // El ancho de un texto se redondea a píxeles: si es hacia abajo, se cortaría la última letra.
                     ancho = c.DesiredSize.Width + (c is TextBlock ? 1 : 0);
                 }
-                return new Elemento(c, ancho, GetCrece(c), anchoPropio);
+                double minimo = GetMinimo(c);
+                return new Elemento(c, ancho, double.IsNaN(minimo) ? ancho : minimo, GetCrece(c), anchoPropio);
             }).ToList();
 
             double anchoTotal = 0, alto = 0;
@@ -106,13 +117,13 @@ namespace ContadorAsesoria.Components
             {
                 e.Ancho = e.Base;
                 // La medida se redondea a píxeles: sin el margen, algo que cabe justo saltaría de línea.
-                if (lineas.Count == 0 || ocupado + EspacioHorizontal + e.Base > ancho + 0.5)
+                if (lineas.Count == 0 || ocupado + EspacioHorizontal + e.Minimo > ancho + 0.5)
                 {
                     lineas.Add(new List<Elemento>());
                     ocupado = -EspacioHorizontal;
                 }
                 lineas[^1].Add(e);
-                ocupado += EspacioHorizontal + e.Base;
+                ocupado += EspacioHorizontal + e.Minimo;
             }
 
             if (double.IsInfinity(ancho))
@@ -122,8 +133,11 @@ namespace ContadorAsesoria.Components
             {
                 double sobra = ancho - linea.Sum(e => e.Base) - EspacioHorizontal * (linea.Count - 1);
                 double crece = linea.Sum(e => e.Crece);
+                double estrecha = linea.Sum(e => e.Base - e.Minimo);
                 if (sobra < 0 && linea.Count == 1)
                     linea[0].Ancho = ancho;
+                else if (sobra < 0 && estrecha > 0)
+                    linea.ForEach(e => e.Ancho += Math.Max(sobra, -estrecha) * (e.Base - e.Minimo) / estrecha);
                 else if (sobra > 0 && crece > 0)
                     linea.ForEach(e => e.Ancho += sobra * e.Crece / Math.Max(1, crece));
             }

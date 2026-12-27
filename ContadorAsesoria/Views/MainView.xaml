@@ -59,8 +59,8 @@
                 <TextBlock Text="Nueva gestión" Style="{StaticResource TituloStyle}"/>
             </Grid>
 
-            <c:PanelFlexible EspacioHorizontal="40" EspacioVertical="24">
-                <StackPanel c:PanelFlexible.Base="300" c:PanelFlexible.Crece="1.3">
+            <c:PanelFlexible x:Name="ColumnasPanel" EspacioHorizontal="40" EspacioVertical="24">
+                <StackPanel c:PanelFlexible.Base="300" c:PanelFlexible.Minimo="220" c:PanelFlexible.Crece="1.3">
                     <TextBlock Text="Empresa" Style="{StaticResource EtiquetaStyle}"/>
                     <c:CampoTexto x:Name="empresaTB" Pista="Nombre o abreviatura" AutomationProperties.Name="Empresa" Margin="0,8,0,0"
                                   TextChanged="empresaTB_TextChanged" KeyDown="empresaTB_KeyDown"/>
@@ -69,7 +69,7 @@
                                      ElegidoCambiado="Catalogo_ElegidoCambiado"/>
                 </StackPanel>
 
-                <StackPanel c:PanelFlexible.Base="260" c:PanelFlexible.Crece="1">
+                <StackPanel c:PanelFlexible.Base="260" c:PanelFlexible.Minimo="180" c:PanelFlexible.Crece="1">
                     <TextBlock Text="Tipo" Style="{StaticResource EtiquetaStyle}"/>
                     <c:CampoTexto x:Name="tipoTB" Pista="Nombre o abreviatura" AutomationProperties.Name="Tipo" Margin="0,8,0,0"
                                   TextChanged="tipoTB_TextChanged" KeyDown="tipoTB_KeyDown"/>
@@ -78,7 +78,7 @@
                                      ElegidoCambiado="Catalogo_ElegidoCambiado"/>
                 </StackPanel>
 
-                <Border c:PanelFlexible.Base="330" Style="{StaticResource PanelStyle}">
+                <Border c:PanelFlexible.Base="330" c:PanelFlexible.Minimo="280" Style="{StaticResource PanelStyle}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

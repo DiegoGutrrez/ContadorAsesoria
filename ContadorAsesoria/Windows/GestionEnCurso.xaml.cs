@@ -1,3 +1,4 @@
+using ContadorAsesoria.Components;
 using ContadorAsesoria.Model;
 using ContadorAsesoria.Views;
 using ContadorAsesoria.Windows;
@@ -370,16 +371,7 @@ namespace ContadorAsesoria
                 Centrar();
         }
 
-        /// <summary>
-        /// Zona libre de la pantalla en unidades de WPF: Windows la da en píxeles, que no son lo mismo con la
-        /// pantalla ampliada al 125 %.
-        /// </summary>
-        private Rect ZonaDeTrabajo()
-        {
-            var zona = _parentScreen.WorkingArea;
-            var escala = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-            return new Rect(escala.Transform(new Point(zona.Left, zona.Top)), escala.Transform(new Point(zona.Right, zona.Bottom)));
-        }
+        private Rect ZonaDeTrabajo() => Pantalla.ZonaDeTrabajo(this, _parentScreen);
 
         /// <summary>En el centro de la ventana principal, o de la pantalla si está maximizada.</summary>
         private void Centrar()

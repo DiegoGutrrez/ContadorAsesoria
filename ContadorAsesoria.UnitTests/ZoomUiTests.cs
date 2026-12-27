@@ -119,6 +119,43 @@ namespace ContadorAsesoria.UnitTests
             }
         });
 
+        [Fact]
+        public void Inicio_se_ensancha_para_verse_en_una_fila() => Probar(ventana =>
+        {
+            var inicio = Campo<Views.MainView>(ventana, "mainView");
+            var columnas = (PanelFlexible)inicio.FindName("ColumnasPanel");
+            var configuracion = (RadioButton)((Grid)ventana.Content).Children.OfType<Header>().Single().FindName("ConfiguracionMenuItem");
+            var volver = (RadioButton)((Grid)ventana.Content).Children.OfType<Header>().Single().FindName("InicioMenuItem");
+            bool EnUnaFila() => columnas.Children.Cast<UIElement>().All(c => c.TranslatePoint(new Point(0, 0), columnas).Y == 0);
+
+            // Desde la propia pantalla y, como hace el usuario, desde Configuración.
+            foreach (int nivel in new[] { 110, 125, 150, 175, 200, 70 })
+            {
+                Zoom.Aplicar(nivel);
+                Vaciar();
+                Assert.True(EnUnaFila(), $"{nivel}: {ventana.ActualWidth}");
+                Assert.True(ventana.ActualWidth <= SystemParameters.WorkArea.Width);
+            }
+            Assert.Equal(1280, ventana.ActualWidth, 1.0);
+
+            configuracion.IsChecked = true;
+            Zoom.Aplicar(150);
+            Vaciar();
+            volver.IsChecked = true;
+            Vaciar();
+            Assert.True(EnUnaFila());
+            Assert.True(ventana.ActualWidth > 1500);
+
+            // Al reducir vuelve al ancho de antes, salvo que el usuario haya elegido otro.
+            Zoom.Aplicar(100);
+            Vaciar();
+            Assert.Equal(1280, ventana.ActualWidth, 1.0);
+            ventana.Width = 1400;
+            Zoom.Aplicar(110);
+            Vaciar();
+            Assert.Equal(1400, ventana.ActualWidth, 1.0);
+        });
+
         private static UIElement Actual(MainWindow ventana) => ((Grid)ventana.Content).Children.Cast<UIElement>().Single(x => x is not Header);
 
         [Fact]

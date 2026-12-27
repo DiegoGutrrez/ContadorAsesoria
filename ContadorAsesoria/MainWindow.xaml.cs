@@ -273,7 +273,7 @@ namespace ContadorAsesoria
             if (_vistaActual == mainView && mainView != null)
             {
                 UpdateLayout();
-                mainView.AjustarAlturaVentana();
+                mainView.AjustarVentana();
             }
         }
 

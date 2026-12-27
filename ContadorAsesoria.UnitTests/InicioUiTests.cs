@@ -238,15 +238,22 @@ namespace ContadorAsesoria.UnitTests
             Capturar(inicio.Ventana, "inicio");
             ComprobarAlto(inicio);
 
-            // Estrecha: las columnas bajan de línea y la ventana no pasa del alto de la pantalla.
+            // Algo estrecha: las columnas se encogen y siguen en una fila.
             double altoAncha = inicio.Pagina.ExtentHeight;
+            inicio.Ventana.Width = 880;
+            Vaciar();
+            Assert.Equal(altoAncha, inicio.Pagina.ExtentHeight, 1.0);
+            Capturar(inicio.Ventana, "inicio_encogida");
+
+            // Más estrecha: bajan de línea. Al volver a Inicio, la ventana se ensancha para verlas en una fila.
             inicio.Ventana.Width = 700;
             Vaciar();
-            ComprobarAlto(inicio);
             Assert.True(inicio.Pagina.ExtentHeight > altoAncha + 300);
             Capturar(inicio.Ventana, "inicio_estrecha");
             inicio.Pagina.ScrollToEnd();
             Capturar(inicio.Ventana, "inicio_estrecha_abajo");
+            ComprobarAlto(inicio);
+            Assert.Equal(altoAncha, inicio.Pagina.ExtentHeight, 1.0);
             inicio.Ventana.Close();
         });
 
