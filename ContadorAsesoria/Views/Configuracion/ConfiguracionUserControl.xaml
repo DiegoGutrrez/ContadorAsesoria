@@ -175,9 +175,9 @@
                         </StackPanel>
                     </UniformGrid>
 
-                    <TextBlock Text="Pantalla de Inicio" Style="{StaticResource CampoEtiquetaStyle}"/>
+                    <TextBlock Text="Inicio y Modificar gestión" Style="{StaticResource CampoEtiquetaStyle}"/>
                     <UniformGrid x:Name="filasGrid" Rows="1" Margin="-4,0">
-                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio en dos filas, con el comentario al lado"
+                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio y Modificar gestión en dos filas, con el comentario al lado"
                                      Checked="Opcion_Cambiada">
                             <DockPanel>
                                 <Grid Width="84" Height="54" Margin="0,0,12,0">
@@ -201,7 +201,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </RadioButton>
-                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio en tres filas, con el comentario debajo"
+                        <RadioButton Style="{StaticResource DistribucionStyle}" AutomationProperties.Name="Inicio y Modificar gestión en tres filas, con el comentario debajo"
                                      Checked="Opcion_Cambiada">
                             <DockPanel>
                                 <Grid Width="84" Height="54" Margin="0,0,12,0">

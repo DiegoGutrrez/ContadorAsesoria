@@ -19,10 +19,13 @@
 
                 <TextBlock Text="Qué gestiones" FontSize="16" FontWeight="Bold" Margin="0,16,0,8"/>
                 <c:PanelFlexible EspacioHorizontal="8" EspacioVertical="8">
+                    <RadioButton x:Name="NuevasRB" Style="{DynamicResource OpcionStyle}" GroupName="Alcance"/>
                     <RadioButton x:Name="TodasRB" Style="{DynamicResource OpcionStyle}" GroupName="Alcance" IsChecked="True"/>
                     <RadioButton x:Name="PaginaRB" Style="{DynamicResource OpcionStyle}" GroupName="Alcance"/>
                 </c:PanelFlexible>
-                <TextBlock x:Name="FiltrosText" FontSize="16" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <TextBlock x:Name="FiltrosText" FontSize="15" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+                <TextBlock x:Name="ExportadasText" FontSize="15" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
 
                 <TextBlock Text="Así quedará" FontSize="16" FontWeight="Bold" Margin="0,20,0,8"/>
                 <Border BorderBrush="{DynamicResource LineaBrush}" BorderThickness="1" CornerRadius="6">

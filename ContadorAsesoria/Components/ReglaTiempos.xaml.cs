@@ -74,9 +74,6 @@ namespace ContadorAsesoria.Components
             set => CabeceraPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>Lo que va a la derecha de las horas, por ejemplo el botón de eliminar.</summary>
-        public object? Pie { get => PiePresenter.Content; set => PiePresenter.Content = value; }
-
         /// <summary>Tiempo total como "1:13:22", o "–" si las horas no son correctas.</summary>
         public string Total => Tiempos.TiempoTotal is string total ? Formato.Tiempo(total) : "–";
 

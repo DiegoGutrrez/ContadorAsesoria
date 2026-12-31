@@ -24,31 +24,40 @@ namespace ContadorAsesoria.Windows
         private const double ParteDelAncho = 0.85;
 
         private readonly IReadOnlyList<Gestion> _todas;
+        private readonly IReadOnlyList<Gestion> _nuevas;
         private readonly IReadOnlyList<Gestion> _pagina;
 
         /// <summary>Lo que se ve "Copiado" en el botón antes de volver a su texto.</summary>
         private readonly DispatcherTimer _copiado = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
 
-        private IReadOnlyList<Gestion> Elegidas => PaginaRB.IsChecked == true ? _pagina : _todas;
+        private IReadOnlyList<Gestion> Elegidas => NuevasRB.IsChecked == true ? _nuevas : PaginaRB.IsChecked == true ? _pagina : _todas;
 
         /// <param name="todas">Las que cumplen el filtro, en el orden de la tabla.</param>
+        /// <param name="nuevas">De ellas, las que no se han exportado antes.</param>
         /// <param name="pagina">Las de la página que se está viendo.</param>
-        public ExportarGestiones(IReadOnlyList<Gestion> todas, IReadOnlyList<Gestion> pagina, FiltroGestiones filtro, Window dueña)
+        public ExportarGestiones(IReadOnlyList<Gestion> todas, IReadOnlyList<Gestion> nuevas, IReadOnlyList<Gestion> pagina, FiltroGestiones filtro, Window dueña)
         {
             InitializeComponent();
             Owner = dueña;
             _todas = todas;
+            _nuevas = nuevas;
             _pagina = pagina;
 
             // El zoom amplía la tarjeta después: se descuenta para que ocupe lo mismo con cualquiera.
             Tarjeta.Width = dueña.ActualWidth * ParteDelAncho / Zoom.Escala;
 
+            // Mientras no se haya exportado ninguna serían todas: la opción sobra.
+            NuevasRB.Content = $"Solo las no exportadas ({nuevas.Count})";
+            NuevasRB.Visibility = Ver(nuevas.Count < todas.Count);
+            NuevasRB.IsEnabled = nuevas.Count > 0;
+            NuevasRB.IsChecked = nuevas.Count > 0 && nuevas.Count < todas.Count;
             TodasRB.Content = $"{(filtro.EstaVacio ? "Todas las gestiones" : "Todas las que cumplen los filtros")} ({todas.Count})";
             PaginaRB.Content = $"Solo las de esta página ({pagina.Count})";
             PaginaRB.Visibility = Ver(pagina.Count < todas.Count);
             FiltrosText.Text = $"Filtros: {filtro.Descripcion}";
             FiltrosText.Visibility = Ver(!filtro.EstaVacio);
 
+            NuevasRB.Checked += (_, _) => MostrarVista();
             TodasRB.Checked += (_, _) => MostrarVista();
             PaginaRB.Checked += (_, _) => MostrarVista();
             MostrarVista();
@@ -67,6 +76,12 @@ namespace ContadorAsesoria.Windows
         {
             // Lo copiado ya no es lo elegido.
             MostrarCopiado(false);
+
+            int repetidas = Elegidas.Except(_nuevas).Count();
+            ExportadasText.Text = repetidas == Elegidas.Count ? "Ya se han exportado todas antes."
+                : repetidas == 1 ? "Una de ellas ya se ha exportado antes."
+                : $"{repetidas} de ellas ya se han exportado antes.";
+            ExportadasText.Visibility = Ver(repetidas > 0);
 
             var filas = Elegidas.Take(FilasDeVista).Select(g => g.Campos).Prepend(Gestion.Cabecera.Split('\t')).ToList();
             // Cada pausa ocupa una columna: a partir de la segunda no tienen título, como en el archivo.
@@ -139,6 +154,7 @@ namespace ContadorAsesoria.Windows
             if (dialogo.ShowDialog(this) == true
                 && Mensaje.Intentar("No se ha podido guardar el archivo", () => escribir(dialogo.FileName, Elegidas), this))
             {
+                AnotarExportadas();
                 MostrarGuardado(formato, dialogo.FileName);
             }
         }
@@ -149,8 +165,17 @@ namespace ContadorAsesoria.Windows
             if (Mensaje.Intentar("No se ha podido copiar al portapapeles",
                     () => System.Windows.Forms.Clipboard.SetDataObject(Exportacion.TextoParaCopiar(Elegidas), true, 10, 50), this))
             {
+                AnotarExportadas();
                 MostrarCopiado(true);
             }
+        }
+
+        /// <summary>Las opciones de esta ventana no cambian: lo recién copiado todavía se puede guardar, o al revés.</summary>
+        private void AnotarExportadas()
+        {
+            DateTime ahora = DateTime.Now;
+            Mensaje.Intentar("La exportación está hecha, pero no se ha podido anotar",
+                () => Exportadas.Anotar(Global.GlobalConfiguration.ruta_archivo_resultados, Elegidas, ahora), this);
         }
 
         /// <summary>Cambia un momento el botón por un ✓ que aparece creciendo. La ventana sigue abierta.</summary>

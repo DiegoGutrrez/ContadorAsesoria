@@ -93,7 +93,7 @@ namespace ContadorAsesoria.Views.Seguimiento
 
         private void GuardarBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (ArchivoResultados.Intentar("guardar", Borrador().GuardarCambios))
+            if (ArchivoResultados.GuardarCambios(Borrador()))
                 Terminado?.Invoke(this, true);
         }
 
@@ -112,7 +112,7 @@ namespace ContadorAsesoria.Views.Seguimiento
 
         private void SiEliminarBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (ArchivoResultados.Intentar("eliminar", _gestion.Eliminar))
+            if (ArchivoResultados.Eliminar(_gestion))
                 Terminado?.Invoke(this, true);
         }
     }

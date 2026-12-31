@@ -35,7 +35,7 @@ namespace ContadorAsesoria.UnitTests
             var ventana = AbrirVentana(1296, 939);
             var todas = Gestion.Leer(Resultados, out _);
             var pagina = todas.Skip(7).Take(3).ToList();
-            var exportar = new Windows.ExportarGestiones(todas, pagina, new FiltroGestiones { Desde = Hoy, Hasta = Hoy, Cobrar = true }, ventana) { ShowActivated = false };
+            var exportar = new Windows.ExportarGestiones(todas, todas, pagina, new FiltroGestiones { Desde = Hoy, Hasta = Hoy, Cobrar = true }, ventana) { ShowActivated = false };
             exportar.Show();
             Esperar(() => exportar.IsLoaded);
 
@@ -65,7 +65,7 @@ namespace ContadorAsesoria.UnitTests
             // Siempre más estrecha que la ventana principal.
             ventana.Width = 640;
             Esperar(() => ventana.ActualWidth == 640);
-            exportar = new Windows.ExportarGestiones(todas, pagina, new FiltroGestiones(), ventana) { ShowActivated = false };
+            exportar = new Windows.ExportarGestiones(todas, todas, pagina, new FiltroGestiones(), ventana) { ShowActivated = false };
             exportar.Show();
             Esperar(() => exportar.IsLoaded);
             Assert.Equal(640 * 0.85, Campo<ContentControl>(exportar, "Tarjeta").ActualWidth, 0);
@@ -75,6 +75,76 @@ namespace ContadorAsesoria.UnitTests
             ContadorAsesoria.MainWindow.GestionesEvent?.Invoke(ventana, new RoutedEventArgs());
             Vaciar();
             Capturar(ventana, "Gestiones-exportar");
+            ventana.Close();
+        });
+
+        [Fact]
+        public void Exportar_propone_solo_lo_no_exportado_y_avisa_al_cambiar_lo_exportado() => EnHiloDeInterfaz(() =>
+        {
+            CrearDatosDelDiseño(Hoy);
+            Configurar();
+            var ventana = AbrirVentana(1296, 939);
+            var todas = Gestion.Leer(Resultados, out _);
+            Windows.ExportarGestiones Abrir()
+            {
+                var exportar = new Windows.ExportarGestiones(todas, Exportadas.SinExportar(Resultados, todas), todas.Take(9).ToList(),
+                    new FiltroGestiones(), ventana) { ShowActivated = false };
+                exportar.Show();
+                Esperar(() => exportar.IsLoaded);
+                return exportar;
+            }
+            RadioButton Opcion(Window exportar, string nombre) => Campo<RadioButton>(exportar, nombre);
+
+            // La primera vez todas son nuevas.
+            var exportar = Abrir();
+            Assert.False(Opcion(exportar, "NuevasRB").IsVisible);
+            Assert.True(Opcion(exportar, "TodasRB").IsChecked);
+            Assert.False(Campo<TextBlock>(exportar, "ExportadasText").IsVisible);
+            exportar.Close();
+
+            Exportadas.Anotar(Resultados, todas.Take(8), new DateTime(2026, 12, 21, 18, 5, 0));
+            exportar = Abrir();
+            Assert.True(Opcion(exportar, "NuevasRB").IsChecked);
+            Assert.Equal("Solo las no exportadas (3)", Opcion(exportar, "NuevasRB").Content);
+            Assert.False(Campo<TextBlock>(exportar, "ExportadasText").IsVisible);
+            Capturar(exportar, "Exportar-nuevas");
+            Opcion(exportar, "PaginaRB").IsChecked = true;
+            Assert.Equal("8 de ellas ya se han exportado antes.", Campo<TextBlock>(exportar, "ExportadasText").Text);
+
+            // Al exportar quedan anotadas, pero en la ventana abierta se puede repetir.
+            Opcion(exportar, "NuevasRB").IsChecked = true;
+            Invocar(exportar, "AnotarExportadas");
+            Assert.Empty(Exportadas.SinExportar(Resultados, todas));
+            Assert.True(Opcion(exportar, "NuevasRB").IsChecked);
+            exportar.Close();
+
+            exportar = Abrir();
+            Assert.False(Opcion(exportar, "NuevasRB").IsEnabled);
+            Assert.True(Opcion(exportar, "TodasRB").IsChecked);
+            Assert.Equal("Ya se han exportado todas antes.", Campo<TextBlock>(exportar, "ExportadasText").Text);
+            Capturar(exportar, "Exportar-ninguna-nueva");
+            exportar.Close();
+
+            // Sin cambios no se avisa.
+            byte[] antes = File.ReadAllBytes(Resultados);
+            Invocar(Modificar(ventana, todas[0]), "GuardarBtn_Click", null, null);
+
+            var vista = Modificar(ventana, todas[0]);
+            Control<TextBox>(vista, "comentarioTB").Text = "corregida";
+            Contestar(() => Invocar(vista, "GuardarBtn_Click", null, null), "NoBtn_Click", "Exportada-modificar", m =>
+                Assert.StartsWith("Se exportó el 21/12/2026 a las 18:05.", ((TextBlock)m.FindName("TextoText")).Text));
+            Assert.Equal(antes, File.ReadAllBytes(Resultados));
+            Contestar(() => Invocar(vista, "GuardarBtn_Click", null, null), "SiBtn_Click");
+
+            todas = Gestion.Leer(Resultados, out _);
+            Assert.Equal("corregida", todas[0].Comentario);
+            Assert.Empty(Exportadas.SinExportar(Resultados, todas));
+
+            vista = Modificar(ventana, todas[0]);
+            Contestar(() => Invocar(vista, "SiEliminarBtn_Click", null, null), "NoBtn_Click");
+            Assert.Equal(11, Gestion.Leer(Resultados, out _).Count);
+            Contestar(() => Invocar(vista, "SiEliminarBtn_Click", null, null), "SiBtn_Click", "Exportada-eliminar");
+            Assert.Equal(10, Gestion.Leer(Resultados, out _).Count);
             ventana.Close();
         });
 
@@ -182,9 +252,10 @@ namespace ContadorAsesoria.UnitTests
 
             var vista = Modificar(ventana, gestion);
             var eliminar = Control<Button>(vista, "EliminarBtn");
-            var pregunta = Control<StackPanel>(vista, "ConfirmacionPanel");
+            var pregunta = Control<PanelFlexible>(vista, "ConfirmacionPanel");
             Assert.Equal((true, false), (eliminar.IsVisible, pregunta.IsVisible));
 
+            Point sitio = eliminar.TranslatePoint(default, vista);
             Invocar(vista, "EliminarBtn_Click", null, null);
             Assert.Equal((false, true), (eliminar.IsVisible, pregunta.IsVisible));
             Vaciar();
@@ -192,6 +263,9 @@ namespace ContadorAsesoria.UnitTests
             Assert.True(no.TranslatePoint(new Point(no.ActualWidth, 0), vista).X <= vista.ActualWidth, "La pregunta se sale de la pantalla");
             Assert.Null(LayoutInformation.GetLayoutClip(pregunta));
             Capturar(ventana, "g_modificar_eliminar");
+
+            // Un doble clic en Eliminar cae en "No", nunca en "Sí".
+            Assert.Equal((sitio, eliminar.ActualWidth), (no.TranslatePoint(default, vista), no.ActualWidth));
             Invocar(vista, "NoEliminarBtn_Click", null, null);
             Assert.Equal((true, false), (eliminar.IsVisible, pregunta.IsVisible));
             Assert.Equal(antes, File.ReadAllLines(Resultados));
@@ -201,6 +275,92 @@ namespace ContadorAsesoria.UnitTests
             Assert.Same(lista, Campo<UIElement>(ventana, "_vistaActual"));
             Assert.Equal(antes.Where(l => l.Split('\t')[1] != gestion.Id), File.ReadAllLines(Resultados));
             Esperar(() => filas.Children.Count == 10);
+            ventana.Close();
+        });
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Modificar_respeta_las_filas_elegidas_en_Configuracion(bool tresFilas) => EnHiloDeInterfaz(() =>
+        {
+            CrearDatosDelDiseño(Hoy);
+            Configurar(c => c.inicio_en_tres_filas = tresFilas);
+            var ventana = AbrirVentana(1296, 939);
+            var gestion = Gestion.Leer(Resultados, out _).Single(g => g.Comentario == "Falta la factura de noviembre");
+            var vista = Modificar(ventana, gestion);
+            var empresas = Control<ListaCatalogo>(vista, "EmpresasListBox");
+            var tipos = Control<ListaCatalogo>(vista, "TiposListBox");
+            var datos = Control<Border>(vista, "DatosBorder");
+            var elegidos = Control<StackPanel>(vista, "ElegidosPanel");
+            string n = "g_modificar_" + (tresFilas ? 3 : 2) + "filas";
+            Point Sitio(UIElement e) => e.TranslatePoint(default, vista);
+
+            double finDeListas = Sitio(empresas).Y + empresas.ActualHeight;
+            Assert.Equal(tresFilas, Sitio(datos).Y > finDeListas);
+            Assert.Equal(tresFilas, !elegidos.IsVisible);
+            if (tresFilas)
+            {
+                // Alineados con las columnas de arriba.
+                Assert.Equal(Sitio(Control<TextBox>(vista, "tipoTB")).X, Sitio(Control<CheckBox>(vista, "CobrarCB")).X, 1.0);
+            }
+            Capturar(ventana, n);
+
+            // Los botones, en orden y siempre a la vista.
+            var botones = new[] { "GuardarBtn", "CancelarBtn", "EliminarBtn" }.Select(b => Control<Button>(vista, b)).ToArray();
+            Assert.Equal(botones, botones.OrderBy(b => Sitio(b).X));
+            Assert.Same(ventana.FindResource("DangerBrush"), botones[2].BorderBrush);
+            var pagina = Control<ScrollViewer>(vista, "PageScrollViewer");
+            foreach (var (ancho, alto) in new[] { (1296, 1400), (1296, 939), (1296, 800), (700, 939), (420, 700) })
+            {
+                (ventana.Width, ventana.Height) = (ancho, alto);
+                Vaciar();
+                Capturar(ventana, $"{n}_{ancho}x{alto}");
+                pagina.ScrollToEnd();
+                Vaciar();
+                Assert.All(botones, b => Assert.InRange(Sitio(b).X + b.ActualWidth, 0, vista.ActualWidth));
+                Assert.All(botones, b => Assert.InRange(Sitio(b).Y, 0, vista.ActualHeight));
+
+                Rect Zona(string b)
+                {
+                    var boton = Control<Button>(vista, b);
+                    return new Rect(Sitio(boton), boton.RenderSize);
+                }
+                Rect eliminar = Zona("EliminarBtn");
+                Invocar(vista, "EliminarBtn_Click", null, null);
+                Vaciar();
+                Assert.False(eliminar.IntersectsWith(Zona("SiEliminarBtn")), $"\"Sí\" queda sobre Eliminar con {ancho} de ancho");
+                Assert.InRange(Zona("SiEliminarBtn").Right, 0, vista.ActualWidth);
+                Assert.InRange(Zona("NoEliminarBtn").Right, 0, vista.ActualWidth);
+                Invocar(vista, "NoEliminarBtn_Click", null, null);
+                Vaciar();
+
+                Assert.Equal(0, empresas.ActualHeight % 40);
+                Assert.Equal(empresas.ActualHeight, tipos.ActualHeight);
+                foreach (var lista in new[] { empresas, tipos })
+                {
+                    var fila = (ListBoxItem)lista.ItemContainerGenerator.ContainerFromItem(lista.SelectedItem);
+                    Assert.InRange(fila.TranslatePoint(default, lista).Y, -0.5, lista.ActualHeight - fila.ActualHeight + 0.5);
+                }
+                pagina.ScrollToTop();
+                if (alto == 1400)
+                {
+                    Assert.Equal(0, pagina.ScrollableHeight);
+                    Assert.True(empresas.ActualHeight > 320);
+                }
+            }
+
+            // Con el tabulador, los botones van después de los datos.
+            vista.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            Assert.Same(Control<TextBox>(vista, "empresaTB"), FocusManager.GetFocusedElement(ventana));
+            vista.MoveFocus(new TraversalRequest(FocusNavigationDirection.Last));
+            Assert.Same(botones[2], FocusManager.GetFocusedElement(ventana));
+
+            // Si la empresa ya no está en el catálogo no hay nada marcado en la lista: se dice cuál es.
+            (ventana.Width, ventana.Height) = (1296, 939);
+            gestion.Empresa = new Empresa { Nombre = "Empresa Borrada SA", NIF = "X99999999" };
+            vista = Modificar(ventana, gestion);
+            Assert.True(Control<StackPanel>(vista, "ElegidosPanel").IsVisible);
+            Capturar(ventana, n + "_fuera_de_catalogo");
             ventana.Close();
         });
 

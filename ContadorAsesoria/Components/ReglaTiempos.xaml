@@ -50,7 +50,8 @@
         <Grid x:Name="Lienzo" Height="88" Margin="16,14,16,0" SizeChanged="Lienzo_SizeChanged">
             <Canvas x:Name="MarcasCanvas" IsHitTestVisible="False"/>
             <Canvas x:Name="TramosCanvas" IsHitTestVisible="False"/>
-            <Canvas x:Name="AsasCanvas"/>
+            <!-- Los puntos tienen su propio orden de tabulación, que no debe adelantarlos al resto de la pantalla. -->
+            <Canvas x:Name="AsasCanvas" KeyboardNavigation.TabNavigation="Local"/>
             <Canvas IsHitTestVisible="False">
                 <Border x:Name="Globo" Canvas.Top="-39" Background="{StaticResource TextBrush}" CornerRadius="6" Padding="10,4" Visibility="Collapsed">
                     <TextBlock x:Name="GloboText" Foreground="White" FontSize="18" FontWeight="Bold" Typography.NumeralAlignment="Tabular"/>
@@ -60,10 +61,7 @@
                        IsHitTestVisible="False" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed"/>
         </Grid>
 
-        <c:PanelFlexible Separar="True" EspacioHorizontal="12" EspacioVertical="12" Margin="0,12,0,0">
-            <c:PanelFlexible x:Name="CamposPanel" EspacioHorizontal="24" EspacioVertical="10"/>
-            <ContentPresenter x:Name="PiePresenter"/>
-        </c:PanelFlexible>
+        <c:PanelFlexible x:Name="CamposPanel" EspacioHorizontal="24" EspacioVertical="10" Margin="0,12,0,0"/>
 
         <TextBlock x:Name="ErrorText" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource DangerDarkBrush}" Margin="0,10,0,0"
                    TextWrapping="Wrap" Visibility="Collapsed"/>

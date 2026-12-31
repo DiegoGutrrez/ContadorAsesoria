@@ -96,7 +96,13 @@ namespace ContadorAsesoria.Model
             fecha.ToString(FormatoFecha, CultureInfo.InvariantCulture);
 
         /// <summary>Todos los datos tal y como están en el archivo, en el orden de <see cref="Cabecera"/> y con una pausa por columna.</summary>
-        public string[] Campos => (_lineaOriginal ?? ALinea()).Split('\t');
+        public string[] Campos => Linea.Split('\t');
+
+        /// <summary>La línea que tiene en el archivo, sin los cambios que aún no se han guardado.</summary>
+        private string Linea => _lineaOriginal ?? ALinea();
+
+        /// <summary>Si al guardarla cambiaría su línea del archivo.</summary>
+        public bool HaCambiado => Linea != ALinea();
 
         public string ALinea()
         {
@@ -189,6 +195,7 @@ namespace ContadorAsesoria.Model
         {
             var lineas = LeerArchivo(ruta);
             Id = SiguienteId(lineas);
+            Exportadas.Olvidar(ruta, Id);
             string linea = ALinea();
             lineas.Add(linea);
             Archivos.EscribirLineas(ruta, lineas);

@@ -53,7 +53,7 @@ namespace ContadorAsesoria.UnitTests
                 FechaInicio = H(9.5), FechaFin = H(11).AddMinutes(5), TiempoTotal = "01:13:00", Cobrar = true,
                 Pausas = new List<Pausa> { new() { FechaInicio = H(10).AddMinutes(10), FechaFin = H(10).AddMinutes(32) } }
             };
-            var regla = new ReglaTiempos { MostrarCabecera = true, Pie = new Button { Content = "Eliminar gestión", Style = (Style)Application.Current.FindResource("DangerButtonStyle") } };
+            var regla = new ReglaTiempos { MostrarCabecera = true };
             regla.Cargar(gestion);
             int cambios = 0;
             regla.Cambiado += (_, _) => cambios++;

@@ -167,8 +167,13 @@ namespace ContadorAsesoria.Views.Gestiones
             if (esperaEscritura.IsEnabled)
                 FiltrosCambiados();
 
-            if (gestiones.Count > 0)
-                Mensaje.MostrarConVelo(new ExportarGestiones(gestiones, GestionesDeLaPagina().ToList(), LeerFiltro(), Global.mainWindow));
+            var nuevas = new List<Gestion>();
+            if (gestiones.Count > 0
+                && Mensaje.Intentar("No se ha podido leer qué gestiones están ya exportadas",
+                    () => nuevas = Exportadas.SinExportar(Global.GlobalConfiguration.ruta_archivo_resultados, gestiones)))
+            {
+                Mensaje.MostrarConVelo(new ExportarGestiones(gestiones, nuevas, GestionesDeLaPagina().ToList(), LeerFiltro(), Global.mainWindow));
+            }
         }
 
         private void OrdenarColumna_MouseDown(object sender, MouseButtonEventArgs e)
